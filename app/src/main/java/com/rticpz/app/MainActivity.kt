@@ -1,87 +1,553 @@
 package com.rticpz.app
 
 import android.app.Activity
-import android.os.Bundle
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.Gravity
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.VideoView
+import java.util.Locale
 
+/** RTICPZ media-selection build. Selection and local preview work; server publishing is not implemented. */
 class MainActivity : Activity() {
-
-    private lateinit var status: TextView
+    private lateinit var content: LinearLayout
+    private var selectedUri: Uri? = null
+    private var selectedType: String = ""
+    private var selectedName: String = ""
+    private var selectedSize: Long? = null
+    private var boomCount = 0
+    private var mediaPlayer: MediaPlayer? = null
+    private var activeVideo: VideoView? = null
+    private var lastMessage: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.gravity = Gravity.CENTER
-        layout.setPadding(30, 30, 30, 30)
-        layout.setBackgroundColor(Color.BLACK)
-
-        val title = TextView(this)
-        title.text = "RTICPZ"
-        title.textSize = 36f
-        title.setTextColor(Color.WHITE)
-        title.gravity = Gravity.CENTER
-
-        val subtitle = TextView(this)
-        subtitle.text = "आपकी अपनी वीडियो दुनिया"
-        subtitle.setTextColor(Color.LTGRAY)
-        subtitle.textSize = 18f
-        subtitle.gravity = Gravity.CENTER
-
-        status = TextView(this)
-        status.text = "अपनी फोटो या वीडियो चुनें"
-        status.setTextColor(Color.WHITE)
-        status.gravity = Gravity.CENTER
-
-        val photo = Button(this)
-        photo.text = "फोटो चुनें"
-        photo.setOnClickListener {
-            chooseMedia("image/*")
-        }
-
-        val video = Button(this)
-        video.text = "वीडियो चुनें"
-        video.setOnClickListener {
-            chooseMedia("video/*")
-        }
-
-        val boom = Button(this)
-        boom.text = "BOOM"
-        boom.setOnClickListener {
-            status.text = "BOOM!"
-        }
-
-        layout.addView(title)
-        layout.addView(subtitle)
-        layout.addView(photo)
-        layout.addView(video)
-        layout.addView(status)
-        layout.addView(boom)
-
-        setContentView(layout)
+        window.statusBarColor = Color.rgb(15, 15, 15)
+        window.navigationBarColor = Color.rgb(15, 15, 15)
+        buildShell()
+        showHome()
     }
 
-    private fun chooseMedia(type: String) {
-        val intent = Intent(Intent.ACTION_GET_CONTENT)
-        intent.type = type
-        startActivityForResult(intent, 100)
+    override fun onDestroy() {
+        releaseAudio()
+        activeVideo?.stopPlayback()
+        activeVideo = null
+        super.onDestroy()
     }
 
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?
-    ) {
+    private fun buildShell() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(18, 18, 18))
+        }
+        val header = TextView(this).apply {
+            text = "RTICPZ  •  आपकी अपनी वीडियो दुनिया"
+            textSize = 19f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(12, 18, 12, 18)
+            setBackgroundColor(Color.BLACK)
+        }
+        root.addView(header, LinearLayout.LayoutParams(-1, -2))
+        val scroll = ScrollView(this)
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18, 16, 18, 24)
+        }
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(5, 6, 5, 6)
+            setBackgroundColor(Color.BLACK)
+        }
+        nav.addView(navButton("होम") { showHome() }, weightParams())
+        nav.addView(navButton("खोजें") { showSearch() }, weightParams())
+        nav.addView(navButton("बनाएँ") { showCreate() }, weightParams())
+        nav.addView(navButton("डैशबोर्ड") { showDashboard() }, weightParams())
+        nav.addView(navButton("प्रोफाइल") { showProfile() }, weightParams())
+        root.addView(nav)
+        setContentView(root)
+    }
+
+    private fun weightParams() = LinearLayout.LayoutParams(0, -2, 1f)
+
+    private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        textSize = 12f
+        isAllCaps = false
+        setOnClickListener { action() }
+    }
+
+    private fun clearContent() {
+        activeVideo?.stopPlayback()
+        activeVideo = null
+        releaseAudio()
+        content.removeAllViews()
+    }
+
+    private fun heading(value: String) {
+        content.addView(TextView(this).apply {
+            text = value
+            textSize = 23f
+            setTextColor(Color.WHITE)
+            setPadding(0, 8, 0, 12)
+        })
+    }
+
+    private fun note(value: String) {
+        content.addView(TextView(this).apply {
+            text = value
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 5, 0, 10)
+        })
+    }
+
+    private fun actionButton(label: String, action: () -> Unit) {
+        content.addView(Button(this).apply {
+            text = label
+            isAllCaps = false
+            setOnClickListener { action() }
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 7 })
+    }
+
+    private fun showHome() {
+        clearContent()
+        heading("RTICPZ")
+        note("आपकी अपनी वीडियो दुनिया • मध्य प्रदेश")
+        actionButton("＋ नई पोस्ट बनाएँ") { showCreate() }
+
+        if (selectedUri != null) {
+            note("आपकी चुनी हुई मीडिया")
+            showSelectedFile(content)
+        }
+
+        note("होम फीड")
+        feedPost(
+            "RTICPZ टीम",
+            "RTICPZ में आपका स्वागत है! यहाँ वीडियो, फोटो और ऑडियो साझा करने की सुविधाएँ तैयार की जा रही हैं।",
+            "परिचय पोस्ट • नमूना"
+        )
+        feedPost(
+            "मध्य प्रदेश क्रिएटर",
+            "अपनी नई रचनाएँ साझा करें और समुदाय से जुड़ें। यह अभी डेमो पोस्ट है।",
+            "क्रिएटर अपडेट • नमूना"
+        )
+        note("यह फीड अभी डेमो है। दूसरे यूजर की असली पोस्ट इंटरनेट से लाने के लिए सर्वर और डेटाबेस जोड़ना बाकी है।")
+    }
+
+    private fun feedPost(author: String, message: String, tag: String) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14, 12, 14, 12)
+            setBackgroundColor(Color.rgb(38, 38, 38))
+        }
+        card.addView(TextView(this).apply {
+            text = author
+            textSize = 16f
+            setTextColor(Color.WHITE)
+        })
+        card.addView(TextView(this).apply {
+            text = tag
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 3, 0, 7)
+        })
+        card.addView(TextView(this).apply {
+            text = message
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setPadding(0, 4, 0, 10)
+        })
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val boom = Button(this).apply {
+            text = "⚡ BOOM"
+            isAllCaps = false
+            setOnClickListener {
+                boomCount++
+                text = "⚡ BOOM $boomCount"
+            }
+        }
+        val comment = Button(this).apply {
+            text = "कमेंट"
+            isAllCaps = false
+            setOnClickListener { showComments() }
+        }
+        val share = Button(this).apply {
+            text = "शेयर"
+            isAllCaps = false
+            setOnClickListener { shareText(message) }
+        }
+        actions.addView(boom, LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(comment, LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(share, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(actions)
+        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+    }
+
+    private fun showSearch() {
+        clearContent()
+        heading("खोजें")
+        note("क्रिएटर या विषय खोजें। अभी खोज स्थानीय डेमो है।")
+        val field = android.widget.EditText(this).apply {
+            hint = "नाम या विषय लिखें"
+            setHintTextColor(Color.GRAY)
+            setTextColor(Color.WHITE)
+            setSingleLine(true)
+            setPadding(12, 10, 12, 10)
+            setBackgroundColor(Color.rgb(45, 45, 45))
+        }
+        content.addView(field, LinearLayout.LayoutParams(-1, -2))
+        actionButton("खोजें") {
+            val q = field.text.toString().trim()
+            showMessage(if (q.isBlank()) "खोजने के लिए नाम या विषय लिखें।" else "“$q” के लिए अभी कोई ऑनलाइन परिणाम उपलब्ध नहीं है। सर्वर खोज सुविधा आगे जोड़ी जाएगी।")
+        }
+        note("लोकप्रिय विषय")
+        listOf("मध्य प्रदेश", "मनोरंजन", "शिक्षा", "संगीत", "क्रिएटर").forEach {
+            actionButton(it) { showMessage("$it की ऑनलाइन पोस्ट अभी उपलब्ध नहीं हैं।") }
+        }
+    }
+
+    private fun showComments() {
+        clearContent()
+        heading("कमेंट")
+        note("इस नमूना पोस्ट पर अभी कोई ऑनलाइन कमेंट नहीं है।")
+        val field = android.widget.EditText(this).apply {
+            hint = "अपना कमेंट लिखें"
+            setHintTextColor(Color.GRAY)
+            setTextColor(Color.WHITE)
+            setPadding(12, 10, 12, 10)
+            setBackgroundColor(Color.rgb(45, 45, 45))
+        }
+        content.addView(field, LinearLayout.LayoutParams(-1, -2))
+        actionButton("कमेंट जोड़ें") {
+            val value = field.text.toString().trim()
+            showMessage(if (value.isBlank()) "पहले कमेंट लिखें।" else "कमेंट का स्थानीय नमूना तैयार हुआ: $value\nइसे ऑनलाइन प्रकाशित करने के लिए लॉगिन और सर्वर जरूरी हैं।")
+        }
+    }
+
+    private fun shareText(value: String) {
+        try {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, value)
+            }
+            startActivity(Intent.createChooser(send, "RTICPZ से साझा करें"))
+        } catch (_: Exception) {
+            showMessage("शेयर विकल्प नहीं खुल पाया।")
+        }
+    }
+
+    private fun showDashboard() {
+        clearContent()
+        heading("क्रिएटर डैशबोर्ड")
+        note("यह डेमो डैशबोर्ड है। नीचे वास्तविक सर्वर आँकड़े नहीं हैं।")
+        dashboardRow("BOOM (इस ऐप सत्र में)", boomCount.toString())
+        dashboardRow("अपलोड किए गए वीडियो", "अभी उपलब्ध नहीं")
+        dashboardRow("कुल व्यूज", "सर्वर जुड़ने के बाद")
+        dashboardRow("दर्शक विश्लेषण", "सर्वर जुड़ने के बाद")
+        dashboardRow("कमाई की स्थिति", "अभी सक्रिय नहीं")
+        actionButton("नई पोस्ट बनाएँ") { showCreate() }
+        actionButton("डैशबोर्ड सेटिंग्स") { showSettingsSection("क्रिएटर स्टूडियो") }
+    }
+
+    private fun dashboardRow(label: String, value: String) {
+        content.addView(TextView(this).apply {
+            text = "$label\n$value"
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            setPadding(12, 12, 12, 12)
+            setBackgroundColor(Color.rgb(38, 38, 38))
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+    }
+
+    private fun showProfile() {
+        clearContent()
+        heading("प्रोफाइल")
+        note("अभी स्थानीय प्रोफाइल स्क्रीन है। अकाउंट लॉगिन जुड़ने पर प्रोफाइल ऑनलाइन होगी।")
+        dashboardRow("नाम", "RTICPZ यूजर")
+        dashboardRow("यूजर आईडी", "लॉगिन के बाद बनेगी")
+        dashboardRow("बायो", "अपनी जानकारी जोड़ें")
+        actionButton("प्रोफाइल संपादित करें") {
+            showMessage("प्रोफाइल एडिट और सेव करने के लिए अकाउंट/डेटाबेस सिस्टम जोड़ना बाकी है।")
+        }
+        actionButton("सेटिंग्स") { showSettings() }
+        actionButton("नोटिफिकेशन") { showNotifications() }
+    }
+
+    private fun showNotifications() {
+        clearContent()
+        heading("नोटिफिकेशन")
+        note("अभी कोई ऑनलाइन नोटिफिकेशन नहीं है। नोटिफिकेशन सर्वर और अनुमति आगे जोड़ी जाएगी।")
+        actionButton("सेटिंग्स") { showSettingsSection("नोटिफिकेशन") }
+    }
+
+    private fun showSettingsSection(section: String) {
+        clearContent()
+        heading(section)
+        val details = when (section) {
+            "गैलरी और मीडिया" -> "फोटो, वीडियो और ऑडियो फाइल चुनना उपलब्ध है। चयन के बाद लोकल प्रीव्यू दिखता है।"
+            "वीडियो प्लेबैक" -> "लोकल वीडियो प्रीव्यू उपलब्ध है। प्लेबैक क्षमता फाइल के फॉर्मेट और मोबाइल पर निर्भर है।"
+            "अपलोड" -> "ऑनलाइन अपलोड अभी सक्रिय नहीं है। सुरक्षित सर्वर, लॉगिन और स्टोरेज जोड़ना जरूरी है।"
+            "खाता और प्रोफाइल" -> "लॉगिन, पासवर्ड रिकवरी और ऑनलाइन प्रोफाइल अभी लागू नहीं हैं।"
+            "नोटिफिकेशन" -> "पुश नोटिफिकेशन अभी लागू नहीं हैं।"
+            "प्राइवेसी और सुरक्षा" -> "ब्लॉक, रिपोर्ट, कमेंट नियंत्रण और अकाउंट सुरक्षा सर्वर के साथ लागू होंगे।"
+            "क्रिएटर स्टूडियो" -> "व्यूज, रिटेंशन, BOOM, दर्शक विश्लेषण और कमाई के लिए डेटा सर्वर जरूरी है।"
+            "विज्ञापन और भुगतान" -> "विज्ञापन अनुमोदन, कमाई बाँटना और भुगतान अभी लागू नहीं हैं।"
+            "भाषा" -> "वर्तमान इंटरफेस हिंदी में है। अंग्रेज़ी भाषा विकल्प आगे जोड़ा जाएगा।"
+            else -> "इस सुविधा की विस्तृत सेटिंग अगले विकास चरण में जोड़ी जाएगी।"
+        }
+        note(details)
+        actionButton("वापस सेटिंग्स में") { showSettings() }
+    }
+
+    private fun showCreate() {
+        clearContent()
+        heading("नई पोस्ट बनाएँ")
+        note("पहले फोटो, वीडियो या ऑडियो चुनें। चयन होने पर फाइल का नाम और प्रीव्यू यहाँ दिखेगा।")
+        actionButton("फोटो चुनें") { chooseMedia("image/*") }
+        actionButton("वीडियो चुनें") { chooseMedia("video/*") }
+        actionButton("ऑडियो चुनें") { chooseMedia("audio/*") }
+        if (selectedUri != null) showSelectedFile(content)
+        else note("कोई मीडिया चुना नहीं गया है।")
+        note("ऑनलाइन अपलोड/पब्लिश करने के लिए सर्वर और अकाउंट सिस्टम अभी जोड़ना बाकी है।")
+        actionButton("अपलोड स्थिति") {
+            showMessage("स्थिति: फाइल केवल इस मोबाइल पर चुनी गई है। ऑनलाइन अपलोड नहीं हुई है।")
+        }
+    }
+
+    private fun showSettings() {
+        clearContent()
+        heading("सेटिंग्स")
+        note("हर विकल्प खोलकर उसकी उपलब्ध स्थिति देखें।")
+        val sections = listOf(
+            "खाता और प्रोफाइल",
+            "गैलरी और मीडिया",
+            "वीडियो प्लेबैक",
+            "अपलोड",
+            "भाषा",
+            "नोटिफिकेशन",
+            "प्राइवेसी और सुरक्षा",
+            "क्रिएटर स्टूडियो",
+            "विज्ञापन और भुगतान",
+            "ऐप जानकारी"
+        )
+        sections.forEach { name ->
+            actionButton(name) {
+                if (name == "ऐप जानकारी") {
+                    showMessage("RTICPZ Starter 0.4.0\nयह परीक्षण संस्करण है। ऑनलाइन सेवाएँ अभी जुड़ी नहीं हैं।")
+                } else {
+                    showSettingsSection(name)
+                }
+            }
+        }
+    }
+
+    private fun chooseMedia(mime: String) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mime
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        try {
+            startActivityForResult(intent, REQUEST_MEDIA)
+        } catch (e: ActivityNotFoundException) {
+            showMessage("इस मोबाइल में फाइल चुनने वाला ऐप नहीं मिला। मोबाइल का Files या Gallery ऐप खोलकर फिर कोशिश करें।")
+        } catch (e: Exception) {
+            showMessage("फाइल चुनने का पेज नहीं खुला: ${e.localizedMessage ?: "कृपया दोबारा कोशिश करें"}")
+        }
+    }
+
+    @Deprecated("Compatible with the current simple Activity project")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-
-        if (requestCode == 100 && resultCode == RESULT_OK) {
-            status.text = "फाइल चुन ली गई है"
+        if (requestCode != REQUEST_MEDIA) return
+        if (resultCode != RESULT_OK) {
+            showMessage("फाइल नहीं चुनी गई। चुनना हो तो फोटो/वीडियो बटन फिर दबाएँ।")
+            return
         }
+        val resultData = data
+        val uri = resultData?.data
+        if (uri == null || resultData == null) {
+            showMessage("मोबाइल से फाइल का पता नहीं मिला। कृपया दूसरी फाइल चुनें।")
+            return
+        }
+
+        // Some document providers do not offer persistable permission. Do not let that
+        // optional permission failure discard a valid selection for this screen session.
+        val grantedFlags = (resultData.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (grantedFlags != 0) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, grantedFlags)
+            } catch (_: Exception) {
+                // Temporary read access from the picker is still usable in this session.
+            }
+        }
+
+        try {
+            val mime = contentResolver.getType(uri)
+                ?: resultData.type
+                ?: "application/octet-stream"
+            selectedUri = uri
+            selectedType = mime.lowercase(Locale.ROOT)
+            selectedName = queryDisplayName(uri) ?: "चुनी हुई मीडिया फाइल"
+            selectedSize = querySize(uri)
+            lastMessage = when {
+                selectedType.startsWith("image/") -> "फोटो सफलतापूर्वक चुनी गई।"
+                selectedType.startsWith("video/") -> "वीडियो सफलतापूर्वक चुना गया। अभी यह मोबाइल पर प्रीव्यू है, ऑनलाइन अपलोड नहीं।"
+                selectedType.startsWith("audio/") -> "ऑडियो सफलतापूर्वक चुना गया।"
+                else -> "फाइल चुनी गई, लेकिन इसका फॉर्मेट पहचाना नहीं गया।"
+            }
+            showCreate()
+        } catch (e: Exception) {
+            selectedUri = null
+            showMessage("फाइल पढ़ने में समस्या आई: ${e.localizedMessage ?: "दूसरी फाइल चुनकर देखें"}")
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        return try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (_: Exception) { null }
+    }
+
+    private fun querySize(uri: Uri): Long? {
+        return try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+            }
+        } catch (_: Exception) { null }
+    }
+
+    private fun showSelectedFile(parent: LinearLayout) {
+        val uri = selectedUri ?: return
+        parent.addView(TextView(this).apply {
+            text = "चुनी हुई फाइल"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            setPadding(0, 12, 0, 6)
+        })
+        val sizeText = selectedSize?.let { formatBytes(it) } ?: "आकार उपलब्ध नहीं"
+        parent.addView(TextView(this).apply {
+            text = "$selectedName\nप्रकार: $selectedType\nआकार: $sizeText\nस्थिति: चयन सफल"
+            textSize = 13f
+            setTextColor(Color.LTGRAY)
+            setPadding(10, 10, 10, 10)
+            setBackgroundColor(Color.rgb(38, 38, 38))
+        })
+        when {
+            selectedType.startsWith("image/") -> {
+                val image = ImageView(this).apply {
+                    setImageURI(uri)
+                    adjustViewBounds = true
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setBackgroundColor(Color.BLACK)
+                }
+                parent.addView(image, LinearLayout.LayoutParams(-1, 300))
+            }
+            selectedType.startsWith("video/") -> showVideoPreview(parent, uri)
+            selectedType.startsWith("audio/") -> showAudioPreview(parent, uri)
+            else -> note("इस फाइल का प्रीव्यू इस ऐप में उपलब्ध नहीं है।")
+        }
+        actionButton("दूसरी फाइल चुनें") { chooseMedia(selectedType.substringBefore('/') + "/*") }
+        actionButton("अपलोड स्थिति देखें") {
+            showMessage("फाइल मोबाइल में चुनी गई है, लेकिन RTICPZ का ऑनलाइन सर्वर अभी जुड़ा नहीं है। इसलिए यह इंटरनेट पर अपलोड या प्रकाशित नहीं हुई है।")
+        }
+    }
+
+    private fun showVideoPreview(parent: LinearLayout, uri: Uri) {
+        note("वीडियो प्रीव्यू: नीचे चलाएँ दबाएँ। पहली बार लोड होने में कुछ समय लग सकता है।")
+        val video = VideoView(this)
+        activeVideo = video
+        video.setBackgroundColor(Color.BLACK)
+        parent.addView(video, LinearLayout.LayoutParams(-1, 230))
+        video.setOnPreparedListener { player ->
+            player.isLooping = false
+            lastMessage = "वीडियो तैयार है। चलाएँ दबाकर देखें।"
+        }
+        video.setOnErrorListener { _, what, extra ->
+            showMessage("वीडियो चुना गया है, लेकिन यह मोबाइल प्लेयर इसे चला नहीं पाया। दूसरी वीडियो या MP4 फाइल आज़माएँ। (त्रुटि $what/$extra)")
+            true
+        }
+        video.setOnCompletionListener {
+            lastMessage = "वीडियो पूरा चल गया।"
+        }
+        try {
+            video.setVideoURI(uri)
+        } catch (_: Exception) {
+            note("वीडियो का प्रीव्यू शुरू नहीं हो पाया। दूसरी वीडियो चुनकर देखें।")
+        }
+        actionButton("वीडियो चलाएँ") {
+            try {
+                if (video.isPlaying) video.pause() else video.start()
+            } catch (_: Exception) {
+                showMessage("वीडियो नहीं चल पाया। दूसरी फाइल चुनकर देखें।")
+            }
+        }
+        actionButton("वीडियो रोकें") { video.pause() }
+    }
+
+    private fun showAudioPreview(parent: LinearLayout, uri: Uri) {
+        note("ऑडियो चुना गया है। नीचे चलाएँ दबाकर सुनें।")
+        actionButton("ऑडियो चलाएँ") {
+            releaseAudio()
+            try {
+                mediaPlayer = MediaPlayer().apply {
+                    setDataSource(this@MainActivity, uri)
+                    setOnPreparedListener { it.start() }
+                    setOnCompletionListener { releaseAudio() }
+                    setOnErrorListener { _, _, _ ->
+                        releaseAudio()
+                        showMessage("ऑडियो नहीं चल पाया। दूसरी ऑडियो फाइल चुनकर देखें।")
+                        true
+                    }
+                    prepareAsync()
+                }
+                note("ऑडियो लोड हो रहा है…")
+            } catch (_: Exception) {
+                releaseAudio()
+                showMessage("ऑडियो शुरू नहीं हो पाया। दूसरी फाइल चुनकर देखें।")
+            }
+        }
+        actionButton("ऑडियो रोकें") {
+            try { mediaPlayer?.pause() } catch (_: Exception) { }
+        }
+    }
+
+    private fun releaseAudio() {
+        try { mediaPlayer?.release() } catch (_: Exception) { }
+        mediaPlayer = null
+    }
+
+    private fun formatBytes(bytes: Long): String = when {
+        bytes < 1024 -> "$bytes B"
+        bytes < 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f KB", bytes / 1024.0)
+        else -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
+    }
+
+    private fun showMessage(message: String) {
+        lastMessage = message
+        clearContent()
+        heading("RTICPZ — जानकारी")
+        note(message)
+        actionButton("चुनी हुई फाइल पर वापस जाएँ") { showCreate() }
+        actionButton("होम पर जाएँ") { showHome() }
+    }
+
+    companion object {
+        private const val REQUEST_MEDIA = 100
     }
 }
