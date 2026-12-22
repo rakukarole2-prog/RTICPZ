@@ -954,6 +954,8 @@ class MainActivity : Activity() {
             when (pendingMediaScreen) {
                 "photo" -> showPhotoUpload()
                 "audio" -> showAudioUpload()
+                "podcast" -> showAudioUpload()
+                "music" -> showVideoEditor()
                 else -> showCreate()
             }
         } catch (e: Exception) {
