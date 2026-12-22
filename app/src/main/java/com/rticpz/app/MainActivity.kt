@@ -119,7 +119,7 @@ class MainActivity : Activity() {
         note("More RTICPZ features")
         actionButton("Search") { showSearch() }
         actionButton("Create post") { showCreate() }
-        actionButton("Creator Studio") { showDashboard() }
+        actionButton("Creator Desk") { showDashboard() }
         actionButton("My Profile") { showProfile() }
         actionButton("Notifications") { showNotifications() }
         actionButton("Drafts") { showDrafts() }
@@ -516,15 +516,22 @@ class MainActivity : Activity() {
 
     private fun showDashboard() {
         clearContent()
-        heading("Creator Dashboard")
-        note("This is a demo dashboard. Real server analytics are not available below.")
-        dashboardRow("BOOM (this app session)", boomCount.toString())
-        dashboardRow("Uploaded videos", "Not available yet")
-        dashboardRow("Total views", "Available after server connection")
-        dashboardRow("Audience analytics", "Available after server connection")
-        dashboardRow("Earnings status", "Not active yet")
+        heading("Creator Desk")
+        note("Your creator overview. Live analytics, task verification and rewards activate after the secure server is connected.")
+
+        // One card per distinct metric/area. Existing Total Views and Creator Studio entry are reused, not duplicated.
+        dashboardRow("Total Views", "Server analytics required")
+        dashboardRow("Watch Time", "Server playback tracking required")
+        dashboardRow("Audience Retention", "Retention timeline requires server playback events")
+        dashboardRow("Viewer Drop-off", "Viewer exit points require server playback events")
+        dashboardRow("BOOM / BOOMER Analytics", "BOOM: local session count $boomCount • BOOMER: server metrics required")
+        dashboardRow("Creator Tasks", "Task list and verified progress require server rules")
+        dashboardRow("Eligibility", "Not evaluated — creator eligibility rules are not connected")
+        dashboardRow("Rewards", "Locked until task verification and reward rules are active")
+        dashboardRow("Monetization Status", "Not active — no verified ad or payout system is connected")
+
         actionButton("Create a new post") { showCreate() }
-        actionButton("Dashboard settings") { showSettingsSection("Creator Studio") }
+        actionButton("Creator Desk settings") { showSettingsSection("Creator Studio") }
     }
 
     private fun dashboardRow(label: String, value: String) {
