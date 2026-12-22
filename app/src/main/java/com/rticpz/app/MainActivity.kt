@@ -570,6 +570,18 @@ class MainActivity : Activity() {
         heading("Video Upload & Publishing")
         note("Choose a video, complete its details and save a draft. Online upload is not connected yet.")
         val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
+        if (selectedUri == null) {
+            val savedVideo = prefs.getString("video_uri", null)
+            if (!savedVideo.isNullOrBlank()) {
+                try {
+                    val restored = Uri.parse(savedVideo)
+                    selectedUri = restored
+                    selectedType = contentResolver.getType(restored) ?: "video/*"
+                    selectedName = prefs.getString("video_name", "Saved video") ?: "Saved video"
+                    selectedSize = querySize(restored)
+                } catch (_: Exception) { selectedUri = null }
+            }
+        }
         fun field(label: String, key: String, hint: String, multiline: Boolean = false): android.widget.EditText {
             note(label)
             return android.widget.EditText(this).apply {
@@ -630,7 +642,17 @@ class MainActivity : Activity() {
         val tags = field("6. Tags", "tags", "Add tags separated by commas")
         val language = spinner("7. Video language", "language", listOf("Select language", "Hindi", "English", "Urdu", "Marathi", "Nimadi", "Other"))
         val captions = field("8. Captions / Subtitles", "captions", "Paste captions or subtitle text here...", true)
-        actionButton("Choose subtitle file (.srt/.vtt)") { chooseMedia("text/*") }
+        actionButton("Choose subtitle file (.srt/.vtt)") {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
+            try { startActivityForResult(intent, REQUEST_SUBTITLE) }
+            catch (_: Exception) { showMessage("Could not open subtitle picker.") }
+        }
+        val subtitlePath = prefs.getString("subtitle_uri", null)
+        if (!subtitlePath.isNullOrBlank()) note("Subtitle file selected on this device.")
 
         val visibility = spinner("9. Visibility", "visibility", listOf("Public", "Private", "Unlisted"))
         val comments = toggle("10. Allow comments", "comments", true)
@@ -698,23 +720,29 @@ class MainActivity : Activity() {
 
     private fun showDrafts() {
         clearContent()
-        heading("Drafts")
-        val prefs = getSharedPreferences("rticpz_local_drafts", MODE_PRIVATE)
-        val caption = prefs.getString("caption", null)
-        val visibility = prefs.getString("visibility", "Private") ?: "Private"
-        if (caption == null) {
-            note("No saved draft yet.")
+        heading("Video Drafts")
+        val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
+        val title = prefs.getString("title", null)
+        if (title == null) {
+            note("No saved video draft yet.")
         } else {
-            dashboardRow("Saved caption", caption.ifBlank { "(Empty caption)" })
-            dashboardRow("Visibility choice", visibility)
-            note("Drafts are stored only on this phone. They are not uploaded or published.")
-            actionButton("Edit draft") { showCreate() }
-            actionButton("Delete draft") {
+            dashboardRow("Title", title.ifBlank { "(Untitled video)" })
+            dashboardRow("Description", prefs.getString("description", "").orEmpty())
+            dashboardRow("Visibility", prefs.getString("visibility", "Private").orEmpty())
+            dashboardRow("Category", prefs.getString("category", "Not selected").orEmpty())
+            dashboardRow("Draft status", prefs.getString("draft_status", "Saved locally").orEmpty())
+            note("Draft details are stored on this phone. No video has been uploaded.")
+            actionButton("Edit video draft") { showCreate() }
+            actionButton("Delete video draft") {
                 prefs.edit().clear().apply()
+                selectedUri = null
+                selectedType = ""
+                selectedName = ""
+                selectedSize = null
                 showDrafts()
             }
         }
-        actionButton("Create a post") { showCreate() }
+        actionButton("Create a video") { showCreate() }
     }
 
     private fun showPlannedFeature(title: String, description: String) {
@@ -804,6 +832,19 @@ class MainActivity : Activity() {
     @Deprecated("Compatible with the current simple Activity project")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SUBTITLE) {
+            if (resultCode == RESULT_OK && data?.data != null) {
+                val uri = data.data!!
+                try {
+                    val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, flags)
+                } catch (_: Exception) { }
+                getSharedPreferences("rticpz_video_upload", MODE_PRIVATE).edit()
+                    .putString("subtitle_uri", uri.toString()).apply()
+                showCreate()
+            }
+            return
+        }
         if (requestCode == REQUEST_THUMBNAIL) {
             if (resultCode == RESULT_OK && data?.data != null) {
                 val uri = data.data!!
@@ -1028,5 +1069,6 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_MEDIA = 100
         private const val REQUEST_THUMBNAIL = 101
+        private const val REQUEST_SUBTITLE = 102
     }
 }
