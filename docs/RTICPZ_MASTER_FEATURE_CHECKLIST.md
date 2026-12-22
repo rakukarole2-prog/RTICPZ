@@ -297,3 +297,17 @@ Before any build is called FINAL, test every checklist item and mark it:
 - MISSING: not implemented.
 
 A successful GitHub Debug build alone is not a final product acceptance test.
+
+
+## Movie library and authorized offline downloads (2026-12-22)
+- [x] Added Movies to the existing video upload category list; this reuses the existing Video Upload flow and does not create a duplicate upload system.
+- [x] Added a Movie Library entry in More as a clearly marked planned/server-required feature.
+- [x] Added an upload notice explaining that only creator-owned or properly authorized films/videos may be distributed.
+- [ ] Implement Movie Library catalogue with title, synopsis, poster/thumbnail, language, genre, release year, duration, creator/rightsholder and availability metadata.
+- [ ] Implement movie search, filters, detail page, playback resume, subtitles/audio tracks and age-appropriate classification.
+- [ ] Implement rights verification before publishing, documented license/permission evidence, territory and time-window restrictions, complaint/takedown, counter-notice/appeal and repeat-infringer handling.
+- [ ] Implement authorized offline download only when the rightsholder permits it; enforce expiry, territory, device limits, encrypted storage, playback restrictions and delete controls. Do not provide unrestricted downloads of copyrighted movies.
+- [ ] Implement server-side media ingest, resumable upload, virus/file validation, transcoding/quality variants, storage quotas, CDN/streaming, bandwidth controls and monitoring.
+- [ ] Add movie-specific settings by reusing canonical Upload, Playback, Download, Copyright and Safety settings groups; do not create duplicate settings groups.
+- [ ] Add automated tests and device QA for selecting a long movie file, saving metadata/draft, upload retry, playback, authorized download and deletion.
+- Status: Android menu/category labels added only. Movie catalogue, publishing, streaming and offline downloads are NOT implemented; backend, rights clearance and testing are required.
