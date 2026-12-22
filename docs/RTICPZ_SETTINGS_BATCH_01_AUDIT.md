@@ -44,3 +44,10 @@ Scope: first 50 controls in the existing Android settings registry (groups 1–8
 ## Release gate
 
 The commit triggers the repository's Debug APK GitHub Actions workflow. The workflow result must be checked separately. No release APK is approved by this batch. Physical-device testing remains outstanding.
+
+## CI result update
+
+- GitHub Actions run #99: Debug APK build step **SUCCESS**.
+- APK artifact `RTICPZ-APK` was uploaded by CI (artifact ID: `17510963866`).
+- This is an automatic development/debug artifact only, not the final signed release APK.
+- Physical-device behavior, restart persistence, accessibility and backend enforcement are still unverified.
