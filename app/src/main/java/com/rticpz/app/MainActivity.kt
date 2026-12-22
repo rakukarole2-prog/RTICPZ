@@ -816,12 +816,12 @@ class MainActivity : Activity() {
             "Community Posts" to listOf("Post visibility", "Audience permissions", "Comment permissions", "Poll duration", "Attachment controls", "Schedule post", "Pin post preference", "Report community post"),
             "Video Chapters" to listOf("Enable chapter markers", "Chapter title format", "Validate timestamps", "Preview chapters", "Auto chapters preference (service required)", "Edit or remove chapter", "Manual chapter timestamps", "Chapter title validation", "First chapter starts at beginning", "Minimum chapter count validation", "Automatic chapter generation opt-in (service required)", "Preview chapter navigation"),
             "End Screens & Cards" to listOf("Enable end screen", "Choose linked content", "Display duration", "Safe link validation", "Preview placement", "Disable external links by default", "End-screen element selection", "Related video selection", "Playlist link selection", "Creator profile link", "Element start and end timing", "Card teaser text", "Card destination validation", "Preview before publish", "Disable unsupported external destinations"),
-            "Clips & Highlights" to listOf("Allow clip creation", "Clip duration limit", "Creator attribution", "Clip visibility", "Allow sharing", "Review before publish", "Remove clip request"),
-            "Scheduled Content" to listOf("Default time zone", "Schedule confirmation", "Edit scheduled item", "Cancel scheduled item", "Notify audience preference", "Missed schedule alert"),
+            "Clips & Highlights" to listOf("Allow clip creation", "Clip duration limit", "Creator attribution", "Clip visibility", "Allow sharing", "Review before publish", "Remove clip request (backend required)"),
+            "Scheduled Content" to listOf("Default time zone", "Schedule confirmation", "Edit scheduled item (backend required)", "Cancel scheduled item (backend required)", "Notify audience preference", "Missed schedule alert"),
             "Content Library" to listOf("Filter by media type", "Sort by date", "Storage usage", "Archive preference", "Bulk action confirmation", "Rights status labels", "Delete permanently confirmation"),
-            "Creator Copyright Center" to listOf("Rights declaration status", "Copyright notice alerts", "Claim details view", "Dispute guidance", "Appeal status", "Repeat issue education", "Copyright check before publishing (service required)", "Claim notification preference", "Claimed segment details", "Mute or replace claimed audio (editor/service required)", "Dispute submission status (backend required)", "Counter-notice guidance", "Copyright education reminders", "Rights evidence access controls"),
-            "Creator Policy Center" to listOf("Policy update notifications", "Policy learning reminders", "Account standing display", "Content restriction reasons", "Review request route", "Safety guidance language"),
-            "Creator Support" to listOf("Help topic preference", "Support ticket status", "Reply notifications", "Attach diagnostic data preference", "Escalation request", "Close ticket confirmation"),
+            "Creator Copyright Center" to listOf("Rights declaration status (backend required)", "Copyright notice alerts", "Claim details view (backend required)", "Dispute guidance", "Appeal status (backend required)", "Repeat issue education", "Copyright check before publishing (service required)", "Claim notification preference", "Claimed segment details", "Mute or replace claimed audio (editor/service required)", "Dispute submission status (backend required)", "Counter-notice guidance", "Copyright education reminders", "Rights evidence access controls"),
+            "Creator Policy Center" to listOf("Policy update notifications", "Policy learning reminders", "Account standing display", "Content restriction reasons", "Review request route (backend required)", "Safety guidance language"),
+            "Creator Support" to listOf("Help topic preference", "Support ticket status (backend required)", "Reply notifications", "Attach diagnostic data preference", "Escalation request (backend required)", "Close ticket confirmation"),
             "Business Promotions" to listOf("Business profile details", "Promotion request status", "Coarse-area targeting preference", "Ad disclosure", "Budget transparency", "Creative approval", "Contact privacy controls"),
             "Local Business Directory" to listOf("Directory category filters", "Approximate area preference", "Hide precise location", "Business verification labels", "Report listing", "Search history privacy"),
             "Gift & Reward Safety" to listOf("Spending disabled by default", "Age eligibility checks", "Guardian approval where required", "Fraud review status", "Refund and dispute guidance", "Reward terms display", "Abuse reporting"),
@@ -877,6 +877,7 @@ class MainActivity : Activity() {
         fun optionsFor(label: String): List<String>? {
             val value = label.lowercase(Locale.ROOT)
             return when {
+                "media type" in value -> listOf("All media", "Video", "Photo", "Audio", "Podcast", "Movie", "Clip")
                 "quality" in value -> listOf("Auto", "Low — 360p", "Standard — 480p", "HD — 720p", "Full HD — 1080p", "Original / up to 4K when supported")
                 "resolution" in value -> listOf("Auto", "360p", "480p", "720p", "1080p", "Original / 4K when supported")
                 "frame rate" in value -> listOf("Auto", "24 fps", "25 fps", "30 fps", "50 fps", "60 fps")
@@ -925,7 +926,10 @@ class MainActivity : Activity() {
             return listOf("security alerts", "safe search", "hide sensitive", "copyright",
                 "rights declaration", "age-appropriate", "child-safety", "confirm before",
                 "safety checklist", "mfa required", "private by default", "spending disabled",
-                "payouts locked", "gifting disabled", "ai-content", "ai-generated",
+                "payouts locked", "gifting disabled", "disable external links", "disable unsupported external",
+                "creator attribution", "review before publish", "safe link validation", "card destination validation",
+                "bulk action confirmation", "delete permanently confirmation", "schedule confirmation",
+                "close ticket confirmation", "ai-content", "ai-generated",
                 "altered or ai", "audience suitability",
                 "suspicious comments", "potentially inappropriate", "comments with links",
                 "hold comments", "do not recommend age-restricted").any { it in value }
