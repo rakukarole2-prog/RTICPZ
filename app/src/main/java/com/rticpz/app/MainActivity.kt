@@ -74,10 +74,8 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.BLACK)
         }
         nav.addView(navButton("Home") { showHome() }, weightParams())
-        nav.addView(navButton("Subs") { showSubs() }, weightParams())
+        nav.addView(navButton("Create") { showCreate() }, weightParams())
         nav.addView(navButton("Music") { showMusic() }, weightParams())
-        nav.addView(navButton("Live") { showLive() }, weightParams())
-        nav.addView(navButton("Podcasts") { showPodcasts() }, weightParams())
         nav.addView(navButton("More") { showMore() }, weightParams())
         root.addView(nav)
         setContentView(root)
