@@ -460,7 +460,8 @@ class MainActivity : Activity() {
         dashboardRow("Name", prefs.getString("name", "RTICPZ User") ?: "RTICPZ User")
         dashboardRow("User ID", "Local test profile")
         dashboardRow("Bio", prefs.getString("bio", "Add your information") ?: "Add your information")
-        actionButton("Edit profile") { showEditProfile() }
+        actionButton("Open full profile settings (1–10)") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
+        actionButton("Edit basic profile") { showEditProfile() }
         actionButton("Settings") { showSettings() }
         actionButton("Notifications") { showNotifications() }
     }
