@@ -369,3 +369,17 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - [ ] Verify all 124 groups on Android devices, accessibility, screen sizes, and clean build; fix any Kotlin compile/runtime errors found by CI.
 - [ ] Keep online backend integration, database deployment and server work deferred until the APK feature/settings UI is completed as requested.
 - Status: local settings UI code committed as development version 0.8.0. This does not mean all app features are implemented; it improves the feature settings controls only.
+
+
+## Product-owner settings decisions — 2026-12-22
+- [x] Created docs/RTICPZ_SETTINGS_DESIGN_STANDARD.md as the product-wide standard for choosing setting control types, defaults, privacy/safety behavior, feature-specific settings, navigation, persistence and release gates.
+- [x] Defined that settings must use explicit metadata (stable key, type, default, allowed values, scope, dependency, validation and reset); do not infer controls from label text in the final registry.
+- [x] Defined which controls should be switches, single/multi-choice lists, sliders, validated text/numeric fields, time pickers, actions or read-only locked statuses.
+- [x] Set product defaults: private-by-default, no silent public publishing, no automatic ON for first list item, data-conscious playback, no local switch that grants server/admin/age/payment privileges.
+- [x] Set feature-specific rules for account/privacy/security, upload/editor/publishing/movie library, player/audio/playlists/history/search, comments/reactions, creator tools and owner/admin tools.
+- [ ] Convert all existing 124 groups and every control into the typed registry; current label-heuristic renderer is transitional and not the final architecture.
+- [ ] Replace SharedPreferences with a robust local settings store (prefer Android Jetpack DataStore for key-value preferences) and add migration/persistence/reset tests.
+- [ ] Add settings search, descriptions, current-value summaries, reliable text-field save behavior, reset group/all confirmation and accessibility review.
+- [ ] Audit all screens and buttons against the same product standard; remove placeholder/demo behavior where it could be mistaken for a working feature.
+- [ ] Complete clean CI build, automated tests, accessibility checks and physical-device QA before calling APK settings complete.
+- Status: product decisions and design standard are documented. The current APK still requires the typed-registry conversion and verification; no server work is being performed in this APK-first phase.
