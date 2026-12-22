@@ -122,6 +122,12 @@ class MainActivity : Activity() {
         actionButton("Creator Studio") { showDashboard() }
         actionButton("My Profile") { showProfile() }
         actionButton("Notifications") { showNotifications() }
+        actionButton("Drafts") { showDrafts() }
+        actionButton("SoundBox") { showPlannedFeature("SoundBox", "Audio discovery, saved sounds and licensed creator audio.") }
+        actionButton("Creator Lounge") { showPlannedFeature("Creator Lounge", "Creator learning, announcements and community resources.") }
+        actionButton("FanCircle") { showPlannedFeature("FanCircle", "A place for creators to connect with their supporters.") }
+        actionButton("QuickClips") { showPlannedFeature("QuickClips", "A dedicated space for short-form video posts.") }
+        actionButton("LiveZone") { showPlannedFeature("LiveZone", "Live broadcasts with safety and moderation controls.") }
         actionButton("Settings") { showSettings() }
     }
 
@@ -361,17 +367,69 @@ class MainActivity : Activity() {
 
     private fun showCreate() {
         clearContent()
-        heading("नई पोस्ट बनाएँ")
-        note("पहले फोटो, वीडियो या ऑडियो चुनें। चयन होने पर फाइल का नाम और प्रीव्यू यहाँ दिखेगा।")
-        actionButton("फोटो चुनें") { chooseMedia("image/*") }
-        actionButton("वीडियो चुनें") { chooseMedia("video/*") }
-        actionButton("ऑडियो चुनें") { chooseMedia("audio/*") }
-        if (selectedUri != null) showSelectedFile(content)
-        else note("कोई मीडिया चुना नहीं गया है।")
-        note("ऑनलाइन अपलोड/पब्लिश करने के लिए सर्वर और अकाउंट सिस्टम अभी जोड़ना बाकी है।")
-        actionButton("अपलोड स्थिति") {
-            showMessage("स्थिति: फाइल केवल इस मोबाइल पर चुनी गई है। ऑनलाइन अपलोड नहीं हुई है।")
+        heading("Create post")
+        note("Choose a photo, video or audio file. Add a caption and save it as a draft on this device.")
+        val prefs = getSharedPreferences("rticpz_local_drafts", MODE_PRIVATE)
+        val caption = android.widget.EditText(this).apply {
+            hint = "Write a caption..."
+            setHintTextColor(Color.GRAY)
+            setTextColor(Color.WHITE)
+            minLines = 3
+            setPadding(12, 10, 12, 10)
+            setBackgroundColor(Color.rgb(45, 45, 45))
+            setText(prefs.getString("caption", ""))
         }
+        content.addView(caption, LinearLayout.LayoutParams(-1, -2))
+        val visibility = android.widget.Spinner(this)
+        val visibilityOptions = listOf("Private", "Subs", "Public")
+        visibility.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, visibilityOptions)
+        val savedVisibility = prefs.getString("visibility", "Private") ?: "Private"
+        visibility.setSelection(visibilityOptions.indexOf(savedVisibility).coerceAtLeast(0))
+        content.addView(visibility, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8; bottomMargin = 8 })
+        actionButton("Choose photo") { chooseMedia("image/*") }
+        actionButton("Choose video") { chooseMedia("video/*") }
+        actionButton("Choose audio") { chooseMedia("audio/*") }
+        if (selectedUri != null) showSelectedFile(content)
+        else note("No media selected.")
+        actionButton("Save draft") {
+            prefs.edit()
+                .putString("caption", caption.text.toString())
+                .putString("visibility", visibility.selectedItem?.toString() ?: "Private")
+                .apply()
+            android.widget.Toast.makeText(this, "Draft saved on this device", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        actionButton("Publish status") {
+            showMessage("Your media is selected locally. Online publishing will be enabled after secure account and server setup.")
+        }
+    }
+
+    private fun showDrafts() {
+        clearContent()
+        heading("Drafts")
+        val prefs = getSharedPreferences("rticpz_local_drafts", MODE_PRIVATE)
+        val caption = prefs.getString("caption", null)
+        val visibility = prefs.getString("visibility", "Private") ?: "Private"
+        if (caption == null) {
+            note("No saved draft yet.")
+        } else {
+            dashboardRow("Saved caption", caption.ifBlank { "(Empty caption)" })
+            dashboardRow("Visibility choice", visibility)
+            note("Drafts are stored only on this phone. They are not uploaded or published.")
+            actionButton("Edit draft") { showCreate() }
+            actionButton("Delete draft") {
+                prefs.edit().clear().apply()
+                showDrafts()
+            }
+        }
+        actionButton("Create a post") { showCreate() }
+    }
+
+    private fun showPlannedFeature(title: String, description: String) {
+        clearContent()
+        heading(title)
+        note(description)
+        note("This section is reserved in the RTICPZ app. Online content and interactions are not active yet.")
+        actionButton("Back to More") { showMore() }
     }
 
     private fun showSettings() {
