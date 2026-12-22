@@ -781,10 +781,6 @@ class MainActivity : Activity() {
         actionButton("Create a video") { showCreate() }
     }
 
-    private fun settingsSectionCatalog(): List<String> = listOf(
-        "My profile", "Upload", "Photo Upload", "Video Editor", "Drafts", "Music & Audio", "Audio Upload"
-    )
-
     private fun showSettings() {
         clearContent()
         heading("RTICPZ Settings")
