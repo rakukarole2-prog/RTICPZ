@@ -1163,7 +1163,7 @@ class MainActivity : Activity() {
     private fun showVideoEditor() {
         clearContent()
         heading("RTICPZ Video Editor")
-        note("Editor settings are saved locally with your draft. Final video rendering is not connected yet.")
+        note("RTICPZ local editor setup: choose music, text, sticker, crop and speed options, then save your edit plan. Original video rendering/export is not yet available in this APK.")
         val prefs = getSharedPreferences("rticpz_video_editor", MODE_PRIVATE)
 
         fun editorField(label: String, key: String, hint: String): android.widget.EditText {
@@ -1232,7 +1232,7 @@ class MainActivity : Activity() {
 
         note("5. Voice-over")
         dashboardRow("Voice-over", prefs.getString("voiceover_status", "Not recorded").orEmpty())
-        note("Voice recording and mixing need the recording/processing engine; this control is a setup placeholder.")
+        note("Voice-over recording is not included in this offline build.")
 
         note("6. Video Trim")
         val trimStart = editorField("Start time (seconds)", "trim_start", "0")
@@ -1248,12 +1248,9 @@ class MainActivity : Activity() {
         val originalVolume = editorSlider("Original video audio volume", "original_volume", 100)
 
         note("10. Preview and Save Draft")
-        actionButton("Preview current video") {
-            if (selectedUri != null && selectedType.startsWith("video/")) {
-                showMessage("Local source-video preview is available. Trim, crop, stickers, filters and audio mix are settings only until video rendering is integrated.")
-            } else {
-                showMessage("Choose a video first, then preview it here.")
-            }
+        actionButton("Preview source video") {
+            if (selectedUri != null && selectedType.startsWith("video/")) showVideoPreview(content)
+            else showMessage("Choose a video first, then preview it here.")
         }
         actionButton("Save Editor Draft") {
             prefs.edit()
@@ -1269,13 +1266,14 @@ class MainActivity : Activity() {
                 .putString("editor_speed", speed.selectedItem.toString())
                 .putInt("music_volume", musicVolume.progress)
                 .putInt("original_volume", originalVolume.progress)
-                .putString("editor_draft_status", "Saved locally — not rendered")
+                .putString("editor_draft_status", "Edit plan saved locally — export unavailable")
                 .apply()
-            android.widget.Toast.makeText(this, "Editor settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, "Edit plan saved on this device. Video has not been rendered.", android.widget.Toast.LENGTH_SHORT).show()
         }
         settingsRow("Video editor settings") { showSettingsSection("Video Editor") }
         actionButton("Back to video upload") { showCreate() }
     }
+
 
     private fun showDrafts() {
         clearContent()
