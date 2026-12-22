@@ -1018,11 +1018,16 @@ class MainActivity : Activity() {
     private fun showSettingsCategory(category: String) {
         clearContent()
         heading(category)
-        note("Touch a feature to open its own settings screen. Switches and small options stay inside that feature.")
-        val sections = settingsCategories()[category].orEmpty()
-        sections.forEach { section ->
-            settingsRow(section) { showSettingsSection(section) }
+        note("Only settings for currently working local features are listed. Online-only settings are intentionally left out.")
+        val sections = when (category) {
+            "Account & Profile" -> listOf("My profile")
+            "Video Creation & Upload" -> listOf("Upload", "Photo Upload", "Video Editor", "Drafts")
+            "Music, Audio & Podcasts" -> listOf("Music & Audio", "Audio Upload")
+            else -> emptyList()
         }
+        if (sections.isEmpty()) {
+            note("This category depends on online services not included in this offline install build. No demo settings are shown.")
+        } else sections.forEach { section -> settingsRow(section) { showSettingsSection(section) } }
         settingsRow("Back to Settings") { showSettings() }
     }
 
