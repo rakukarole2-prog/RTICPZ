@@ -383,3 +383,16 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - [ ] Audit all screens and buttons against the same product standard; remove placeholder/demo behavior where it could be mistaken for a working feature.
 - [ ] Complete clean CI build, automated tests, accessibility checks and physical-device QA before calling APK settings complete.
 - Status: product decisions and design standard are documented. The current APK still requires the typed-registry conversion and verification; no server work is being performed in this APK-first phase.
+
+
+## Settings batch 01 (first 50 controls) — 2026-12-22
+- [x] Audited placement of the first 50 controls across Account Settings, Privacy Settings, Security & Login, Notification Controls, Language Settings, Data Saver, Playback Settings and Download Settings.
+- [x] Kept controls in their existing canonical feature groups; no duplicate settings group was created.
+- [x] Set English as the first/default language choice in the language preference selector.
+- [x] Fixed per-feature reset to clear boolean, text, dropdown and slider values.
+- [x] Added a dedicated reset-language action that restores this group's defaults.
+- [ ] Run and inspect the Debug APK GitHub Actions result for the batch commit.
+- [ ] Test all 50 controls on a physical Android device, including process-restart persistence, reset behavior and accessibility.
+- [ ] Keep server-required items locked until their backend services are implemented and tested.
+- Audit detail: `docs/RTICPZ_SETTINGS_BATCH_01_AUDIT.md`.
+- Code commit: `cfe5841d211ad12ebf3dda6c9e2e7f6613d33945`.
