@@ -81,10 +81,16 @@ This is the project acceptance checklist. A feature is not considered complete b
 - [ ] Notifications and subscription updates.
 - [ ] Blocking, muting, spam controls and safe defaults.
 
-## Music and podcasts
-- [ ] Licensed/rights-cleared audio catalogue and creator-owned uploads.
-- [ ] Music search, playback, playlists and attribution.
-- [ ] Podcast shows, episodes, subscriptions and playback.
+## Music, audio and podcasts
+- [ ] Audio Upload (local file selection/preview is partial; secure server upload and publishing are missing).
+- [ ] Music Library (licensed/rights-cleared catalogue and playback).
+- [ ] Sound Search (server-backed search across authorized audio).
+- [ ] Music Playlists (persistent create, edit, sort and playback).
+- [ ] Audio Details (title, creator/artist, description, language and category metadata).
+- [ ] Audio Copyright & Rights (ownership/license declaration, reporting, takedown and appeal workflow).
+- [ ] Podcast Upload (local audio selection is partial; server publishing is missing).
+- [ ] Podcast Episodes (show details, episode title/number, description, release date and hosting).
+- [ ] Podcast playback, subscriptions and episode organization.
 
 ## Live
 - [ ] Live broadcast infrastructure, chat, reporting and moderation.
