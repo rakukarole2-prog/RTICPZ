@@ -503,29 +503,34 @@ class MainActivity : Activity() {
                 content.addView(this, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=8 })
             }
         }
-        val title = field("Photo title", "title", "Enter photo title")
-        val description = field("Description", "description", "Describe this photo", true)
+        val title = field("Photo title", "photo_title", "Enter photo title")
+        val description = field("Description", "photo_description", "Describe this photo", true)
+        val categoryOptions = listOf("Select category","Education","Art","Nature","Travel","Food","Local","Other")
         val category = android.widget.Spinner(this).apply {
-            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Select category","Education","Art","Nature","Travel","Food","Local","Other"))
+            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, categoryOptions)
+            setSelection(categoryOptions.indexOf(prefs.getString("photo_category","Select category")).coerceAtLeast(0))
             content.addView(this, LinearLayout.LayoutParams(-1,-2))
         }
+        val visibilityOptions = listOf("Private","Unlisted","Public")
         val visibility = android.widget.Spinner(this).apply {
-            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Private","Unlisted","Public"))
+            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, visibilityOptions)
+            setSelection(visibilityOptions.indexOf(prefs.getString("photo_visibility","Private")).coerceAtLeast(0))
             content.addView(this, LinearLayout.LayoutParams(-1,-2))
         }
         val rights = android.widget.CheckBox(this).apply { text="I confirm I own this photo or have permission to share it"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
         val ai = android.widget.CheckBox(this).apply { text="Label this image as AI-generated or AI-altered"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
         content.addView(rights); content.addView(ai)
         actionButton("Save photo draft") {
-            prefs.edit().putString("title",title.text.toString()).putString("description",description.text.toString())
-                .putString("category",category.selectedItem.toString()).putString("visibility",visibility.selectedItem.toString())
-                .putBoolean("rights_confirmed",rights.isChecked).putBoolean("ai_label",ai.isChecked)
-                .putString("photo_uri",selectedUri?.toString() ?: "").putString("draft_status","Saved locally").apply()
+            prefs.edit().putString("photo_title",title.text.toString()).putString("photo_description",description.text.toString())
+                .putString("photo_category",category.selectedItem.toString()).putString("photo_visibility",visibility.selectedItem.toString())
+                .putBoolean("photo_rights_confirmed",rights.isChecked).putBoolean("photo_ai_label",ai.isChecked)
+                .putString("photo_uri",selectedUri?.toString() ?: "").putString("photo_draft_status","Saved locally").apply()
             android.widget.Toast.makeText(this, "Photo draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
         actionButton("View Drafts") { showDrafts() }
         actionButton("Back to More") { showMore() }
     }
+
 
     private fun showCreate() {
         clearContent()
