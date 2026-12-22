@@ -1330,7 +1330,7 @@ class MainActivity : Activity() {
         clearContent()
         heading(title)
         note(description)
-        note("This section is reserved in the RTICPZ app. Online content and interactions are not active yet.")
+        note("This section is unavailable in the offline installable build. No demo data or fake actions are provided.")
         settingsRow("Feature settings", "Open settings for $title") { showSettingsSection(title) }
         actionButton("Back to More") { showMore() }
     }
