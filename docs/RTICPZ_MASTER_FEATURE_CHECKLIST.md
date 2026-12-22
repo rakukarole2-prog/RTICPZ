@@ -356,3 +356,16 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - [ ] Implement rights-verified movie catalogue, licensed streaming and restricted offline downloads using trusted server endpoints.
 - [ ] Complete final logo integration, release signing, build verification, device testing, accessibility and privacy/security review.
 - Status: version 0.7.0 is a development version only. Database migrations are source files, not a live backend deployment. Do not treat the app as production-ready until all unchecked gates are passed.
+
+
+## Local APK settings completion phase — 2026-12-22
+- [x] Confirmed 124 canonical settings groups exist and all 124 are listed in All Feature Settings; no missing or unknown index entries in this audit.
+- [x] Reworked the settings renderer so controls are no longer all generic checkboxes: quality/resolution, frame rate, speed, aspect ratio, language, visibility, audience, category, date range, sorting, theme, format, frequency, retention, duration, time zone, age classification and related values use selectable dropdowns.
+- [x] Added local sliders for volume controls and local text fields for editable blocked words, interests, descriptions, tags and similar preferences.
+- [x] Changed default state from “first item in every group ON” to safer defaults; sensitive safety/copyright/privacy defaults start enabled while ordinary options start off unless the user previously selected them.
+- [x] Server/service/provider/editor-required settings are shown as reserved and unavailable, not as misleading working switches. No server integration is part of this phase.
+- [ ] Review each of the 124 groups manually for domain-specific choices and action controls; generic fallbacks still need targeted refinement.
+- [ ] Add local settings export/import, per-group search, reset confirmation that reports actual affected settings, and full preference persistence tests.
+- [ ] Verify all 124 groups on Android devices, accessibility, screen sizes, and clean build; fix any Kotlin compile/runtime errors found by CI.
+- [ ] Keep online backend integration, database deployment and server work deferred until the APK feature/settings UI is completed as requested.
+- Status: local settings UI code committed as development version 0.8.0. This does not mean all app features are implemented; it improves the feature settings controls only.
