@@ -229,13 +229,13 @@ class MainActivity : Activity() {
         actions.addView(share, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(actions)
         val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val follow = Button(this).apply {
+        val boomer = Button(this).apply {
             isAllCaps = false
-            text = if (prefs.getBoolean("follow_" + key, false)) "Following ✓" else "＋ Follow"
+            text = "✨ BOOMER " + prefs.getInt("boomer_" + key, 0)
             setOnClickListener {
-                val next = !prefs.getBoolean("follow_" + key, false)
-                prefs.edit().putBoolean("follow_" + key, next).apply()
-                text = if (next) "Following ✓" else "＋ Follow"
+                val count = prefs.getInt("boomer_" + key, 0) + 1
+                prefs.edit().putInt("boomer_" + key, count).apply()
+                text = "✨ BOOMER " + count
             }
         }
         val saved = Button(this).apply {
@@ -250,7 +250,7 @@ class MainActivity : Activity() {
                 prefs.edit().putStringSet("saved_posts", items).apply()
             }
         }
-        extra.addView(follow, LinearLayout.LayoutParams(0, -2, 1f))
+        extra.addView(boomer, LinearLayout.LayoutParams(0, -2, 1f))
         extra.addView(saved, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(extra)
         content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
