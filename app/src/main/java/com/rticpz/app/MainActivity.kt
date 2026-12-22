@@ -587,6 +587,7 @@ class MainActivity : Activity() {
         note("Choose a video, enter its details and save a local draft. This build prepares files on your phone; online publishing is not included.")
         note("Publish only videos or films you created, own, or have permission to distribute. Movie streaming and offline downloads will require rights checks and server support.")
         val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
+        if (selectedUri != null && !selectedType.startsWith("video/")) { selectedUri = null; selectedType = ""; selectedName = ""; selectedSize = null }
         if (selectedUri == null) {
             val savedVideo = prefs.getString("video_uri", null)
             if (!savedVideo.isNullOrBlank()) {
@@ -691,6 +692,9 @@ class MainActivity : Activity() {
         actionButton("Open Video Editor") { showVideoEditor() }
 
         actionButton("Save video draft") {
+            if (selectedUri == null || !selectedType.startsWith("video/")) { showMessage("Choose a video file first."); return@actionButton }
+            if (title.text.toString().trim().isBlank()) { showMessage("Enter a video title."); return@actionButton }
+            if (!copyright.isChecked) { showMessage("Confirm video and audio rights before saving the draft."); return@actionButton }
             prefs.edit()
                 .putString("title", title.text.toString())
                 .putString("description", description.text.toString())
@@ -717,6 +721,7 @@ class MainActivity : Activity() {
         
         actionButton("View saved drafts") { showDrafts() }
     }
+
 
 
 
