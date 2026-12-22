@@ -872,20 +872,132 @@ class MainActivity : Activity() {
         val keySection = aliases[section] ?: section
         val controls = groups[keySection] ?: listOf("Feature notifications preference", "Privacy-safe defaults", "Ask before sharing", "Remember last selection", "Show feature limitations")
         heading("Inside settings: ${controls.size} controls")
+        note("Choose the correct control for each setting. Changes are saved on this phone. Server-only actions stay locked until the later server phase.")
+
+        fun optionsFor(label: String): List<String>? {
+            val value = label.lowercase(Locale.ROOT)
+            return when {
+                "quality" in value -> listOf("Auto", "Low — 360p", "Standard — 480p", "HD — 720p", "Full HD — 1080p", "Original / up to 4K when supported")
+                "resolution" in value -> listOf("Auto", "360p", "480p", "720p", "1080p", "Original / 4K when supported")
+                "frame rate" in value -> listOf("Auto", "24 fps", "25 fps", "30 fps", "50 fps", "60 fps")
+                "speed" in value -> listOf("0.5x", "0.75x", "Normal — 1x", "1.25x", "1.5x", "1.75x", "2x")
+                "aspect ratio" in value -> listOf("Auto", "16:9 landscape", "9:16 portrait", "1:1 square", "4:5 portrait")
+                "language" in value -> listOf("Device default", "English", "Hindi", "Urdu", "Marathi", "Nimadi", "Other")
+                "visibility" in value || "privacy" in value -> listOf("Private", "Unlisted", "Public", "Subscribers only where supported")
+                "audience" in value -> listOf("General audience", "Age-appropriate audience", "Restricted audience", "Not set — review before publishing")
+                "category" in value || "genre" in value -> listOf("All", "Education", "Entertainment", "Music", "Gaming", "News", "Lifestyle", "Comedy", "Sports", "Movies", "Other")
+                "date range" in value || "reporting period" in value -> listOf("Last 7 days", "Last 28 days", "Last 90 days", "This year", "Custom range")
+                "sort" in value || "order" in value -> listOf("Recommended", "Newest first", "Oldest first", "Most viewed", "Recently updated", "A to Z")
+                "theme" in value -> listOf("System default", "Dark", "Light")
+                "format" in value -> listOf("MP4", "WebM", "Original format")
+                "frequency" in value -> listOf("Low", "Normal", "High", "Off")
+                "retention" in value -> listOf("30 days", "90 days", "180 days", "1 year", "Until I clear it")
+                "duration" in value -> listOf("Any", "Under 1 minute", "1–5 minutes", "5–20 minutes", "Over 20 minutes")
+                "skip interval" in value -> listOf("5 seconds", "10 seconds", "15 seconds", "30 seconds")
+                "time zone" in value -> listOf("Use device time zone", "UTC", "Choose manually later")
+                "age group" in value || "age classification" in value || "minimum age" in value -> listOf("Not set — review required", "General audience", "13+", "16+", "18+ where legally permitted")
+                "text size" in value || "caption size" in value -> listOf("Small", "Medium", "Large", "Extra large")
+                "storage limit" in value || "download limit" in value -> listOf("500 MB", "1 GB", "2 GB", "5 GB", "10 GB", "No local limit")
+                "quiet hours" in value || "schedule" in value -> listOf("Off", "Device default", "Set a custom schedule")
+                "mood" in value -> listOf("All moods", "Calm", "Happy", "Emotional", "Energetic", "Focus")
+                else -> null
+            }
+        }
+
+        fun isServerLocked(label: String): Boolean {
+            val value = label.lowercase(Locale.ROOT)
+            return "backend required" in value || "service required" in value ||
+                "provider required" in value || "editor required" in value ||
+                "locked until backend" in value || "until moderation" in value ||
+                "locked pending" in value
+        }
+
+        fun isTextEntry(label: String): Boolean {
+            val value = label.lowercase(Locale.ROOT)
+            return listOf("blocked words", "topic interests", "exclude topics", "search terms",
+                "channel description", "bio", "private note", "custom text", "keywords",
+                "budget limit", "reason note").any { it in value }
+        }
+
+        fun isSafetyDefault(label: String): Boolean {
+            val value = label.lowercase(Locale.ROOT)
+            return listOf("security alerts", "safe search", "hide sensitive", "copyright",
+                "rights declaration", "age-appropriate", "child-safety", "confirm before",
+                "safety checklist", "mfa required", "private by default", "spending disabled",
+                "payouts locked", "gifting disabled").any { it in value }
+        }
+
         controls.forEachIndexed { index, label ->
             val key = (keySection + "_" + index).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
-            val toggle = android.widget.CheckBox(this).apply {
-                text = label
-                textSize = 14f
-                setTextColor(Color.WHITE)
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
-                isChecked = prefs.getBoolean(key, index == 0)
-                setPadding(4, 7, 4, 7)
-                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+            if (isServerLocked(label)) {
+                val locked = TextView(this).apply {
+                    text = "$label\nNot active in this APK yet — reserved for the later server phase."
+                    textSize = 13f
+                    setTextColor(Color.LTGRAY)
+                    setPadding(10, 9, 10, 9)
+                    setBackgroundColor(Color.rgb(42, 42, 42))
+                }
+                content.addView(locked, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 6 })
+            } else if (isTextEntry(label)) {
+                note(label)
+                val input = android.widget.EditText(this).apply {
+                    hint = "Enter value"
+                    setHintTextColor(Color.GRAY)
+                    setTextColor(Color.WHITE)
+                    setPadding(12, 8, 12, 8)
+                    setBackgroundColor(Color.rgb(45, 45, 45))
+                    setText(prefs.getString(key + "_text", ""))
+                    setSingleLine(false)
+                    minLines = 1
+                    setOnFocusChangeListener { _, hasFocus ->
+                        if (!hasFocus) prefs.edit().putString(key + "_text", text.toString()).apply()
+                    }
+                }
+                content.addView(input, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+            } else if (label.lowercase(Locale.ROOT).contains("volume")) {
+                note("$label — ${prefs.getInt(key + "_level", 70)}%")
+                val slider = android.widget.SeekBar(this).apply {
+                    max = 100
+                    progress = prefs.getInt(key + "_level", 70)
+                    setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                            if (fromUser) prefs.edit().putInt(key + "_level", progress).apply()
+                        }
+                        override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                        override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                    })
+                }
+                content.addView(slider, LinearLayout.LayoutParams(-1, -2))
+            } else {
+                val options = optionsFor(label)
+                if (options != null) {
+                    note(label)
+                    val spinner = android.widget.Spinner(this)
+                    spinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options)
+                    val saved = prefs.getString(key + "_choice", options.first()) ?: options.first()
+                    spinner.setSelection(options.indexOf(saved).coerceAtLeast(0))
+                    spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                        override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+                        override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                            prefs.edit().putString(key + "_choice", options[position]).apply()
+                        }
+                    }
+                    content.addView(spinner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+                } else {
+                    val toggle = android.widget.CheckBox(this).apply {
+                        text = label
+                        textSize = 14f
+                        setTextColor(Color.WHITE)
+                        buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                        isChecked = prefs.getBoolean(key, isSafetyDefault(label))
+                        setPadding(4, 7, 4, 7)
+                        setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+                    }
+                    content.addView(toggle, LinearLayout.LayoutParams(-1, -2))
+                }
             }
-            content.addView(toggle, LinearLayout.LayoutParams(-1, -2))
         }
-        note("These are local preference switches only. Items marked backend/service required are not active online controls.")
+        note("Local settings are saved on this phone. Dropdowns, text fields and sliders store their selected values. Items marked server/service required are reserved and are not active online actions.")
         actionButton("Save settings") { android.widget.Toast.makeText(this, "Feature settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show() }
         actionButton("Reset this feature's settings") {
             android.app.AlertDialog.Builder(this).setTitle("Reset $section settings?")
@@ -1335,7 +1447,7 @@ class MainActivity : Activity() {
         actionButton("Creator Desk") { showSettingsSection("Creator Desk") }
         actionButton("Ads and payments") { showSettingsSection("Ads and payments") }
         actionButton("About RTICPZ") {
-            showMessage("RTICPZ Starter 0.5.0\\nThis is a development build. Online services are not connected yet.")
+            showMessage("RTICPZ 0.8.0\\nFeature settings are being completed locally. Online services will be connected in a later phase.")
         }
         actionButton("Reset local settings") {
             android.app.AlertDialog.Builder(this)
