@@ -563,7 +563,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     videoPlaybackSpeed = speed
                     applyVideoPlaybackSpeed(speed)
-                    showMessage("Playback speed set to $label. Return to the selected media to continue.")
+                    android.widget.Toast.makeText(this@MainActivity, "Playback speed: $label", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
