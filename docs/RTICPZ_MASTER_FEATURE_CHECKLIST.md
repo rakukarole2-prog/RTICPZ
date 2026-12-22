@@ -343,3 +343,16 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - [ ] Add automated unit/instrumentation tests, database RLS tests, storage-policy tests, abuse tests, low-network tests, accessibility review and physical Android device QA.
 - [ ] Configure a protected release signing key outside GitHub source, produce signed release APK/AAB, verify checksum, install/upgrade path and crash-free operation.
 - Status: code changes have been committed; latest build must complete successfully and pass device/security/backend QA. The app is not yet production-ready. Live, direct messaging, gifts, purchases, ads and creator payouts remain disabled until safety, legal and payment gates are met.
+
+
+## Additional completion pass — 2026-12-22
+- [x] Added Supabase migration 005 draft for user blocks, server-created notifications, private playlists, playlist items, watch history/resume position and server-managed age/guardian safety status.
+- [x] Added RLS policies so blocks, notifications, playlists and watch history are scoped to the signed-in owner; no client write policy is provided for notifications or age/guardian review status.
+- [x] Tightened post/comment/reaction visibility to account for block relationships and public/private creator settings.
+- [ ] Migration 005 is committed but NOT deployed. Test migrations 001–005 in a separate Supabase test project, run RLS tests with multiple accounts, and review query performance before production use.
+- [ ] Add client screens and end-to-end flows for block/unblock, playlist create/edit/delete, watch-history clear/resume and notification read state; current screens are not yet connected to these new tables.
+- [ ] Add trusted server-side notification creation, abuse/rate limits, reporting queue, moderation decisions and appeals; do not let clients create arbitrary notifications or grant themselves age/guardian approval.
+- [ ] Complete authentication, account verification/recovery, profile and post sync, creator subscriptions, comments, BOOM/BOOMER, search, media uploads, feed and secure signed playback.
+- [ ] Implement rights-verified movie catalogue, licensed streaming and restricted offline downloads using trusted server endpoints.
+- [ ] Complete final logo integration, release signing, build verification, device testing, accessibility and privacy/security review.
+- Status: version 0.7.0 is a development version only. Database migrations are source files, not a live backend deployment. Do not treat the app as production-ready until all unchecked gates are passed.
