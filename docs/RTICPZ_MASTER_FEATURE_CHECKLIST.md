@@ -396,3 +396,16 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - [ ] Keep server-required items locked until their backend services are implemented and tested.
 - Audit detail: `docs/RTICPZ_SETTINGS_BATCH_01_AUDIT.md`.
 - Code commit: `cfe5841d211ad12ebf3dda6c9e2e7f6613d33945`.
+
+
+## Settings batch 02 (controls 51–100) — 2026-12-22
+- [x] Reused existing canonical groups: Comment Controls (17), Accessibility (6), Account Recovery & Deletion (5), and Upload first 22 (22); total 50 controls, no duplicate groups.
+- [x] Reviewed local control types and server-locked items in the existing shared settings renderer.
+- [x] Kept default audience and audience suitability at “Not set — review before publishing” until the creator makes an explicit choice.
+- [x] Enabled local reminders/holding preferences for AI-content disclosure, copyright declarations, audience suitability, suspicious comments and comment links where applicable.
+- [x] Kept location disclosure opt-in; precise location is not enabled by default.
+- [ ] Physical-device QA for all 50 controls, persistence, reset, screen reader, contrast and touch target behavior.
+- [ ] Backend implementation and server-side enforcement for comment moderation, account recovery/export/deletion, publishing, rights, age/audience and privacy controls.
+- Status: local preferences only; backend-required controls remain inactive. No physical-device QA is claimed.
+- Audit detail: `docs/RTICPZ_SETTINGS_BATCH_02_AUDIT.md`.
+- Source correction commit: 2c7dc4b06d048b973725079ff60ba200fb69d3b9.
