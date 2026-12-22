@@ -348,34 +348,13 @@ class MainActivity : Activity() {
 
     private fun showHome() {
         clearContent()
-        heading("Home")
-        note("RTICPZ • Video, photo and audio community")
-        actionButton("＋ Create post") { showCreate() }
-        actionButton("Find creators") { showSearch() }
-
-        note("Your feed")
-        val emptyState = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(18, 22, 18, 22)
-            setBackgroundColor(Color.rgb(38, 38, 38))
-        }
-        emptyState.addView(TextView(this).apply {
-            text = "Nothing to show yet"
-            textSize = 18f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 10)
-        })
-        emptyState.addView(TextView(this).apply {
-            text = "Your published posts and creators' content will appear here when the RTICPZ online feed is connected. No sample or fake posts are shown."
-            textSize = 14f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 12)
-        })
-        content.addView(emptyState, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-        actionButton("Open Photo Upload") { showPhotoUpload() }
-        actionButton("Open Video Upload") { showCreate() }
+        heading("RTICPZ")
+        note("Video • Photo • Audio creation")
+        actionButton("Create Video") { showCreate() }
+        actionButton("Upload Photo") { showPhotoUpload() }
+        actionButton("Upload Audio") { showAudioUpload() }
+        actionButton("Open Creator Desk") { showDashboard() }
+        note("Your online feed will appear after RTICPZ server and account setup. This app build contains no sample posts or demo feed.")
     }
 
     private fun showSearch() {
