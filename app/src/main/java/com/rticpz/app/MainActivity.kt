@@ -84,11 +84,12 @@ class MainActivity : Activity() {
     private fun showMusic() {
         clearContent()
         heading("Music & Audio")
-        note("Choose audio from your phone, preview it, or add it to a local video edit.")
-        actionButton("Audio Upload") { showAudioUpload() }
-        actionButton("Choose music for Video Editor") { showVideoEditor() }
-        note("Online music catalogue, rights-cleared tracks, sound search and shared playlists are not included in this offline installable build.")
-        actionButton("Audio Details & Copyright") { showAudioRights() }
+        note("Local audio selection, playback and edit-mix setup.")
+        actionButton("Upload Audio Draft") { showAudioUpload() }
+        actionButton("Choose Background Music") { showVideoEditor() }
+        actionButton("Audio Copyright & Rights") { showAudioRights() }
+        actionButton("Back to Home") { showHome() }
+        note("No demo songs, fake search or online music catalogue is included. Public music catalogues and licensed tracks require server and rights management.")
     }
 
     private fun showAudioUpload() {
