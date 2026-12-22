@@ -50,6 +50,19 @@ This is the project acceptance checklist. A feature is not considered complete b
 - [ ] Caption Appearance (requires caption rendering integration).
 - [ ] Accessibility (requires implemented options and accessibility testing).
 
+## Settings and account controls
+- [ ] Account Settings (profile and account details).
+- [ ] Privacy Settings (visibility, data controls and enforcement).
+- [ ] Security & Login (secure authentication, sessions, OTP and two-step protection).
+- [ ] Notification Controls (categories, preferences and push delivery).
+- [ ] Language Settings (English default and working language selector).
+- [ ] Data Saver (streaming and upload data controls).
+- [ ] Playback Settings (autoplay, captions and playback position).
+- [ ] Download Settings (offline quality, Wi-Fi rules, storage and delete controls).
+- [ ] Comment Controls (who can comment, filters and moderation).
+- [ ] Accessibility (screen reader, text scaling, contrast and reduced motion).
+- [ ] Account Recovery & Deletion (verified recovery, export and permanent deletion workflow).
+
 ## App shell and accounts
 - [ ] English is the first-launch default throughout every screen.
 - [ ] Language selector in Settings.
