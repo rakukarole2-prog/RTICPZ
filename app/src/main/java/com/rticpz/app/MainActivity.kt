@@ -123,6 +123,7 @@ class MainActivity : Activity() {
         actionButton("My Profile") { showProfile() }
         actionButton("Notifications") { showNotifications() }
         actionButton("Drafts") { showDrafts() }
+        actionButton("Saved Posts") { showSavedPosts() }
         actionButton("SoundBox") { showPlannedFeature("SoundBox", "Audio discovery, saved sounds and licensed creator audio.") }
         actionButton("Creator Lounge") { showPlannedFeature("Creator Lounge", "Creator learning, announcements and community resources.") }
         actionButton("FanCircle") { showPlannedFeature("FanCircle", "A place for creators to connect with their supporters.") }
@@ -206,46 +207,52 @@ class MainActivity : Activity() {
             setPadding(14, 12, 14, 12)
             setBackgroundColor(Color.rgb(38, 38, 38))
         }
-        card.addView(TextView(this).apply {
-            text = author
-            textSize = 16f
-            setTextColor(Color.WHITE)
-        })
-        card.addView(TextView(this).apply {
-            text = tag
-            textSize = 11f
-            setTextColor(Color.LTGRAY)
-            setPadding(0, 3, 0, 7)
-        })
-        card.addView(TextView(this).apply {
-            text = message
-            textSize = 14f
-            setTextColor(Color.WHITE)
-            setPadding(0, 4, 0, 10)
-        })
+        card.addView(TextView(this).apply { text = author; textSize = 16f; setTextColor(Color.WHITE) })
+        card.addView(TextView(this).apply { text = tag; textSize = 11f; setTextColor(Color.LTGRAY); setPadding(0, 3, 0, 7) })
+        card.addView(TextView(this).apply { text = message; textSize = 14f; setTextColor(Color.WHITE); setPadding(0, 4, 0, 10) })
+        val prefs = getSharedPreferences("rticpz_post_actions", MODE_PRIVATE)
+        val key = author.hashCode().toString()
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val boom = Button(this).apply {
-            text = "⚡ BOOM"
             isAllCaps = false
+            text = "⚡ BOOM " + prefs.getInt("boom_" + key, 0)
             setOnClickListener {
-                boomCount++
-                text = "⚡ BOOM $boomCount"
+                val count = prefs.getInt("boom_" + key, 0) + 1
+                prefs.edit().putInt("boom_" + key, count).apply()
+                text = "⚡ BOOM " + count
             }
         }
-        val comment = Button(this).apply {
-            text = "कमेंट"
-            isAllCaps = false
-            setOnClickListener { showComments() }
-        }
-        val share = Button(this).apply {
-            text = "शेयर"
-            isAllCaps = false
-            setOnClickListener { shareText(message) }
-        }
+        val comment = Button(this).apply { text = "कमेंट"; isAllCaps = false; setOnClickListener { showComments(author) } }
+        val share = Button(this).apply { text = "शेयर"; isAllCaps = false; setOnClickListener { shareText(message) } }
         actions.addView(boom, LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(comment, LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(share, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(actions)
+        val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val follow = Button(this).apply {
+            isAllCaps = false
+            text = if (prefs.getBoolean("follow_" + key, false)) "Following ✓" else "＋ Follow"
+            setOnClickListener {
+                val next = !prefs.getBoolean("follow_" + key, false)
+                prefs.edit().putBoolean("follow_" + key, next).apply()
+                text = if (next) "Following ✓" else "＋ Follow"
+            }
+        }
+        val saved = Button(this).apply {
+            isAllCaps = false
+            val current = prefs.getStringSet("saved_posts", emptySet())?.toMutableSet() ?: mutableSetOf()
+            text = if (current.contains(author + "|" + message)) "Saved ✓" else "☆ Save"
+            setOnClickListener {
+                val items = prefs.getStringSet("saved_posts", emptySet())?.toMutableSet() ?: mutableSetOf()
+                val item = author + "|" + message
+                if (items.contains(item)) { items.remove(item); text = "☆ Save" }
+                else { items.add(item); text = "Saved ✓" }
+                prefs.edit().putStringSet("saved_posts", items).apply()
+            }
+        }
+        extra.addView(follow, LinearLayout.LayoutParams(0, -2, 1f))
+        extra.addView(saved, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(extra)
         content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
     }
 
@@ -272,22 +279,44 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showComments() {
+    private fun showComments(author: String) {
         clearContent()
         heading("कमेंट")
-        note("इस नमूना पोस्ट पर अभी कोई ऑनलाइन कमेंट नहीं है।")
+        val prefs = getSharedPreferences("rticpz_comments", MODE_PRIVATE)
+        val key = author.hashCode().toString()
+        note("पोस्ट: " + author)
+        val existing = prefs.getString("comments_" + key, "") ?: ""
+        if (existing.isBlank()) note("अभी कोई लोकल कमेंट सेव नहीं है।") else note(existing)
         val field = android.widget.EditText(this).apply {
-            hint = "अपना कमेंट लिखें"
-            setHintTextColor(Color.GRAY)
-            setTextColor(Color.WHITE)
-            setPadding(12, 10, 12, 10)
-            setBackgroundColor(Color.rgb(45, 45, 45))
+            hint = "अपना कमेंट लिखें"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+            setPadding(12, 10, 12, 10); setBackgroundColor(Color.rgb(45, 45, 45))
         }
         content.addView(field, LinearLayout.LayoutParams(-1, -2))
-        actionButton("कमेंट जोड़ें") {
+        actionButton("कमेंट सेव करें") {
             val value = field.text.toString().trim()
-            showMessage(if (value.isBlank()) "पहले कमेंट लिखें।" else "कमेंट का स्थानीय नमूना तैयार हुआ: $value\nइसे ऑनलाइन प्रकाशित करने के लिए लॉगिन और सर्वर जरूरी हैं।")
+            if (value.isBlank()) showMessage("पहले कमेंट लिखें।")
+            else {
+                val updated = listOf(existing, value).filter { it.isNotBlank() }.joinToString("\n")
+                prefs.edit().putString("comments_" + key, updated).apply()
+                android.widget.Toast.makeText(this, "कमेंट इस फोन में सेव हुआ", android.widget.Toast.LENGTH_SHORT).show()
+                showComments(author)
+            }
         }
+        actionButton("होम पर वापस जाएँ") { showHome() }
+        note("कमेंट अभी केवल इस फोन में सेव होते हैं, ऑनलाइन पोस्ट नहीं होते।")
+    }
+
+    private fun showSavedPosts() {
+        clearContent()
+        heading("Saved Posts")
+        val prefs = getSharedPreferences("rticpz_post_actions", MODE_PRIVATE)
+        val saved = prefs.getStringSet("saved_posts", emptySet())?.toList() ?: emptyList()
+        if (saved.isEmpty()) note("अभी कोई पोस्ट सेव नहीं है।")
+        saved.forEach { item ->
+            val parts = item.split("|", limit = 2)
+            dashboardRow(parts.firstOrNull() ?: "पोस्ट", parts.getOrNull(1) ?: "")
+        }
+        actionButton("होम") { showHome() }
     }
 
     private fun shareText(value: String) {
