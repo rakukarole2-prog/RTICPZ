@@ -926,7 +926,7 @@ class MainActivity : Activity() {
                 "rights declaration", "age-appropriate", "child-safety", "confirm before",
                 "safety checklist", "mfa required", "private by default", "spending disabled",
                 "payouts locked", "gifting disabled", "ai-content", "ai-generated",
-                "altered or ai", "audience suitability", "coarse location", "precise location",
+                "altered or ai", "audience suitability",
                 "suspicious comments", "potentially inappropriate", "comments with links",
                 "hold comments", "do not recommend age-restricted").any { it in value }
         }
