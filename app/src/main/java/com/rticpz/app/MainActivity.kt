@@ -393,11 +393,17 @@ class MainActivity : Activity() {
     }
 
     private fun showDashboard() {
-        clearContent(); heading("Creator Desk")
-        note("Creator tools and your profile are ready for local use.")
-        note("Views, watch time, retention, BOOM/BOOMER totals, tasks, eligibility and rewards will show only after verified server analytics and rules are connected.")
-        actionButton("Create a video") { showCreate() }; actionButton("My Profile") { showProfile() }; actionButton("Video Drafts") { showDrafts() }
-        settingsRow("Creator Desk settings") { showSettingsSection("Creator Desk") }
+        clearContent()
+        heading("Creator Desk")
+        note("Your local creator workspace")
+        actionButton("Create Video") { showCreate() }
+        actionButton("Upload Photo") { showPhotoUpload() }
+        actionButton("Upload Audio") { showAudioUpload() }
+        actionButton("Edit Video") { showVideoEditor() }
+        actionButton("My Profile") { showProfile() }
+        actionButton("Drafts") { showDrafts() }
+        note("Views, retention, subscribers, BOOM/BOOMER totals, tasks, gifts, revenue and analytics are not shown as demo figures. They will be connected to verified server data in the next phase.")
+        actionButton("Back to More") { showMore() }
     }
 
     private fun dashboardRow(label: String, value: String) {
