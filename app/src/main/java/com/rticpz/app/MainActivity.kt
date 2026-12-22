@@ -379,26 +379,12 @@ class MainActivity : Activity() {
     }
 
     private fun showSearch() {
-        clearContent()
-        heading("Search")
-        note("Search creators or topics. Search is currently a local demo.")
-        val field = android.widget.EditText(this).apply {
-            hint = "Enter a name or topic"
-            setHintTextColor(Color.GRAY)
-            setTextColor(Color.WHITE)
-            setSingleLine(true)
-            setPadding(12, 10, 12, 10)
-            setBackgroundColor(Color.rgb(45, 45, 45))
-        }
-        content.addView(field, LinearLayout.LayoutParams(-1, -2))
-        actionButton("Search") {
-            val q = field.text.toString().trim()
-            showMessage(if (q.isBlank()) "Enter a name or topic to search." else "No online results are available for “$q” yet. Server search will be added later.")
-        }
-        note("Popular topics")
-        listOf("Madhya Pradesh", "Entertainment", "Education", "Music", "Creators").forEach {
-            actionButton(it) { showMessage("Online posts for $it are not available yet.") }
-        }
+        clearContent(); heading("Search")
+        note("Search RTICPZ creators and posts")
+        val field = android.widget.EditText(this).apply { hint="Enter creator name or topic"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE); setSingleLine(true); setPadding(12,10,12,10); setBackgroundColor(Color.rgb(45,45,45)) }
+        content.addView(field, LinearLayout.LayoutParams(-1,-2))
+        actionButton("Search") { val q=field.text.toString().trim(); showMessage(if(q.isBlank()) "Enter a creator name or topic." else "Search is offline in this installable build. No fake results are shown.") }
+        note("Real search results need the RTICPZ online content index.")
     }
 
     private fun showComments(author: String) {
@@ -448,28 +434,21 @@ class MainActivity : Activity() {
 
     private fun showWatchHistory() {
         clearContent(); heading("Watch History")
-        val prefs = getSharedPreferences("rticpz_watch_history", MODE_PRIVATE)
-        val items = prefs.getString("items", "") ?: ""
-        if (items.isBlank()) note("No watch history saved yet.")
-        else items.split("\n").filter { it.isNotBlank() }.forEach { dashboardRow("Watched", it) }
-        actionButton("Clear Watch History") { prefs.edit().clear().apply(); showWatchHistory() }
-        note("Local demo history only. Online account sync is not connected.")
+        note("Playback history is not recorded in this offline installable build.")
+        note("History will appear after the video player and account sync are connected.")
+        actionButton("Home") { showHome() }
     }
 
     private fun showContinueWatching() {
         clearContent(); heading("Continue Watching")
-        val prefs = getSharedPreferences("rticpz_watch_history", MODE_PRIVATE)
-        val last = prefs.getString("last", null)
-        if (last.isNullOrBlank()) note("No video to continue yet.") else dashboardRow("Last video", last)
-        note("Resume position tracking will be completed with the playback history engine.")
+        note("No saved playback position yet. Resume tracking will be added with the video playback engine.")
+        actionButton("Home") { showHome() }
     }
 
     private fun showRecommendations() {
         clearContent(); heading("Recommended for You")
-        note("Starter recommendations based on RTICPZ topics. Personalized ranking needs server-side viewing signals.")
-        listOf("Madhya Pradesh Creators", "Comedy", "Music", "Education", "Local Stories", "QuickClips").forEach { topic ->
-            actionButton(topic) { showMessage("More $topic videos will appear when the RTICPZ content feed is connected.") }
-        }
+        note("Recommendations will appear when RTICPZ has a real content feed. No sample topics or fake video cards are shown.")
+        actionButton("Search creators") { showSearch() }; actionButton("Home") { showHome() }
     }
 
     private fun showSavedPosts() {
@@ -526,22 +505,10 @@ class MainActivity : Activity() {
     }
 
     private fun showDashboard() {
-        clearContent()
-        heading("Creator Desk")
-        note("Your creator overview. Live analytics, task verification and rewards activate after the secure server is connected.")
-
-        // One card per distinct metric/area. Existing Total Views and Creator Studio entry are reused, not duplicated.
-        dashboardRow("Total Views", "Server analytics required")
-        dashboardRow("Watch Time", "Server playback tracking required")
-        dashboardRow("Audience Retention", "Retention timeline requires server playback events")
-        dashboardRow("Viewer Drop-off", "Viewer exit points require server playback events")
-        dashboardRow("BOOM / BOOMER Analytics", "BOOM: local session count $boomCount • BOOMER: server metrics required")
-        dashboardRow("Creator Tasks", "Task list and verified progress require server rules")
-        dashboardRow("Eligibility", "Not evaluated — creator eligibility rules are not connected")
-        dashboardRow("Rewards", "Locked until task verification and reward rules are active")
-        dashboardRow("Monetization Status", "Not active — no verified ad or payout system is connected")
-
-        actionButton("Create a new post") { showCreate() }
+        clearContent(); heading("Creator Desk")
+        note("Creator tools and your profile are ready for local use.")
+        note("Views, watch time, retention, BOOM/BOOMER totals, tasks, eligibility and rewards will show only after verified server analytics and rules are connected.")
+        actionButton("Create a video") { showCreate() }; actionButton("My Profile") { showProfile() }; actionButton("Video Drafts") { showDrafts() }
         settingsRow("Creator Desk settings") { showSettingsSection("Creator Desk") }
     }
 
@@ -556,18 +523,16 @@ class MainActivity : Activity() {
     }
 
     private fun showProfile() {
-        clearContent()
-        heading("Profile")
-        val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
-        dashboardRow("Name", prefs.getString("name", "RTICPZ User") ?: "RTICPZ User")
-        dashboardRow("User ID", "Local test profile")
-        dashboardRow("Username", "@" + (prefs.getString("username", "") ?: "").ifBlank { "not set" })
-        dashboardRow("Bio", prefs.getString("bio", "Add your information") ?: "Add your information")
-        dashboardRow("Profile visibility", prefs.getString("visibility", "Public") ?: "Public")
-        dashboardRow("Creator profile", if (prefs.getBoolean("creator_profile", false)) "Enabled" else "Off")
-        dashboardRow("Creator links", prefs.getString("creator_links", "").orEmpty().ifBlank { "Not added" })
-        settingsRow("Profile settings", "Edit your profile details and visibility") { showSettingsSection("My profile") }
-        settingsRow("Notifications", "Manage notification preferences") { showNotifications() }
+        clearContent(); heading("My Profile")
+        val prefs=getSharedPreferences("rticpz_profile",MODE_PRIVATE)
+        dashboardRow("Display name",prefs.getString("name","").orEmpty().ifBlank{"Not set"})
+        dashboardRow("Username",prefs.getString("username","").orEmpty().let{if(it.isBlank())"Not set" else "@$it"})
+        dashboardRow("Bio",prefs.getString("bio","").orEmpty().ifBlank{"Not set"})
+        dashboardRow("Profile visibility",prefs.getString("visibility","Public") ?: "Public")
+        dashboardRow("Creator profile",if(prefs.getBoolean("creator_profile",false))"Enabled" else "Off")
+        dashboardRow("Creator links",prefs.getString("creator_links","").orEmpty().ifBlank{"Not added"})
+        note("This profile is stored on this device only. Account sign-in and public profile sync are not active yet.")
+        settingsRow("Edit Profile") { showSettingsSection("My profile") }; actionButton("Home") { showHome() }
     }
 
     private fun showEditProfile() {
