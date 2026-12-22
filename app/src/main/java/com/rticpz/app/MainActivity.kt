@@ -811,7 +811,15 @@ class MainActivity : Activity() {
             "Account Session Review" to "Security & Login",
             "Download and Storage Manager" to "Download Settings",
             "Audio Details & Copyright" to "Audio Details",
-            "Open SoundBox" to "SoundBox"
+            "Open SoundBox" to "SoundBox",
+            "Private Playlist Controls" to "Playlists",
+            "Playlist Sorting" to "Playlists",
+            "Shuffle Playback" to "Playlists",
+            "Repeat Playback" to "Playlists",
+            "Playback Quality" to "Video Player",
+            "Subtitle Language" to "Captions",
+            "Clear Watch History" to "Watch History",
+            "Search Suggestions" to "Search"
         )
         val keySection = aliases[section] ?: section
         val controls = groups[keySection] ?: listOf("Feature notifications preference", "Privacy-safe defaults", "Ask before sharing", "Remember last selection", "Show feature limitations")
