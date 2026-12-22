@@ -1045,7 +1045,6 @@ class MainActivity : Activity() {
             }
         }
         note("Local settings are saved on this phone. Dropdowns, text fields and sliders store their selected values. Items marked server/service required are reserved and are not active online actions.")
-        actionButton("Save settings") { android.widget.Toast.makeText(this, "Feature settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show() }
         actionButton("Reset this feature's settings") {
             android.app.AlertDialog.Builder(this).setTitle("Reset $section settings?")
                 .setMessage("Only this feature's local preferences will be reset.")
