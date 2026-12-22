@@ -279,6 +279,16 @@ Every major feature must have a dedicated settings panel containing the controls
 - [ ] Implement backend-dependent settings and services: upload/publishing, server comments/moderation, analytics, copyright checks/claims, revenue, permissions, ad campaigns, live moderation and account security.
 - Status: the 153 additions are preference labels in local settings panels. They do not by themselves implement the underlying feature behavior. Do not call all features complete until build, device QA and backend verification pass.
 
+## Branding and age-appropriate media audience settings (2026-12-22)
+- [x] Confirmed logo asset is not currently present in the inspected app resource directory; do not fabricate or replace the approved RTICPZ logo. Add the approved logo asset to Android launcher/app icon resources after the next APK review step, using the user's agreed sequence.
+- [x] Updated video upload audience fields to distinguish content classification (general / made for children / not made for children), recommended viewer age group, and minimum age restriction.
+- [x] Added corresponding photo-audience, age-restriction, child-safety review, and child-account recommendation settings to the existing Upload settings group; no new feature group created.
+- [ ] Add photo/image upload UI; no photo-upload flow was found in MainActivity during this inspection.
+- [ ] Implement actual feed routing and age-gated playback/recommendations on the trusted backend; local selections are not enforcement.
+- [ ] Add age-appropriate account setup and reliable age-assurance/guardian flows before any restricted-content access.
+- [ ] Add approved logo asset to launcher icon, app icon adaptive foreground/background and in-app brand entry; run a fresh APK build and verify on device.
+- Note: "Made for children" is a creator content classification, not a direct audience-targeting feature. Age restriction and age suitability are separate. Do not infer a viewer's age or expose children's identities. Restricted content must not be recommended to child accounts; actual enforcement must be server-side.
+
 ## Required acceptance rule
 Before any build is called FINAL, test every checklist item and mark it:
 - WORKING: end-to-end tested.
