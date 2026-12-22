@@ -269,6 +269,16 @@ Every major feature must have a dedicated settings panel containing the controls
 - [ ] Backend-required functions remain unimplemented until authenticated services and safeguards are available.
 - Result: no duplicate settings-group keys; no within-group duplicate controls found; 8 previously unmapped aliases now route to existing settings groups. Cross-group repeated labels remain and should only be merged if their meaning is identical.
 
+## YouTube-style feature/settings comparison audit (2026-12-22)
+- [x] Compared existing RTICPZ settings categories against official creator-platform workflows: channel dashboard/content, per-video details, analytics, community/comments, subtitles, copyright, monetization, channel customization and audio library.
+- [x] Extended 18 existing RTICPZ settings groups with 153 additional setting controls; no new feature groups added.
+- [x] Rechecked Kotlin settings registry after update: 122 group keys, 122 unique names, 0 duplicate group keys, 0 repeated labels within a group.
+- [x] Rechecked all controls: 917 listed entries and 875 unique labels; 37 labels recur across different groups as context-specific options, not duplicated group keys.
+- [ ] Compile/build and device-test all settings after this update.
+- [ ] Compare every visible app feature and its actual UI against the complete feature specification; this pass covers the core creator/video-platform workflow, not every possible platform capability.
+- [ ] Implement backend-dependent settings and services: upload/publishing, server comments/moderation, analytics, copyright checks/claims, revenue, permissions, ad campaigns, live moderation and account security.
+- Status: the 153 additions are preference labels in local settings panels. They do not by themselves implement the underlying feature behavior. Do not call all features complete until build, device QA and backend verification pass.
+
 ## Required acceptance rule
 Before any build is called FINAL, test every checklist item and mark it:
 - WORKING: end-to-end tested.
