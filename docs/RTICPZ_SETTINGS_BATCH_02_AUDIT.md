@@ -39,7 +39,8 @@ Scope: controls 51–100 in the existing Android settings registry. Reused the c
 
 ## Code changes in this batch
 - Kept all controls in their existing canonical feature groups; did not add duplicate control panels.
-- Strengthened safe-by-default local preferences: AI-content disclosure, copyright reminders, audience suitability, coarse/precise location safeguards, and comment-link/suspicious-comment holding preferences now default to enabled where the control is a local toggle.
+- Strengthened safe-by-default local preferences: AI-content disclosure, copyright reminders, audience suitability, and comment-link/suspicious-comment holding preferences default to enabled where the control is a local toggle.
+- Kept location disclosure opt-in: coarse-location disclosure does not default to enabled, and precise location is not enabled by default.
 - Audience selection now starts at “Not set — review before publishing” for default-audience and suitability controls, rather than silently selecting a broad audience.
 - Existing generic settings renderer stores local toggles, dropdown choices and text values. The previous batch's reset fix continues to clear all local value representations.
 
