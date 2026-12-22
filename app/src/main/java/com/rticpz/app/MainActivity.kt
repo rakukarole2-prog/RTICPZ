@@ -222,13 +222,6 @@ class MainActivity : Activity() {
                 text = "⚡ BOOM " + count
             }
         }
-        val comment = Button(this).apply { text = "कमेंट"; isAllCaps = false; setOnClickListener { showComments(author) } }
-        val share = Button(this).apply { text = "शेयर"; isAllCaps = false; setOnClickListener { shareText(message) } }
-        actions.addView(boom, LinearLayout.LayoutParams(0, -2, 1f))
-        actions.addView(comment, LinearLayout.LayoutParams(0, -2, 1f))
-        actions.addView(share, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(actions)
-        val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val boomer = Button(this).apply {
             isAllCaps = false
             text = "✨ BOOMER " + prefs.getInt("boomer_" + key, 0)
@@ -237,6 +230,16 @@ class MainActivity : Activity() {
                 prefs.edit().putInt("boomer_" + key, count).apply()
                 text = "✨ BOOMER " + count
             }
+        }
+        actions.addView(boom, LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(boomer, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(actions)
+
+        val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val share = Button(this).apply {
+            text = "शेयर"
+            isAllCaps = false
+            setOnClickListener { shareText(message) }
         }
         val saved = Button(this).apply {
             isAllCaps = false
@@ -250,9 +253,18 @@ class MainActivity : Activity() {
                 prefs.edit().putStringSet("saved_posts", items).apply()
             }
         }
-        extra.addView(boomer, LinearLayout.LayoutParams(0, -2, 1f))
+        extra.addView(share, LinearLayout.LayoutParams(0, -2, 1f))
         extra.addView(saved, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(extra)
+
+        val commentsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val comment = Button(this).apply {
+            text = "कमेंट"
+            isAllCaps = false
+            setOnClickListener { showComments(author) }
+        }
+        commentsRow.addView(comment, LinearLayout.LayoutParams(-1, -2))
+        card.addView(commentsRow)
         content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
     }
 
