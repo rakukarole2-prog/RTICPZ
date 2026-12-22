@@ -231,69 +231,99 @@ class MainActivity : Activity() {
         card.addView(TextView(this).apply { text = author; textSize = 16f; setTextColor(Color.WHITE) })
         card.addView(TextView(this).apply { text = tag; textSize = 11f; setTextColor(Color.LTGRAY); setPadding(0, 3, 0, 7) })
         card.addView(TextView(this).apply { text = message; textSize = 14f; setTextColor(Color.WHITE); setPadding(0, 4, 0, 10) })
-        val prefs = getSharedPreferences("rticpz_post_actions", MODE_PRIVATE)
-        val key = author.hashCode().toString()
 
-        // RTICPZ Like and Connect are separate from BOOM and BOOMER.
-        // These interactions are local demos until account services are connected.
+        val prefs = getSharedPreferences("rticpz_post_actions", MODE_PRIVATE)
+        val key = (author + "|" + message).hashCode().toString()
+        fun count(name: String) = prefs.getInt(name + "_" + key, 0)
+        fun setCount(name: String, value: Int) = prefs.edit().putInt(name + "_" + key, value.coerceAtLeast(0)).apply()
+        fun active(name: String) = prefs.getBoolean(name + "_active_" + key, false)
+        fun setActive(name: String, value: Boolean) = prefs.edit().putBoolean(name + "_active_" + key, value).apply()
+
+        // Each action is a separate RTICPZ interaction. State/counters persist locally on this phone.
         val socialRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val like = Button(this).apply {
             isAllCaps = false
-            text = "Like " + prefs.getInt("like_" + key, 0)
+            text = (if (active("like")) "Liked ✓ " else "Like ") + count("like")
             setOnClickListener {
-                val count = prefs.getInt("like_" + key, 0) + 1
-                prefs.edit().putInt("like_" + key, count).apply()
-                text = "Like " + count
+                val next = !active("like")
+                setActive("like", next)
+                setCount("like", count("like") + if (next) 1 else -1)
+                text = (if (next) "Liked ✓ " else "Like ") + count("like")
             }
         }
         val connect = Button(this).apply {
             isAllCaps = false
-            text = if (prefs.getBoolean("connect_" + key, false)) "Connected ✓" else "Connect"
+            text = if (active("connect")) "Connected ✓" else "Connect"
             setOnClickListener {
-                val next = !prefs.getBoolean("connect_" + key, false)
-                prefs.edit().putBoolean("connect_" + key, next).apply()
-                text = if (next) "Connected ✓" else "Connect"
+                val next = !active("connect")
+                if (!next) {
+                    android.app.AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Disconnect?")
+                        .setMessage("Do you want to disconnect from $author?")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Disconnect") { _, _ ->
+                            setActive("connect", false)
+                            text = "Connect"
+                        }.show()
+                } else {
+                    setActive("connect", true)
+                    text = "Connected ✓"
+                }
             }
         }
         socialRow.addView(like, LinearLayout.LayoutParams(0, -2, 1f))
         socialRow.addView(connect, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(socialRow)
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+
+        val reactions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val boom = Button(this).apply {
             isAllCaps = false
-            text = "⚡ BOOM " + prefs.getInt("boom_" + key, 0)
+            text = (if (active("boom")) "✓ BOOM " else "⚡ BOOM ") + count("boom")
             setOnClickListener {
-                val count = prefs.getInt("boom_" + key, 0) + 1
-                prefs.edit().putInt("boom_" + key, count).apply()
-                text = "⚡ BOOM " + count
+                val next = !active("boom")
+                setActive("boom", next)
+                setCount("boom", count("boom") + if (next) 1 else -1)
+                text = (if (next) "✓ BOOM " else "⚡ BOOM ") + count("boom")
+                val oldTint = backgroundTintList
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(35, 150, 75))
+                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                try {
+                    val tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 65)
+                    tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 110)
+                    android.os.Handler(mainLooper).postDelayed({ tone.release() }, 180)
+                } catch (_: Exception) { }
+                android.os.Handler(mainLooper).postDelayed({ backgroundTintList = oldTint }, 260)
             }
         }
         val boomer = Button(this).apply {
             isAllCaps = false
-            text = "✨ BOOMER " + prefs.getInt("boomer_" + key, 0)
+            text = (if (active("boomer")) "✓ BOOMER " else "✨ BOOMER ") + count("boomer")
             setOnClickListener {
-                val count = prefs.getInt("boomer_" + key, 0) + 1
-                prefs.edit().putInt("boomer_" + key, count).apply()
-                text = "✨ BOOMER " + count
+                val next = !active("boomer")
+                setActive("boomer", next)
+                setCount("boomer", count("boomer") + if (next) 1 else -1)
+                text = (if (next) "✓ BOOMER " else "✨ BOOMER ") + count("boomer")
+                val oldTint = backgroundTintList
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(150, 115, 25))
+                android.os.Handler(mainLooper).postDelayed({ backgroundTintList = oldTint }, 260)
             }
         }
-        actions.addView(boom, LinearLayout.LayoutParams(0, -2, 1f))
-        actions.addView(boomer, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(actions)
+        reactions.addView(boom, LinearLayout.LayoutParams(0, -2, 1f))
+        reactions.addView(boomer, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(reactions)
 
         val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val share = Button(this).apply {
-            text = "Share"
-            isAllCaps = false
-            setOnClickListener { shareText(message) }
+            text = "Share"; isAllCaps = false
+            setOnClickListener { shareText("$author: $message") }
         }
         val saved = Button(this).apply {
             isAllCaps = false
             val current = prefs.getStringSet("saved_posts", emptySet())?.toMutableSet() ?: mutableSetOf()
-            text = if (current.contains(author + "|" + message)) "Saved ✓" else "☆ Save"
+            val item = author + "|" + message
+            text = if (current.contains(item)) "Saved ✓" else "☆ Save"
             setOnClickListener {
                 val items = prefs.getStringSet("saved_posts", emptySet())?.toMutableSet() ?: mutableSetOf()
-                val item = author + "|" + message
                 if (items.contains(item)) { items.remove(item); text = "☆ Save" }
                 else { items.add(item); text = "Saved ✓" }
                 prefs.edit().putStringSet("saved_posts", items).apply()
@@ -303,28 +333,37 @@ class MainActivity : Activity() {
         extra.addView(saved, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(extra)
 
-        val commentsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val comment = Button(this).apply {
-            text = "Comment"
-            isAllCaps = false
-            setOnClickListener { showComments(author) }
-        }
-        commentsRow.addView(comment, LinearLayout.LayoutParams(-1, -2))
-        card.addView(commentsRow)
+        val commentsKey = author.hashCode().toString()
+        val comments = getSharedPreferences("rticpz_comments", MODE_PRIVATE)
+        val commentCount = (comments.getString("comments_" + commentsKey, "") ?: "")
+            .lineSequence().count { it.isNotBlank() }
+        actionButtonForCard(card, "Comment ($commentCount)") { showComments(author) }
+
         val safetyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val copy = Button(this).apply {
             text = "Copy"; isAllCaps = false
             setOnClickListener {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("RTICPZ post", message))
-                showMessage("Post text copied.")
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("RTICPZ post", "$author: $message"))
+                android.widget.Toast.makeText(this@MainActivity, "Post text copied.", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
-        val report = Button(this).apply { text = "Report"; isAllCaps = false; setOnClickListener { reportPost(author, message) } }
+        val report = Button(this).apply {
+            text = "Report"; isAllCaps = false
+            setOnClickListener { reportPost(author, message) }
+        }
         safetyRow.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         safetyRow.addView(report, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(safetyRow)
         content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+    }
+
+    private fun actionButtonForCard(parent: LinearLayout, label: String, action: () -> Unit) {
+        parent.addView(Button(this).apply {
+            text = label
+            isAllCaps = false
+            setOnClickListener { action() }
+        }, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun showSearch() {
