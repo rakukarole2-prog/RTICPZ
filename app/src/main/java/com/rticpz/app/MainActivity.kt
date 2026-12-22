@@ -964,8 +964,9 @@ class MainActivity : Activity() {
             else -> note("Preview is not available for this file in the app.")
         }
         actionButton("Choose another file") { chooseMedia(selectedType.substringBefore('/') + "/*") }
-        note("The file remains on your phone. This APK has no online upload or publishing service.")
+        note("The selected file is held on this device. Online publishing is not available in this install.")
     }
+
 
     private fun showVideoPreview(parent: LinearLayout, uri: Uri) {
         note("Video preview: tap Play below. The first load may take a moment.")
