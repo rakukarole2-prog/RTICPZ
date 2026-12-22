@@ -328,15 +328,47 @@ class MainActivity : Activity() {
     private fun showProfile() {
         clearContent()
         heading("प्रोफाइल")
-        note("अभी स्थानीय प्रोफाइल स्क्रीन है। अकाउंट लॉगिन जुड़ने पर प्रोफाइल ऑनलाइन होगी।")
-        dashboardRow("नाम", "RTICPZ यूजर")
-        dashboardRow("यूजर आईडी", "लॉगिन के बाद बनेगी")
-        dashboardRow("बायो", "अपनी जानकारी जोड़ें")
-        actionButton("प्रोफाइल संपादित करें") {
-            showMessage("प्रोफाइल एडिट और सेव करने के लिए अकाउंट/डेटाबेस सिस्टम जोड़ना बाकी है।")
-        }
+        val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
+        dashboardRow("नाम", prefs.getString("name", "RTICPZ यूजर") ?: "RTICPZ यूजर")
+        dashboardRow("यूजर आईडी", "लोकल टेस्ट प्रोफाइल")
+        dashboardRow("बायो", prefs.getString("bio", "अपनी जानकारी जोड़ें") ?: "अपनी जानकारी जोड़ें")
+        actionButton("प्रोफाइल संपादित करें") { showEditProfile() }
         actionButton("सेटिंग्स") { showSettings() }
         actionButton("नोटिफिकेशन") { showNotifications() }
+    }
+
+    private fun showEditProfile() {
+        clearContent()
+        heading("प्रोफाइल संपादित करें")
+        val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
+        val name = android.widget.EditText(this).apply {
+            hint = "आपका नाम"
+            setText(prefs.getString("name", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+            setSingleLine(true)
+        }
+        val bio = android.widget.EditText(this).apply {
+            hint = "अपने बारे में लिखें"
+            setText(prefs.getString("bio", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+            minLines = 3
+        }
+        content.addView(name, LinearLayout.LayoutParams(-1, -2))
+        content.addView(bio, LinearLayout.LayoutParams(-1, -2))
+        actionButton("प्रोफाइल सेव करें") {
+            val cleanName = name.text.toString().trim()
+            if (cleanName.isBlank()) {
+                showMessage("कृपया अपना नाम लिखें।")
+            } else {
+                prefs.edit().putString("name", cleanName).putString("bio", bio.text.toString().trim()).apply()
+                android.widget.Toast.makeText(this, "प्रोफाइल इस फोन में सेव हो गई", android.widget.Toast.LENGTH_SHORT).show()
+                showProfile()
+            }
+        }
+        actionButton("वापस") { showProfile() }
+        note("यह जानकारी अभी केवल इसी फोन में सेव होती है।")
     }
 
     private fun showNotifications() {
@@ -435,7 +467,28 @@ class MainActivity : Activity() {
     private fun showSettings() {
         clearContent()
         heading("सेटिंग्स")
-        note("हर विकल्प खोलकर उसकी उपलब्ध स्थिति देखें।")
+        note("नीचे की सेटिंग्स इस फोन में सेव होंगी।")
+        val prefs = getSharedPreferences("rticpz_settings", MODE_PRIVATE)
+        fun addToggle(label: String, key: String, defaultValue: Boolean) {
+            val toggle = android.widget.CheckBox(this).apply {
+                text = label
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                isChecked = prefs.getBoolean(key, defaultValue)
+                setPadding(4, 8, 4, 8)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(key, checked).apply()
+                    android.widget.Toast.makeText(this@MainActivity, if (checked) "चालू किया गया" else "बंद किया गया", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            content.addView(toggle, LinearLayout.LayoutParams(-1, -2))
+        }
+        addToggle("ऐप नोटिफिकेशन पसंद", "notifications", true)
+        addToggle("वीडियो ऑटोप्ले पसंद", "autoplay", false)
+        addToggle("डेटा बचत मोड", "data_saver", false)
+        addToggle("प्रोफाइल जानकारी दिखाएँ", "profile_visible", true)
+        dividerNote("अन्य सेटिंग्स")
         val sections = listOf(
             "खाता और प्रोफाइल",
             "गैलरी और मीडिया",
@@ -451,12 +504,16 @@ class MainActivity : Activity() {
         sections.forEach { name ->
             actionButton(name) {
                 if (name == "ऐप जानकारी") {
-                    showMessage("RTICPZ Starter 0.4.0\nयह परीक्षण संस्करण है। ऑनलाइन सेवाएँ अभी जुड़ी नहीं हैं।")
+                    showMessage("RTICPZ Starter 0.5.0\\nयह परीक्षण संस्करण है। ऑनलाइन सेवाएँ अभी जुड़ी नहीं हैं।")
                 } else {
                     showSettingsSection(name)
                 }
             }
         }
+    }
+
+    private fun dividerNote(value: String) {
+        note(value)
     }
 
     private fun chooseMedia(mime: String) {
