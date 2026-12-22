@@ -751,29 +751,31 @@ class MainActivity : Activity() {
 
     private fun showDrafts() {
         clearContent()
-        heading("Video Drafts")
-        val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
-        val title = prefs.getString("title", null)
-        if (title == null) {
-            note("No saved video draft yet.")
+        heading("Local Drafts")
+        val prefs=getSharedPreferences("rticpz_video_upload",MODE_PRIVATE)
+        val title=prefs.getString("title",null)
+        if(title==null) {
+            note("No video draft saved on this device yet.")
         } else {
-            dashboardRow("Title", title.ifBlank { "(Untitled video)" })
-            dashboardRow("Description", prefs.getString("description", "").orEmpty())
-            dashboardRow("Visibility", prefs.getString("visibility", "Private").orEmpty())
-            dashboardRow("Category", prefs.getString("category", "Not selected").orEmpty())
-            dashboardRow("Draft status", prefs.getString("draft_status", "Saved locally").orEmpty())
-            note("Draft details are stored on this phone. No video has been uploaded.")
-            actionButton("Edit video draft") { showCreate() }
-            actionButton("Delete video draft") {
-                prefs.edit().clear().apply()
-                selectedUri = null
-                selectedType = ""
-                selectedName = ""
-                selectedSize = null
-                showDrafts()
+            dashboardRow("Video draft",title.ifBlank { "(Untitled)" })
+            dashboardRow("Description",prefs.getString("description","").orEmpty())
+            dashboardRow("Visibility",prefs.getString("visibility","Private").orEmpty())
+            dashboardRow("Category",prefs.getString("category","Not selected").orEmpty())
+            dashboardRow("Selected media",prefs.getString("video_name","No video selected").orEmpty())
+            dashboardRow("Draft status",prefs.getString("draft_status","Saved locally").orEmpty())
+            note("This is one local draft record. It is not an online post or multi-draft library.")
+            actionButton("Edit draft") { showCreate() }
+            actionButton("Delete draft") {
+                val confirm=prefs.getBoolean("confirm_draft_delete",true)
+                val clear={ prefs.edit().clear().apply(); selectedUri=null; selectedType=""; selectedName=""; selectedSize=null; showDrafts() }
+                if(confirm) android.app.AlertDialog.Builder(this).setTitle("Delete local draft?")
+                    .setMessage("This removes saved video draft details from this phone.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->clear()}.show()
+                else clear()
             }
         }
-        actionButton("Create a video") { showCreate() }
+        actionButton("Create video draft") { showCreate() }
+        actionButton("Back to More") { showMore() }
     }
 
     private fun showSettings() {
