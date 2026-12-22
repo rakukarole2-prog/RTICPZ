@@ -492,6 +492,13 @@ class MainActivity : Activity() {
         if (selectedUri != null && selectedType.startsWith("image/")) showSelectedFile(content)
         else note("No photo selected yet.")
         val prefs = getSharedPreferences("rticpz_photo_upload", MODE_PRIVATE)
+        val savedPhoto = prefs.getString("photo_uri", null)
+        if (selectedUri == null && !savedPhoto.isNullOrBlank()) try {
+            selectedUri = Uri.parse(savedPhoto)
+            selectedType = contentResolver.getType(selectedUri!!) ?: "image/*"
+            selectedName = prefs.getString("photo_name", "Saved photo") ?: "Saved photo"
+            selectedSize = querySize(selectedUri!!)
+        } catch (_: Exception) { selectedUri = null }
         fun field(label: String, key: String, hint: String, multi: Boolean = false): android.widget.EditText {
             note(label)
             return android.widget.EditText(this).apply {
@@ -524,12 +531,14 @@ class MainActivity : Activity() {
             prefs.edit().putString("photo_title",title.text.toString()).putString("photo_description",description.text.toString())
                 .putString("photo_category",category.selectedItem.toString()).putString("photo_visibility",visibility.selectedItem.toString())
                 .putBoolean("photo_rights_confirmed",rights.isChecked).putBoolean("photo_ai_label",ai.isChecked)
-                .putString("photo_uri",selectedUri?.toString() ?: "").putString("photo_draft_status","Saved locally").apply()
+                .putString("photo_uri",selectedUri?.toString() ?: "").putString("photo_name",selectedName)
+                .putString("photo_draft_status","Saved locally").apply()
             android.widget.Toast.makeText(this, "Photo draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
         actionButton("View Drafts") { showDrafts() }
         actionButton("Back to More") { showMore() }
     }
+
 
 
     private fun showCreate() {
