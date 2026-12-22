@@ -182,6 +182,7 @@ class MainActivity : Activity() {
         heading("More")
         note("More RTICPZ features")
         actionButton("Search") { showSearch() }
+        actionButton("Movie Library") { showPlannedFeature("Movie Library", "Browse full-length films and movie collections. Only films owned by the uploader or licensed/authorized for distribution may be published. Online catalogue, playback and downloads require the RTICPZ media server and rights checks.") }
         actionButton("Create post") { showCreate() }
         actionButton("Creator Desk") { showDashboard() }
         actionButton("My Profile") { showProfile() }
@@ -859,7 +860,8 @@ class MainActivity : Activity() {
     private fun showCreate() {
         clearContent()
         heading("Video Upload & Publishing")
-        note("Choose a video, complete its details and save a draft. Online upload is not connected yet.")
+        note("Choose a video or a full-length movie, complete its details and save a draft. Select Movies as the category for a film. Online upload is not connected yet.")
+        note("Publish only videos or films you created, own, or have permission to distribute. Movie streaming and offline downloads will require rights checks and server support.")
         val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
         if (selectedUri == null) {
             val savedVideo = prefs.getString("video_uri", null)
@@ -929,7 +931,7 @@ class MainActivity : Activity() {
         }
         content.addView(thumbText)
 
-        val category = spinner("5. Category", "category", listOf("Select category", "Entertainment", "Education", "Music", "Gaming", "News", "Lifestyle", "Comedy", "Sports", "Local", "Other"))
+        val category = spinner("5. Category", "category", listOf("Select category", "Movies", "Entertainment", "Education", "Music", "Gaming", "News", "Lifestyle", "Comedy", "Sports", "Local", "Other"))
         val tags = field("6. Tags", "tags", "Add tags separated by commas")
         val language = spinner("7. Video language", "language", listOf("Select language", "Hindi", "English", "Urdu", "Marathi", "Nimadi", "Other"))
         val captions = field("8. Captions / Subtitles", "captions", "Paste captions or subtitle text here...", true)
