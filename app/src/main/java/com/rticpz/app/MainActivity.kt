@@ -136,7 +136,7 @@ class MainActivity : Activity() {
         heading("Live")
         note("Live broadcasts and live chat are planned for RTICPZ.")
         note("Live streaming needs a streaming service, secure accounts and moderation tools before it can go live.")
-        actionButton("Live Settings") { showSettingsSection("Live") }
+        settingsRow("Live settings") { showSettingsSection("Live") }
     }
 
     private fun showPodcasts() {
@@ -144,7 +144,7 @@ class MainActivity : Activity() {
         heading("Podcasts")
         note("Podcast listening and publishing area. Local audio selection works; online publishing needs the server.")
         actionButton("Podcast Upload") { showPodcastUpload() }
-        actionButton("Podcast Settings") { showSettingsSection("Podcast Episodes") }
+        settingsRow("Podcast settings") { showSettingsSection("Podcast Episodes") }
         actionButton("Podcast Episodes") { showPlannedFeature("Podcast Episodes", "Organize podcast episodes by show, episode number, title and release date. Server-backed episode publishing is not connected yet.") }
     }
 
@@ -307,6 +307,43 @@ class MainActivity : Activity() {
             isAllCaps = false
             setOnClickListener { action() }
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 7 })
+    }
+
+    // Touch-first navigation row: use for entering screens, not for ON/OFF settings.
+    private fun settingsRow(label: String, subtitle: String? = null, action: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setPadding(14, 12, 12, 12)
+            minimumHeight = (56 * resources.displayMetrics.density).toInt()
+        }
+        val textColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        textColumn.addView(TextView(this).apply {
+            text = label
+            textSize = 16f
+            setTextColor(Color.WHITE)
+        })
+        if (!subtitle.isNullOrBlank()) textColumn.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 12f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 3, 0, 0)
+        })
+        row.addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(TextView(this).apply {
+            text = "›"
+            textSize = 28f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(36, -2))
+        row.setOnClickListener { action() }
+        content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 2 })
+        content.addView(android.view.View(this).apply {
+            setBackgroundColor(Color.rgb(48, 48, 48))
+        }, LinearLayout.LayoutParams(-1, 1))
     }
 
     private fun showHome() {
@@ -642,7 +679,7 @@ class MainActivity : Activity() {
         dashboardRow("Monetization Status", "Not active — no verified ad or payout system is connected")
 
         actionButton("Create a new post") { showCreate() }
-        actionButton("Creator Desk settings") { showSettingsSection("Creator Desk") }
+        settingsRow("Creator Desk settings") { showSettingsSection("Creator Desk") }
     }
 
     private fun dashboardRow(label: String, value: String) {
@@ -666,11 +703,8 @@ class MainActivity : Activity() {
         dashboardRow("Profile visibility", prefs.getString("visibility", "Public") ?: "Public")
         dashboardRow("Creator profile", if (prefs.getBoolean("creator_profile", false)) "Enabled" else "Off")
         dashboardRow("Creator links", prefs.getString("creator_links", "").orEmpty().ifBlank { "Not added" })
-        actionButton("Open full profile settings (1–10)") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
-        actionButton("Edit basic profile") { showSettingsSection("My profile") }
-        actionButton("Profile Settings") { showSettingsSection("My profile") }
-        actionButton("Account Settings") { showSettingsSection("Account Settings") }
-        actionButton("Notifications") { showNotifications() }
+        settingsRow("Profile settings", "Edit your profile details and visibility") { showSettingsSection("My profile") }
+        settingsRow("Notifications", "Manage notification preferences") { showNotifications() }
     }
 
     private fun showEditProfile() {
@@ -682,7 +716,7 @@ class MainActivity : Activity() {
         clearContent()
         heading("Notifications")
         note("There are no online notifications yet. Notification services and permissions will be added later.")
-        actionButton("Settings") { showSettingsSection("Notifications") }
+        settingsRow("Notification settings") { showSettingsSection("Notification Controls") }
     }
 
     private fun showSettingsSection(section: String) {
@@ -1140,7 +1174,7 @@ class MainActivity : Activity() {
         val rights = android.widget.CheckBox(this).apply { text="I confirm I own this photo or have permission to share it"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
         val ai = android.widget.CheckBox(this).apply { text="Label this image as AI-generated or AI-altered"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
         content.addView(rights); content.addView(ai)
-        actionButton("Photo Upload Settings") { showSettingsSection("Photo Upload") }
+        settingsRow("Photo upload settings") { showSettingsSection("Photo Upload") }
         actionButton("Save photo draft") {
             prefs.edit().putString("title",title.text.toString()).putString("description",description.text.toString())
                 .putString("category",category.selectedItem.toString()).putString("visibility",visibility.selectedItem.toString())
@@ -1272,7 +1306,7 @@ class MainActivity : Activity() {
         content.addView(progress, LinearLayout.LayoutParams(-1, -2))
         note("Upload progress: 0% (file is selected locally; no upload has started).")
 
-        actionButton("Upload & Publishing Settings") { showSettingsSection("Upload") }
+        settingsRow("Upload & publishing settings") { showSettingsSection("Upload") }
         actionButton("Open Video Editor") { showVideoEditor() }
 
         actionButton("Save video draft") {
@@ -1431,7 +1465,7 @@ class MainActivity : Activity() {
                 .apply()
             android.widget.Toast.makeText(this, "Editor settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
-        actionButton("Video Editor Settings") { showSettingsSection("Video Editor") }
+        settingsRow("Video editor settings") { showSettingsSection("Video Editor") }
         actionButton("Back to video upload") { showCreate() }
     }
 
@@ -1467,60 +1501,71 @@ class MainActivity : Activity() {
         heading(title)
         note(description)
         note("This section is reserved in the RTICPZ app. Online content and interactions are not active yet.")
-        actionButton("This feature's Settings") { showSettingsSection(title) }
+        settingsRow("Feature settings", "Open settings for $title") { showSettingsSection(title) }
         actionButton("Back to More") { showMore() }
     }
 
-    private fun showAllFeatureSettings() {
+    private fun settingsSectionCatalog(): List<String> = listOf(
+        "Account Settings", "Privacy Settings", "Security & Login", "Notification Controls", "Language Settings", "Data Saver", "Playback Settings", "Download Settings", "Comment Controls", "Accessibility", "Account Recovery & Deletion", "Upload", "Thumbnail", "Captions", "Drafts", "Publishing", "Video Editor", "Music & Audio", "Stickers & Text Effects", "Voice-over", "Trim & Crop", "Video Player", "Watch History", "Playlists", "Search", "BOOM & BOOMER", "Share & Save", "Subs & Audience", "Reports & Blocks", "Creator Desk", "Creator Profile", "Podcast Episodes", "Live", "Ads and payments", "Advertiser Campaign", "Home Feed", "Recommendations", "Categories", "Creator Discovery", "Video Details", "Video Queue", "Audio Player", "Music Library", "Sound Search", "Music Playlists", "Audio Details", "Audio Rights", "Podcast Show", "Podcast Player", "Live Safety", "Moderation Queue", "Appeals", "Copyright Complaints", "Fraud Detection", "Monetization Approval", "Ad Review", "Admin Roles", "Help & Support", "Storage & Cache", "App Appearance", "Find creators", "My profile", "Audio Upload", "Live Settings", "User Management", "Creator Approval", "Advertiser Approval", "Ad Campaign Management", "Content Reports", "Admin Activity Logs", "SoundBox", "Creator Lounge", "FanCircle", "QuickClips", "LiveZone", "Continue Watching", "Recently Viewed Creators", "Blocked Accounts", "Quiet Mode", "Caption Appearance", "Account Session Review", "Download and Storage Manager", "Search History", "Report History", "Saved Posts", "Notifications", "Video Manager", "Per-video Analytics", "Channel Customization", "Creator Tasks", "Digital Gifts", "Creator Promotions", "Channel Membership", "Brand Sponsorships", "Revenue Share", "Creator Eligibility", "Community Posts", "Video Chapters", "End Screens & Cards", "Clips & Highlights", "Scheduled Content", "Content Library", "Creator Copyright Center", "Creator Policy Center", "Creator Support", "Business Promotions", "Local Business Directory", "Gift & Reward Safety", "Creator Revenue Reports", "Audience Insights", "Content Scheduling Calendar", "Creator Safety Center", "Notification Digest", "Data & Privacy Center", "Connected Apps", "Family & Guardian Safety", "Creator Verification", "Content Translation", "Media Quality & Export", "Offline & Network", "Owner Control Room", "Admin Control Room", "Movie Library", "Photo Upload"
+    )
+
+    private fun settingsCategories(): Map<String, List<String>> {
+        val catalog = settingsSectionCatalog()
+        val definitions = linkedMapOf(
+            "Account & Profile" to setOf("Account Settings", "My profile", "Privacy Settings", "Security & Login", "Account Recovery & Deletion", "Data & Privacy Center", "Connected Apps", "Family & Guardian Safety", "Account Session Review", "Creator Profile", "Channel Customization", "Creator Verification"),
+            "App & Experience" to setOf("Language Settings", "App Appearance", "Accessibility", "Help & Support", "Quiet Mode", "Notifications", "Notification Controls", "Notification Digest", "Storage & Cache"),
+            "Video Creation & Upload" to setOf("Upload", "Photo Upload", "Video Manager", "Thumbnail", "Captions", "Drafts", "Publishing", "Scheduled Content", "Content Scheduling Calendar", "Video Editor", "Stickers & Text Effects", "Voice-over", "Trim & Crop", "Video Chapters", "End Screens & Cards", "Clips & Highlights", "Media Quality & Export", "Content Translation"),
+            "Watching & Discovery" to setOf("Playback Settings", "Video Player", "Watch History", "Continue Watching", "Video Queue", "Video Details", "Recommendations", "Home Feed", "Categories", "Search", "Search History", "Find creators", "Creator Discovery", "Recently Viewed Creators", "Movie Library"),
+            "Community & Audience" to setOf("Comment Controls", "BOOM & BOOMER", "Share & Save", "Subs & Audience", "Reports & Blocks", "Blocked Accounts", "Saved Posts", "Report History", "Community Posts", "FanCircle", "Creator Lounge", "QuickClips"),
+            "Music, Audio & Podcasts" to setOf("Music & Audio", "Audio Upload", "Audio Player", "Music Library", "Sound Search", "Music Playlists", "Audio Details", "Audio Rights", "SoundBox", "Podcast Show", "Podcast Episodes", "Podcast Player"),
+            "Creator Studio & Growth" to setOf("Creator Desk", "Per-video Analytics", "Creator Tasks", "Creator Eligibility", "Creator Support", "Creator Safety Center", "Creator Policy Center", "Creator Copyright Center", "Content Library", "Creator Promotions", "Digital Gifts", "Channel Membership", "Brand Sponsorships", "Revenue Share", "Creator Revenue Reports", "Audience Insights", "Gift & Reward Safety"),
+            "Live" to setOf("Live", "Live Settings", "Live Safety", "LiveZone"),
+            "Ads & Business" to setOf("Ads and payments", "Advertiser Campaign", "Advertiser Approval", "Ad Campaign Management", "Ad Review", "Business Promotions", "Local Business Directory", "Monetization Approval"),
+            "Downloads & Network" to setOf("Data Saver", "Download Settings", "Download and Storage Manager", "Offline & Network"),
+            "Admin & Trust" to setOf("User Management", "Creator Approval", "Content Reports", "Admin Activity Logs", "Moderation Queue", "Appeals", "Copyright Complaints", "Fraud Detection", "Admin Roles", "Owner Control Room", "Admin Control Room")
+        )
+        val used = definitions.values.flatten().toSet()
+        val result = linkedMapOf<String, List<String>>()
+        definitions.forEach { (name, keys) ->
+            val found = catalog.filter { it in keys }
+            if (found.isNotEmpty()) result[name] = found
+        }
+        val remaining = catalog.filterNot { it in used }
+        if (remaining.isNotEmpty()) result["Other Features"] = remaining
+        return result
+    }
+
+    private fun showSettingsCategory(category: String) {
         clearContent()
-        heading("All Feature Settings")
-        note("Choose a feature to open its existing settings panel. Settings are stored locally unless marked backend-required. This index reuses the existing settings groups; it does not create duplicate controls.")
-        val sections = listOf("Account Settings", "Privacy Settings", "Security & Login", "Notification Controls", "Language Settings", "Data Saver", "Playback Settings", "Download Settings", "Comment Controls", "Accessibility", "Account Recovery & Deletion", "Upload", "Thumbnail", "Captions", "Drafts", "Publishing", "Video Editor", "Music & Audio", "Stickers & Text Effects", "Voice-over", "Trim & Crop", "Video Player", "Watch History", "Playlists", "Search", "BOOM & BOOMER", "Share & Save", "Subs & Audience", "Reports & Blocks", "Creator Desk", "Creator Profile", "Podcast Episodes", "Live", "Ads and payments", "Advertiser Campaign", "Home Feed", "Recommendations", "Categories", "Creator Discovery", "Video Details", "Video Queue", "Audio Player", "Music Library", "Sound Search", "Music Playlists", "Audio Details", "Audio Rights", "Podcast Show", "Podcast Player", "Live Safety", "Moderation Queue", "Appeals", "Copyright Complaints", "Fraud Detection", "Monetization Approval", "Ad Review", "Admin Roles", "Help & Support", "Storage & Cache", "App Appearance", "Find creators", "My profile", "Audio Upload", "Live Settings", "User Management", "Creator Approval", "Advertiser Approval", "Ad Campaign Management", "Content Reports", "Admin Activity Logs", "SoundBox", "Creator Lounge", "FanCircle", "QuickClips", "LiveZone", "Continue Watching", "Recently Viewed Creators", "Blocked Accounts", "Quiet Mode", "Caption Appearance", "Account Session Review", "Download and Storage Manager", "Search History", "Report History", "Saved Posts", "Notifications", "Video Manager", "Per-video Analytics", "Channel Customization", "Creator Tasks", "Digital Gifts", "Creator Promotions", "Channel Membership", "Brand Sponsorships", "Revenue Share", "Creator Eligibility", "Community Posts", "Video Chapters", "End Screens & Cards", "Clips & Highlights", "Scheduled Content", "Content Library", "Creator Copyright Center", "Creator Policy Center", "Creator Support", "Business Promotions", "Local Business Directory", "Gift & Reward Safety", "Creator Revenue Reports", "Audience Insights", "Content Scheduling Calendar", "Creator Safety Center", "Notification Digest", "Data & Privacy Center", "Connected Apps", "Family & Guardian Safety", "Creator Verification", "Content Translation", "Media Quality & Export", "Offline & Network", "Owner Control Room", "Admin Control Room", "Movie Library", "Photo Upload")
-        sections.distinct().forEach { section -> actionButton(section) { showSettingsSection(section) } }
-        actionButton("Back to Settings") { showSettings() }
+        heading(category)
+        note("Touch a feature to open its own settings screen. Switches and small options stay inside that feature.")
+        val sections = settingsCategories()[category].orEmpty()
+        sections.forEach { section ->
+            settingsRow(section) { showSettingsSection(section) }
+        }
+        settingsRow("Back to Settings") { showSettings() }
+    }
+
+    private fun showAllFeatureSettings() {
+        showSettings()
     }
 
     private fun showSettings() {
         clearContent()
         heading("Settings")
-        note("Open the settings inside the feature they belong to. Each item opens its existing canonical settings panel, so values are not stored in duplicate places.")
-        heading("Account and profile")
-        actionButton("Profile Settings") { showSettingsSection("My profile") }
-        actionButton("Account Settings") { showSettingsSection("Account Settings") }
-        actionButton("Privacy Settings") { showSettingsSection("Privacy Settings") }
-        actionButton("Security & Login") { showSettingsSection("Security & Login") }
-        actionButton("Account Recovery & Deletion") { showSettingsSection("Account Recovery & Deletion") }
-        heading("App and viewing")
-        actionButton("Language Settings") { showSettingsSection("Language Settings") }
-        actionButton("App Appearance") { showSettingsSection("App Appearance") }
-        actionButton("Accessibility") { showSettingsSection("Accessibility") }
-        actionButton("Playback Settings") { showSettingsSection("Playback Settings") }
-        actionButton("Data Saver") { showSettingsSection("Data Saver") }
-        actionButton("Download Settings") { showSettingsSection("Download Settings") }
-        heading("Community and notifications")
-        actionButton("Notification Controls") { showSettingsSection("Notification Controls") }
-        actionButton("Comment Controls") { showSettingsSection("Comment Controls") }
-        actionButton("BOOM & BOOMER") { showSettingsSection("BOOM & BOOMER") }
-        actionButton("Share & Save") { showSettingsSection("Share & Save") }
-        actionButton("Subs & Audience") { showSettingsSection("Subs & Audience") }
-        actionButton("Reports & Blocks") { showSettingsSection("Reports & Blocks") }
-        heading("Creator and media")
-        actionButton("Upload") { showSettingsSection("Upload") }
-        actionButton("Video Editor") { showSettingsSection("Video Editor") }
-        actionButton("Creator Desk") { showSettingsSection("Creator Desk") }
-        actionButton("Music Library") { showSettingsSection("Music Library") }
-        actionButton("Podcast Show") { showSettingsSection("Podcast Show") }
-        actionButton("Live Safety") { showSettingsSection("Live Safety") }
-        actionButton("Ads and payments") { showSettingsSection("Ads and payments") }
-        heading("Help and policies")
-        actionButton("All Feature Settings") { showAllFeatureSettings() }
-        actionButton("Privacy Policy") { showPolicy("Privacy Policy") }
-        actionButton("Terms & Conditions") { showPolicy("Terms & Conditions") }
-        actionButton("Copyright Policy") { showPolicy("Copyright Policy") }
-        actionButton("Community Guidelines") { showPolicy("Community Guidelines") }
-        actionButton("Safety Center") { showPolicy("Safety Center") }
-        actionButton("Help & Support") { showSettingsSection("Help & Support") }
-        actionButton("About RTICPZ") {
+        note("Choose a section, then a feature. ON/OFF controls appear only inside the screen for that feature.")
+        settingsCategories().keys.forEach { category ->
+            settingsRow(category, "${settingsCategories()[category]?.size ?: 0} feature sections") {
+                showSettingsCategory(category)
+            }
+        }
+        heading("Help & Policies")
+        settingsRow("Privacy Policy") { showPolicy("Privacy Policy") }
+        settingsRow("Terms & Conditions") { showPolicy("Terms & Conditions") }
+        settingsRow("Copyright Policy") { showPolicy("Copyright Policy") }
+        settingsRow("Community Guidelines") { showPolicy("Community Guidelines") }
+        settingsRow("Safety Center") { showPolicy("Safety Center") }
+        settingsRow("About RTICPZ") {
             showMessage("RTICPZ 0.8.0\\nFeature settings are being completed locally. Online services will be connected in a later phase.")
         }
     }
