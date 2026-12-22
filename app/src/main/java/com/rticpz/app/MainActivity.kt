@@ -680,7 +680,7 @@ class MainActivity : Activity() {
             "Comment Controls" to listOf("Allow comments by default", "Reply notifications", "Filter comments with links", "Hold suspicious comments", "Blocked words preference", "Pin comments (backend required)", "Report/delete controls (backend required)", "Default comment permission per upload", "Hold potentially inappropriate comments", "Hold comments with links", "Blocked words management", "Approved users list (backend required)", "Hide user from channel (backend required)", "Sort comments by newest or relevance", "Show or hide like counts preference", "Creator reply notification preference", "Report escalation status (backend required)"),
             "Accessibility" to listOf("Reduce animations", "Larger text", "High contrast", "Captions by default", "Screen-reader labels", "Larger touch targets"),
             "Account Recovery & Deletion" to listOf("Verified-contact alerts (backend required)", "Re-authenticate account changes", "Export account data (backend required)", "Account deletion workflow (backend required)", "Review recovery methods (backend required)"),
-            "Upload" to listOf("Default visibility", "Allow comments by default", "Allow sharing by default", "Default audience", "Default upload quality", "Wi-Fi-only upload preference", "Schedule time zone", "AI-content label reminder", "Copyright declaration reminder", "Default video language", "Caption certification preference", "Allow embedding preference", "Notify audience on publish", "Add to playlist preference", "Recording date field visibility", "Coarse location disclosure preference (never precise by default)", "Branded-content disclosure reminder", "Altered or AI-generated content disclosure", "Audience suitability confirmation", "Age-appropriate visibility defaults"),
+            "Upload" to listOf("Default visibility", "Allow comments by default", "Allow sharing by default", "Default audience", "Default upload quality", "Wi-Fi-only upload preference", "Schedule time zone", "AI-content label reminder", "Copyright declaration reminder", "Default video language", "Caption certification preference", "Allow embedding preference", "Notify audience on publish", "Add to playlist preference", "Recording date field visibility", "Coarse location disclosure preference (never precise by default)", "Branded-content disclosure reminder", "Altered or AI-generated content disclosure", "Audience suitability confirmation", "Age-appropriate visibility defaults", "Photo audience classification", "Photo recommended viewer age group", "Photo minimum age restriction", "Photo child-safety review reminder", "Do not recommend age-restricted photos to child accounts", "Photo comment and sharing permissions"),
             "Thumbnail" to listOf("Choose video frame", "Use custom thumbnail", "Crop preview", "Replace thumbnail", "Remove thumbnail"),
             "Captions" to listOf("Caption language", "Show captions by default", "Select caption file", "Review caption text", "Auto-caption (service required)", "Caption visibility", "Upload subtitle file", "Subtitle track language", "Translated subtitle tracks", "Translated title and description", "Caption timing editor (editor required)", "Caption style defaults", "Auto-generated captions status (service required)", "Caption correction review", "Default caption visibility"),
             "Drafts" to listOf("Sort drafts by newest", "Remember last edit", "Confirm before deleting", "Show draft storage", "Resume unfinished draft", "Auto-save preference", "Draft retention reminder", "Confirm draft deletion", "Sort drafts", "Resume last draft"),
@@ -949,8 +949,11 @@ class MainActivity : Activity() {
         val comments = toggle("10. Allow comments", "comments", true)
         val remix = toggle("11. Allow remix", "remix", false)
         val sharing = toggle("Allow sharing", "sharing", true)
-        val audience = spinner("12. Audience", "audience", listOf("General audience", "Made for children", "Not made for children"))
-        val age = spinner("Age setting", "age", listOf("All ages", "13+", "16+", "18+"))
+        note("12. Audience and age suitability — choose honestly for every video. This is a content classification, not a way to target individual children.")
+        val audience = spinner("Audience classification", "audience", listOf("General audience", "Made for children", "Not made for children"))
+        val viewerGroup = spinner("Recommended viewer age group", "viewer_group", listOf("All ages", "Children — only for child-appropriate content", "Teens 13+", "Older teens 16+", "Adults 18+ only"))
+        val age = spinner("Minimum viewer age restriction", "age", listOf("All ages", "13+", "16+", "18+ — block viewers under 18"))
+        note("RTICPZ should recommend child-appropriate posts only in age-appropriate spaces. Content marked 16+ or 18+ must be excluded from children's accounts. Actual age checks and feed enforcement require the secure server; these local choices do not route or restrict viewers yet.")
         val copyright = toggle("13. I confirm I have rights to use this video and its audio", "copyright_confirm", false)
         val aiLabel = toggle("Add AI-generated / AI-altered content label", "ai_label", false)
 
@@ -984,6 +987,7 @@ class MainActivity : Activity() {
                 .putBoolean("remix", remix.isChecked)
                 .putBoolean("sharing", sharing.isChecked)
                 .putString("audience", audience.selectedItem.toString())
+                .putString("viewer_group", viewerGroup.selectedItem.toString())
                 .putString("age", age.selectedItem.toString())
                 .putBoolean("copyright_confirm", copyright.isChecked)
                 .putBoolean("ai_label", aiLabel.isChecked)
