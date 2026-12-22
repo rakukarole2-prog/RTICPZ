@@ -714,6 +714,10 @@ class MainActivity : Activity() {
         clearContent()
         heading("$section — Feature Settings")
         note("These settings are saved on this phone only. Online enforcement requires the RTICPZ backend.")
+        if (section == "My profile") {
+            showCanonicalProfileSettings()
+            return
+        }
         val prefs = getSharedPreferences("rticpz_feature_settings", MODE_PRIVATE)
         val groups = mapOf(
             "Account Settings" to listOf("Review account details", "Change verified email (backend required)", "Change verified phone (backend required)", "Account type information", "Account deactivation and deletion route (backend required)", "Export account data (backend required)"),
@@ -1044,6 +1048,81 @@ class MainActivity : Activity() {
                 }.show()
         }
         actionButton("Back to Settings") { showSettings() }
+    }
+
+    private fun showCanonicalProfileSettings() {
+        clearContent()
+        heading("Profile Settings")
+        note("These settings and profile details use the same on-device profile record as the Profile screen.")
+        val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
+        fun field(label: String, key: String, multi: Boolean = false): android.widget.EditText {
+            note(label)
+            return android.widget.EditText(this).apply {
+                hint = label
+                setHintTextColor(Color.GRAY)
+                setTextColor(Color.WHITE)
+                setPadding(12, 9, 12, 9)
+                setBackgroundColor(Color.rgb(45, 45, 45))
+                setText(prefs.getString(key, "").orEmpty())
+                if (multi) minLines = 3 else isSingleLine = true
+                content.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+            }
+        }
+        val name = field("Display name", "name")
+        val username = field("Username", "username")
+        val bio = field("Bio / Description", "bio", true)
+        val links = field("Creator links", "creator_links", true)
+        fun check(label: String, key: String, default: Boolean) =
+            android.widget.CheckBox(this).apply {
+                text = label
+                setTextColor(Color.WHITE)
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                isChecked = prefs.getBoolean(key, default)
+                content.addView(this, LinearLayout.LayoutParams(-1, -2))
+            }
+        val creator = check("Creator profile", "creator_profile", false)
+        val badge = check("Show creator badge", "creator_badge_visible", true)
+        val discovery = check("Allow profile discovery", "profile_discoverable", true)
+        note("Profile visibility")
+        val visibility = android.widget.Spinner(this)
+        val choices = listOf("Public", "Private")
+        visibility.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, choices)
+        visibility.setSelection(if (prefs.getString("visibility", "Public") == "Private") 1 else 0)
+        content.addView(visibility, LinearLayout.LayoutParams(-1, -2))
+        actionButton("Save profile settings") {
+            val cleanName = name.text.toString().trim()
+            val cleanUsername = username.text.toString().trim().removePrefix("@")
+            if (cleanName.isBlank() || cleanUsername.isBlank()) {
+                showMessage("Please enter both display name and username.")
+            } else if (!cleanUsername.matches(Regex("[A-Za-z0-9._]{3,30}"))) {
+                showMessage("Username must be 3–30 characters and use only letters, numbers, dots or underscores.")
+            } else {
+                prefs.edit()
+                    .putString("name", cleanName)
+                    .putString("username", cleanUsername)
+                    .putString("bio", bio.text.toString().trim())
+                    .putString("creator_links", links.text.toString().trim())
+                    .putBoolean("creator_profile", creator.isChecked)
+                    .putBoolean("creator_badge_visible", badge.isChecked)
+                    .putBoolean("profile_discoverable", discovery.isChecked)
+                    .putString("visibility", visibility.selectedItem.toString())
+                    .apply()
+                android.widget.Toast.makeText(this, "Profile settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
+                showProfile()
+            }
+        }
+        actionButton("Reset profile preferences") {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Reset profile preferences?")
+                .setMessage("This clears profile details and visibility preferences stored on this phone.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Reset") { _, _ ->
+                    prefs.edit().clear().apply()
+                    showProfile()
+                }.show()
+        }
+        actionButton("Back to Profile") { showProfile() }
+        note("Public/private visibility and discovery settings are only stored locally. They do not enforce online privacy until server-side account controls are connected.")
     }
 
     private fun showPhotoUpload() {
