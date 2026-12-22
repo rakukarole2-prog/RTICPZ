@@ -46,6 +46,7 @@ class ProfileHubActivity : Activity() {
         val name = edit("3. Display name", "name")
         val username = edit("4. Username", "username")
         val bio = edit("5. Bio / Description", "bio", true)
+        val links = edit("Creator links", "creator_links", true)
 
         val creator = CheckBox(this).apply {
             text = "6. Creator profile"
@@ -66,11 +67,14 @@ class ProfileHubActivity : Activity() {
             val cleanUsername = username.text.toString().trim().removePrefix("@")
             if (cleanName.isBlank() || cleanUsername.isBlank()) {
                 toast("Please enter both display name and username.")
+            } else if (!cleanUsername.matches(Regex("[A-Za-z0-9._]{3,30}"))) {
+                toast("Username must be 3–30 characters and use only letters, numbers, dots or underscores.")
             } else {
                 prefs.edit()
                     .putString("name", cleanName)
                     .putString("username", cleanUsername)
                     .putString("bio", bio.text.toString().trim())
+                    .putString("creator_links", links.text.toString().trim())
                     .putBoolean("creator_profile", creator.isChecked)
                     .putString("visibility", visibility.selectedItem.toString())
                     .apply()
