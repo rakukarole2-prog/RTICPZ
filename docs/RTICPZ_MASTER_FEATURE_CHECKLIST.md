@@ -409,3 +409,15 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - Status: local preferences only; backend-required controls remain inactive. No physical-device QA is claimed.
 - Audit detail: `docs/RTICPZ_SETTINGS_BATCH_02_AUDIT.md`.
 - Source correction commit: 2c7dc4b06d048b973725079ff60ba200fb69d3b9.
+
+
+## Settings batch 03 (controls 101–150) — 2026-12-22
+- [x] Reused existing canonical groups: End Screens & Cards (15), Clips & Highlights (7), Scheduled Content (6), Content Library (7), Creator Copyright Center (6), Creator Policy Center (6), and first 3 Creator Support controls (3); total 50.
+- [x] Added a dedicated media-type choice list to Content Library filtering.
+- [x] Added safer local defaults for link restrictions, attribution, pre-publish review and confirmation controls.
+- [x] Marked server-dependent claim/status/scheduling/clip-removal/support actions as backend-required and locked.
+- [ ] Physical-device QA for all 50 controls, accessibility, persistence and reset behavior.
+- [ ] Implement secure backend services for rights claims/appeals, scheduling, clip requests, policy review and support tickets.
+- Status: source-level changes and audit documentation committed; local preferences are not server enforcement. Debug APK build and device QA remain separate acceptance gates.
+- Audit detail: `docs/RTICPZ_SETTINGS_BATCH_03_AUDIT.md`.
+- Source commit: a3aef4311c1a88850a1f43e24bbabbcd9145c061.
