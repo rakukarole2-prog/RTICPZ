@@ -133,18 +133,16 @@ class MainActivity : Activity() {
     private fun showLive() {
         clearContent()
         heading("Live")
-        note("Live broadcasts and live chat are planned for RTICPZ.")
-        note("Live streaming needs a streaming service, secure accounts and moderation tools before it can go live.")
-        settingsRow("Live settings") { showSettingsSection("Live") }
+        note("Live streaming is not part of this offline install build. It is hidden from the active feature menu until streaming, account security and moderation are ready.")
+        actionButton("Back to More") { showMore() }
     }
 
     private fun showPodcasts() {
         clearContent()
         heading("Podcasts")
-        note("Podcast listening and publishing area. Local audio selection works; online publishing needs the server.")
-        actionButton("Podcast Upload") { showPodcastUpload() }
-        settingsRow("Podcast settings") { showSettingsSection("Podcast Episodes") }
-        actionButton("Podcast Episodes") { showPlannedFeature("Podcast Episodes", "Organize podcast episodes by show, episode number, title and release date. Server-backed episode publishing is not connected yet.") }
+        note("Podcast upload and playback catalogue require the online media service. No demo episodes or fake playback controls are shown.")
+        actionButton("Choose audio for a local draft") { showAudioUpload() }
+        actionButton("Back to More") { showMore() }
     }
 
     private fun showPodcastUpload() {
@@ -213,44 +211,19 @@ class MainActivity : Activity() {
     private fun showMore() {
         clearContent()
         heading("More")
-        note("More RTICPZ features")
-        actionButton("Search") { showSearch() }
-        actionButton("Movie Library") { showPlannedFeature("Movie Library", "Browse full-length films and movie collections. Only films owned by the uploader or licensed/authorized for distribution may be published. Online catalogue, playback and downloads require the RTICPZ media server and rights checks.") }
-        actionButton("Photo Upload") { showPhotoUpload() }
-        actionButton("Create post") { showCreate() }
+        note("RTICPZ — local tools available in this install")
+        actionButton("Create Video / Upload") { showCreate() }
+        actionButton("Upload Photo") { showPhotoUpload() }
+        actionButton("Upload Audio") { showAudioUpload() }
+        actionButton("Video Editor — edit plan") { showVideoEditor() }
         actionButton("Creator Desk") { showDashboard() }
         actionButton("My Profile") { showProfile() }
-        actionButton("Notifications") { showNotifications() }
-        actionButton("Drafts") { showDrafts() }
+        actionButton("Video Drafts") { showDrafts() }
         actionButton("Saved Posts") { showSavedPosts() }
-        actionButton("Recommendations") { showRecommendations() }
-        actionButton("Report History") { showReportHistory() }
-        
-        actionButton("SoundBox") { showPlannedFeature("SoundBox", "Audio discovery, saved sounds and licensed creator audio.") }
-        actionButton("Creator Lounge") { showPlannedFeature("Creator Lounge", "Creator learning, announcements and community resources.") }
-        actionButton("FanCircle") { showPlannedFeature("FanCircle", "A place for creators to connect with their supporters.") }
-        actionButton("LiveZone") { showPlannedFeature("LiveZone", "Live broadcasts with safety and moderation controls.") }
-        actionButton("Watch History") { showWatchHistory() }
-        actionButton("Continue Watching") { showContinueWatching() }
-        actionButton("Playlists") { showPlannedFeature("Playlists", "Create and organize personal video and music playlists. Persistent playlist storage is still required.") }
-        actionButton("Categories") { showPlannedFeature("Categories", "Browse content by topics such as education, entertainment, music and local creators. Live catalogues need the server.") }
-        actionButton("Search History") { showPlannedFeature("Search History", "Review and clear recent searches. Search logging and privacy controls are not connected yet.") }
-        actionButton("Recently Viewed Creators") { showPlannedFeature("Recently Viewed Creators", "Quickly revisit creator profiles you have opened. Profile history is not connected yet.") }
-        actionButton("Blocked Accounts") { showPlannedFeature("Blocked Accounts", "Review and manage blocked accounts. Server-side blocking and enforcement are required.") }
-        actionButton("Quiet Mode") { showPlannedFeature("Quiet Mode", "Set a quiet period for notifications. Scheduled notification delivery is not connected yet.") }
-        actionButton("Caption Appearance") { showPlannedFeature("Caption Appearance", "Choose caption size, contrast and background for easier reading. Video caption rendering is not connected yet.") }
-        actionButton("Accessibility") { showPlannedFeature("Accessibility", "Accessibility options for readable text, screen readers and reduced motion. Full accessibility testing is still required.") }
-        actionButton("Private Playlist Controls") { showPlannedFeature("Private Playlist Controls", "Choose whether a playlist is private or public before sharing. Account-level privacy enforcement requires the server.") }
-        actionButton("Playlist Sorting") { showPlannedFeature("Playlist Sorting", "Arrange playlist items by title, date added or custom order. Persistent playlist data is required.") }
-        actionButton("Shuffle Playback") { showPlannedFeature("Shuffle Playback", "Play items in a randomized order when playlist playback is implemented.") }
-        actionButton("Repeat Playback") { showPlannedFeature("Repeat Playback", "Repeat the current item or the full playlist when playlist playback is implemented.") }
-        actionButton("Playback Quality") { showPlannedFeature("Playback Quality", "Choose Auto or an available video quality. Adaptive streaming and quality variants require media-server support.") }
-        actionButton("Subtitle Language") { showPlannedFeature("Subtitle Language", "Select from subtitle tracks supplied with a video. Subtitle track support is not connected yet.") }
-        actionButton("Clear Watch History") { showPlannedFeature("Clear Watch History", "Review and clear viewing history stored on this device. History storage and deletion controls must be implemented before use.") }
-        actionButton("Search Suggestions") { showPlannedFeature("Search Suggestions", "See helpful topic suggestions while searching. Suggestions will use privacy-respecting server search.") }
-        actionButton("Account Session Review") { showPlannedFeature("Account Session Review", "Review signed-in devices and end sessions you do not recognize. Secure account sessions are not implemented yet.") }
-        actionButton("Download and Storage Manager") { showPlannedFeature("Download and Storage Manager", "Review app media storage and manage offline items after a secure download feature is implemented.") }
+        actionButton("Local Comments") { showComments("Local post") }
+        actionButton("Local Report History") { showReportHistory() }
         actionButton("Settings") { showSettings() }
+        note("Live streaming, online search, movie/music catalogues, subscriptions, notifications, server moderation, ads and creator payouts are not active in this offline install build. No demo screens are included for them.")
     }
 
     private fun weightParams() = LinearLayout.LayoutParams(0, -2, 1f)
@@ -510,8 +483,10 @@ class MainActivity : Activity() {
     private fun showNotifications() {
         clearContent()
         heading("Notifications")
-        note("There are no online notifications yet. Notification services and permissions will be added later.")
-        settingsRow("Notification settings") { showSettingsSection("Notification Controls") }
+        note("Online RTICPZ notifications are not available until account and notification services are connected.")
+        note("This screen does not show fake alerts or test notifications.")
+        actionButton("Settings") { showSettings() }
+        actionButton("Home") { showHome() }
     }
 
     private fun showSettingsSection(section: String) {
@@ -940,9 +915,8 @@ class MainActivity : Activity() {
 
     private fun showPhotoUpload() {
         clearContent()
-        heading("Photo Upload")
-        note("Select a photo, add its details and save a local draft. Online publishing is not connected yet.")
-        note("Upload only images you created, own, or have permission to share. Do not post private information or images of other people without appropriate permission.")
+        heading("RTICPZ Photo Upload")
+        note("Choose a photo, add title and details, preview it, then save a local draft. Online publishing is not available in this build.")
         actionButton("Choose photo") { chooseMedia("image/*") }
         if (selectedUri != null && selectedType.startsWith("image/")) showSelectedFile(content)
         else note("No photo selected yet.")
@@ -965,25 +939,20 @@ class MainActivity : Activity() {
             content.addView(this, LinearLayout.LayoutParams(-1,-2))
         }
         val visibility = android.widget.Spinner(this).apply {
-            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Public","Private","Unlisted"))
+            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Private","Unlisted","Public"))
             content.addView(this, LinearLayout.LayoutParams(-1,-2))
         }
         val rights = android.widget.CheckBox(this).apply { text="I confirm I own this photo or have permission to share it"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
         val ai = android.widget.CheckBox(this).apply { text="Label this image as AI-generated or AI-altered"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
         content.addView(rights); content.addView(ai)
-        settingsRow("Photo upload settings") { showSettingsSection("Photo Upload") }
         actionButton("Save photo draft") {
             prefs.edit().putString("title",title.text.toString()).putString("description",description.text.toString())
                 .putString("category",category.selectedItem.toString()).putString("visibility",visibility.selectedItem.toString())
                 .putBoolean("rights_confirmed",rights.isChecked).putBoolean("ai_label",ai.isChecked)
                 .putString("photo_uri",selectedUri?.toString() ?: "").putString("draft_status","Saved locally").apply()
-            showMessage("Photo draft saved on this device.")
+            android.widget.Toast.makeText(this, "Photo draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
-        actionButton("Start photo upload") {
-            if (selectedUri == null || !selectedType.startsWith("image/")) showMessage("Please choose a photo first.")
-            else if (title.text.isBlank()) showMessage("Please enter a photo title.")
-            else showMessage("Photo details are ready, but the RTICPZ upload server is not connected. No photo has been uploaded.")
-        }
+        actionButton("View Drafts") { showDrafts() }
         actionButton("Back to More") { showMore() }
     }
 
@@ -1096,12 +1065,7 @@ class MainActivity : Activity() {
 
         val quality = spinner("15. Preferred video quality", "quality", listOf("Auto", "Low Quality (360p)", "Standard Quality (480p)", "High Quality (720p/1080p)", "Original Quality (up to 4K if supported)"))
         note("Local preparation status: No file processing or upload has started.")
-        val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progress = 0
-        }
-        content.addView(progress, LinearLayout.LayoutParams(-1, -2))
-        note("Online upload progress is unavailable in this offline build.")
+        note("No upload progress bar is shown because online transfer has not started in this offline build.")
 
         settingsRow("Upload & publishing settings") { showSettingsSection("Upload") }
         actionButton("Open Video Editor") { showVideoEditor() }
@@ -1293,9 +1257,8 @@ class MainActivity : Activity() {
     private fun showPlannedFeature(title: String, description: String) {
         clearContent()
         heading(title)
-        note(description)
-        note("This section is unavailable in the offline installable build. No demo data or fake actions are provided.")
-        settingsRow("Feature settings", "Open settings for $title") { showSettingsSection(title) }
+        note("This online feature is not included in the offline install build.")
+        note("It is intentionally not represented by demo data, pretend buttons or unrelated switches.")
         actionButton("Back to More") { showMore() }
     }
 
@@ -1346,22 +1309,23 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         clearContent()
-        heading("Settings")
-        note("Choose a section, then a feature. ON/OFF controls appear only inside the screen for that feature.")
-        settingsCategories().keys.forEach { category ->
-            settingsRow(category, "${settingsCategories()[category]?.size ?: 0} feature sections") {
-                showSettingsCategory(category)
-            }
-        }
-        heading("Help & Policies")
+        heading("RTICPZ Settings")
+        note("Only settings that have a real local purpose are shown here. Upload, photo and editor choices live inside their own screens.")
+        settingsRow("My Profile & Creator Profile") { showSettingsSection("My profile") }
+        settingsRow("Video Drafts & Local Media") { showDrafts() }
         settingsRow("Privacy Policy") { showPolicy("Privacy Policy") }
         settingsRow("Terms & Conditions") { showPolicy("Terms & Conditions") }
         settingsRow("Copyright Policy") { showPolicy("Copyright Policy") }
         settingsRow("Community Guidelines") { showPolicy("Community Guidelines") }
         settingsRow("Safety Center") { showPolicy("Safety Center") }
         settingsRow("About RTICPZ") {
-            showMessage("RTICPZ 0.8.0\\nFeature settings are being completed locally. Online services will be connected in a later phase.")
+            clearContent()
+            heading("About RTICPZ")
+            note("RTICPZ 0.9.0 — original offline install build.")
+            note("Local media selection, preview and draft/profile storage are available. Online accounts, server feed, public publishing and monetization are not connected.")
+            actionButton("Back to Settings") { showSettings() }
         }
+        actionButton("Back to More") { showMore() }
     }
 
     private fun dividerNote(value: String) {
@@ -1506,7 +1470,7 @@ class MainActivity : Activity() {
         })
         val sizeText = selectedSize?.let { formatBytes(it) } ?: "Size unavailable"
         parent.addView(TextView(this).apply {
-            text = "$selectedName\nType: $selectedType\nSize: $sizeText\nStatus: Selected"
+            text = "$selectedName\nType: $selectedType\nSize: $sizeText\nStatus: Selected on this device"
             textSize = 13f
             setTextColor(Color.LTGRAY)
             setPadding(10, 10, 10, 10)
@@ -1527,9 +1491,7 @@ class MainActivity : Activity() {
             else -> note("Preview is not available for this file in the app.")
         }
         actionButton("Choose another file") { chooseMedia(selectedType.substringBefore('/') + "/*") }
-        actionButton("Check upload status") {
-            showMessage("The file is selected on this device, but RTICPZ online server is not connected. It has not been uploaded or published.")
-        }
+        note("The file remains on your phone. This APK has no online upload or publishing service.")
     }
 
     private fun showVideoPreview(parent: LinearLayout, uri: Uri) {
