@@ -873,7 +873,7 @@ class MainActivity : Activity() {
 
         note("10. Preview and Save Draft")
         actionButton("Preview source video") {
-            if (selectedUri != null && selectedType.startsWith("video/")) showVideoPreview(content)
+            if (selectedUri != null && selectedType.startsWith("video/")) showVideoPreview(content, selectedUri!!) 
             else showMessage("Choose a video first, then preview it here.")
         }
         actionButton("Save Editor Draft") {
