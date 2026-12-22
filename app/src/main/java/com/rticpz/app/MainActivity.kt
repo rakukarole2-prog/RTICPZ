@@ -913,7 +913,8 @@ class MainActivity : Activity() {
         fun isTextEntry(label: String): Boolean {
             val value = label.lowercase(Locale.ROOT)
             return listOf("blocked words", "topic interests", "exclude topics", "search terms",
-                "channel description", "bio", "private note", "custom text", "keywords",
+                "channel description", "channel name and handle", "episode title and description",
+                "bio", "private note", "custom text", "keywords",
                 "budget limit", "reason note", "hide selected terms", "hide search topics").any { it in value }
         }
 
@@ -927,7 +928,7 @@ class MainActivity : Activity() {
                 "bulk action confirmation", "delete permanently confirmation", "schedule confirmation",
                 "close ticket confirmation", "confirm item removal", "clear all watch history confirmation",
                 "confirm external sharing", "confirm before deleting", "clear saved items confirmation", "ai-content", "ai-generated",
-                "altered or ai", "audience suitability",
+                "altered or ai", "audience suitability", "audience insight privacy",
                 "suspicious comments", "potentially inappropriate", "comments with links",
                 "hold comments", "do not recommend age-restricted").any { it in value }
         }
