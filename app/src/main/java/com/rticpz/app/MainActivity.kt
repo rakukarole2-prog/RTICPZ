@@ -522,9 +522,6 @@ class MainActivity : Activity() {
         clearContent()
         heading("RTICPZ Photo Upload")
         note("Choose a photo, add title and details, preview it, then save a local draft. Online publishing is not available in this build.")
-        actionButton("Choose photo") { chooseMedia("image/*") }
-        if (selectedUri != null && selectedType.startsWith("image/")) showSelectedFile(content)
-        else note("No photo selected yet.")
         val prefs = getSharedPreferences("rticpz_photo_upload", MODE_PRIVATE)
         val savedPhoto = prefs.getString("photo_uri", null)
         if (selectedUri == null && !savedPhoto.isNullOrBlank()) try {
@@ -533,6 +530,9 @@ class MainActivity : Activity() {
             selectedName = prefs.getString("photo_name", "Saved photo") ?: "Saved photo"
             selectedSize = querySize(selectedUri!!)
         } catch (_: Exception) { selectedUri = null }
+        actionButton("Choose photo") { chooseMedia("image/*") }
+        if (selectedUri != null && selectedType.startsWith("image/")) showSelectedFile(content)
+        else note("No photo selected yet.")
         fun field(label: String, key: String, hint: String, multi: Boolean = false): android.widget.EditText {
             note(label)
             return android.widget.EditText(this).apply {
@@ -562,6 +562,9 @@ class MainActivity : Activity() {
         val ai = android.widget.CheckBox(this).apply { text="Label this image as AI-generated or AI-altered"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
         content.addView(rights); content.addView(ai)
         actionButton("Save photo draft") {
+            if (selectedUri == null || !selectedType.startsWith("image/")) { showMessage("Choose a photo first."); return@actionButton }
+            if (title.text.toString().trim().isBlank()) { showMessage("Enter a photo title."); return@actionButton }
+            if (!rights.isChecked) { showMessage("Confirm photo rights before saving the draft."); return@actionButton }
             prefs.edit().putString("photo_title",title.text.toString()).putString("photo_description",description.text.toString())
                 .putString("photo_category",category.selectedItem.toString()).putString("photo_visibility",visibility.selectedItem.toString())
                 .putBoolean("photo_rights_confirmed",rights.isChecked).putBoolean("photo_ai_label",ai.isChecked)
@@ -572,6 +575,7 @@ class MainActivity : Activity() {
         actionButton("View Drafts") { showDrafts() }
         actionButton("Back to More") { showMore() }
     }
+
 
 
 
