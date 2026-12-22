@@ -661,7 +661,11 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
         dashboardRow("Name", prefs.getString("name", "RTICPZ User") ?: "RTICPZ User")
         dashboardRow("User ID", "Local test profile")
+        dashboardRow("Username", "@" + (prefs.getString("username", "") ?: "").ifBlank { "not set" })
         dashboardRow("Bio", prefs.getString("bio", "Add your information") ?: "Add your information")
+        dashboardRow("Profile visibility", prefs.getString("visibility", "Public") ?: "Public")
+        dashboardRow("Creator profile", if (prefs.getBoolean("creator_profile", false)) "Enabled" else "Off")
+        dashboardRow("Creator links", prefs.getString("creator_links", "").orEmpty().ifBlank { "Not added" })
         actionButton("Open full profile settings (1–10)") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
         actionButton("Edit basic profile") { showEditProfile() }
         actionButton("Profile Settings") { showSettingsSection("My profile") }
