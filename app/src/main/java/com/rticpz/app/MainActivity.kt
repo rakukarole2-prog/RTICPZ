@@ -344,70 +344,69 @@ class MainActivity : Activity() {
         when (section) {
             "My profile" -> { showCanonicalProfileSettings(); return }
             "Video Editor" -> {
-                val prefs = getSharedPreferences("rticpz_video_editor", MODE_PRIVATE)
-                val keepOriginal = android.widget.CheckBox(this).apply {
-                    text = "Keep original video audio by default"; setTextColor(Color.WHITE)
-                    buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
-                    isChecked = prefs.getBoolean("keep_original_audio", true)
+                val prefs=getSharedPreferences("rticpz_video_editor",MODE_PRIVATE)
+                val keepOriginal=android.widget.CheckBox(this).apply {
+                    text="Keep source video audio by default"; setTextColor(Color.WHITE)
+                    buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
+                    isChecked=prefs.getBoolean("keep_original_audio",true)
                 }
                 content.addView(keepOriginal)
-                val musicVolume = android.widget.SeekBar(this).apply { max = 100; progress = prefs.getInt("music_volume", 70) }
-                note("Default background music volume: ${musicVolume.progress}%")
-                content.addView(musicVolume, LinearLayout.LayoutParams(-1, -2))
+                val music=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("music_volume",70) }
+                note("Default background music volume: ${music.progress}%"); content.addView(music,LinearLayout.LayoutParams(-1,-2))
+                val original=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("original_volume",100) }
+                note("Default source audio volume: ${original.progress}%"); content.addView(original,LinearLayout.LayoutParams(-1,-2))
                 actionButton("Save editor preferences") {
-                    prefs.edit().putBoolean("keep_original_audio", keepOriginal.isChecked).putInt("music_volume", musicVolume.progress).apply()
-                    android.widget.Toast.makeText(this, "Editor preferences saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
+                    prefs.edit().putBoolean("keep_original_audio",keepOriginal.isChecked).putInt("music_volume",music.progress).putInt("original_volume",original.progress).apply()
+                    android.widget.Toast.makeText(this,"Editor preferences saved on this device.",android.widget.Toast.LENGTH_SHORT).show()
                 }
-                actionButton("Open Video Editor") { showVideoEditor() }
+                actionButton("Open Editor") { showVideoEditor() }
             }
             "Upload" -> {
-                val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
-                note("Default visibility for new local drafts")
-                val options = listOf("Private", "Unlisted", "Public")
-                val visibility = android.widget.Spinner(this).apply {
-                    adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, options)
-                    setSelection(options.indexOf(prefs.getString("visibility_default", "Private")).coerceAtLeast(0))
+                val prefs=getSharedPreferences("rticpz_video_upload",MODE_PRIVATE)
+                val options=listOf("Private","Unlisted","Public")
+                val visibility=android.widget.Spinner(this).apply {
+                    adapter=android.widget.ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,options)
+                    setSelection(options.indexOf(prefs.getString("visibility","Private")).coerceAtLeast(0))
                 }
-                content.addView(visibility, LinearLayout.LayoutParams(-1, -2))
-                val comments = android.widget.CheckBox(this).apply { text="Allow comments by default in draft"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("comments_default", true) }
+                content.addView(visibility,LinearLayout.LayoutParams(-1,-2))
+                val comments=android.widget.CheckBox(this).apply { text="Allow comments by default in drafts"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("comments",true) }
                 content.addView(comments)
-                val sharing = android.widget.CheckBox(this).apply { text="Allow sharing by default in draft"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("sharing_default", true) }
+                val sharing=android.widget.CheckBox(this).apply { text="Allow sharing by default in drafts"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("sharing",true) }
                 content.addView(sharing)
                 actionButton("Save upload defaults") {
-                    prefs.edit().putString("visibility_default", visibility.selectedItem.toString()).putBoolean("comments_default", comments.isChecked).putBoolean("sharing_default", sharing.isChecked).apply()
-                    android.widget.Toast.makeText(this, "Upload defaults saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
+                    prefs.edit().putString("visibility",visibility.selectedItem.toString()).putBoolean("comments",comments.isChecked).putBoolean("sharing",sharing.isChecked).apply()
+                    android.widget.Toast.makeText(this,"Upload defaults saved on this device.",android.widget.Toast.LENGTH_SHORT).show()
                 }
                 actionButton("Open Video Upload") { showCreate() }
             }
             "Photo Upload" -> {
-                note("Photo title, description, visibility, AI label and rights declaration are configured on the Photo Upload screen.")
+                note("Photo title, description, category, draft visibility, rights declaration and AI label are managed on the Photo Upload screen.")
                 actionButton("Open Photo Upload") { showPhotoUpload() }
             }
-            "Music & Audio", "Audio Upload" -> {
-                val prefs = getSharedPreferences("rticpz_video_editor", MODE_PRIVATE)
-                val music = android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("music_volume",70) }
-                note("Background music volume: ${music.progress}%"); content.addView(music, LinearLayout.LayoutParams(-1,-2))
-                val original = android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("original_volume",100) }
-                note("Original video audio volume: ${original.progress}%"); content.addView(original, LinearLayout.LayoutParams(-1,-2))
-                actionButton("Save audio mix defaults") {
+            "Music & Audio" -> {
+                val prefs=getSharedPreferences("rticpz_video_editor",MODE_PRIVATE)
+                val music=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("music_volume",70) }
+                note("Background music mix volume: ${music.progress}%"); content.addView(music,LinearLayout.LayoutParams(-1,-2))
+                val original=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("original_volume",100) }
+                note("Source video audio volume: ${original.progress}%"); content.addView(original,LinearLayout.LayoutParams(-1,-2))
+                actionButton("Save audio mix preferences") {
                     prefs.edit().putInt("music_volume",music.progress).putInt("original_volume",original.progress).apply()
-                    android.widget.Toast.makeText(this,"Audio mix defaults saved on this device.",android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(this,"Audio mix preferences saved locally.",android.widget.Toast.LENGTH_SHORT).show()
                 }
                 actionButton("Open Audio Upload") { showAudioUpload() }
             }
             "Drafts" -> {
                 val prefs=getSharedPreferences("rticpz_video_upload",MODE_PRIVATE)
-                val confirm=android.widget.CheckBox(this).apply { text="Confirm before deleting a draft"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("confirm_draft_delete",true) }
+                val confirm=android.widget.CheckBox(this).apply { text="Confirm before deleting video draft"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("confirm_draft_delete",true) }
                 content.addView(confirm)
                 actionButton("Save draft preference") { prefs.edit().putBoolean("confirm_draft_delete",confirm.isChecked).apply(); showMessage("Draft preference saved locally.") }
                 actionButton("Open Drafts") { showDrafts() }
             }
             else -> {
-                note("No active local setting is associated with this screen in the offline install build. Server-only settings are not shown as fake switches.")
-                actionButton("Back to Settings") { showSettings() }
+                note("No active local setting is associated with this feature in this install. Server-only settings are not shown as fake controls.")
             }
         }
-        actionButton("Back") { showSettings() }
+        actionButton("Back to Settings") { showSettings() }
     }
 
     private fun showCanonicalProfileSettings() {
