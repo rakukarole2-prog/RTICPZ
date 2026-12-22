@@ -677,6 +677,8 @@ class MainActivity : Activity() {
         content.addView(progress, LinearLayout.LayoutParams(-1, -2))
         note("Upload progress: 0% (file is selected locally; no upload has started).")
 
+        actionButton("Open Video Editor") { showVideoEditor() }
+
         actionButton("Save video draft") {
             prefs.edit()
                 .putString("title", title.text.toString())
@@ -716,6 +718,123 @@ class MainActivity : Activity() {
             showMessage("There is no failed upload to retry because the upload server is not connected yet.")
         }
         actionButton("View saved drafts") { showDrafts() }
+    }
+
+
+    private fun showVideoEditor() {
+        clearContent()
+        heading("RTICPZ Video Editor")
+        note("Editor settings are saved locally with your draft. Final video rendering is not connected yet.")
+        val prefs = getSharedPreferences("rticpz_video_editor", MODE_PRIVATE)
+
+        fun editorField(label: String, key: String, hint: String): android.widget.EditText {
+            note(label)
+            return android.widget.EditText(this).apply {
+                this.hint = hint
+                setHintTextColor(Color.GRAY)
+                setTextColor(Color.WHITE)
+                setText(prefs.getString(key, ""))
+                setPadding(12, 10, 12, 10)
+                setBackgroundColor(Color.rgb(45, 45, 45))
+                content.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+            }
+        }
+        fun editorSpinner(label: String, key: String, values: List<String>): android.widget.Spinner {
+            note(label)
+            val view = android.widget.Spinner(this)
+            view.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, values)
+            view.setSelection(values.indexOf(prefs.getString(key, values.first())).coerceAtLeast(0))
+            content.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+            return view
+        }
+        fun editorSlider(label: String, key: String, default: Int): android.widget.SeekBar {
+            note("$label: ${prefs.getInt(key, default)}%")
+            val bar = android.widget.SeekBar(this).apply {
+                max = 100
+                progress = prefs.getInt(key, default)
+            }
+            content.addView(bar, LinearLayout.LayoutParams(-1, -2))
+            bar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, value: Int, fromUser: Boolean) {
+                    // Value is saved when Save Editor Draft is tapped.
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            })
+            return bar
+        }
+
+        note("1. Music and SoundBox")
+        dashboardRow("Selected music", prefs.getString("music_name", "No music selected").orEmpty())
+        actionButton("Choose music from this device") {
+            val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "audio/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
+            try { startActivityForResult(pick, REQUEST_EDITOR_MUSIC) }
+            catch (_: Exception) { showMessage("Could not open music picker.") }
+        }
+        actionButton("Open SoundBox") {
+            showPlannedFeature("SoundBox", "A searchable licensed music and sound library will connect after the RTICPZ media server and music-rights catalogue are ready.")
+        }
+
+        note("2. Stickers and Emoji")
+        val sticker = editorSpinner("Sticker pack", "sticker_pack", listOf("None", "Smileys", "Celebration", "Love", "Travel", "Funny"))
+        val emoji = editorField("Emoji overlay", "emoji_overlay", "Enter emoji")
+
+        note("3. Text and Effects")
+        val overlayText = editorField("Text on video", "overlay_text", "Type text to place on video")
+        val textStyle = editorSpinner("Text style", "text_style", listOf("Classic", "Bold", "Outline", "Neon"))
+        val effect = editorSpinner("Video effect", "video_effect", listOf("None", "Fade", "Glow", "Vintage", "Black and White"))
+
+        note("4. Filters")
+        val filter = editorSpinner("Choose filter", "video_filter", listOf("Original", "Warm", "Cool", "Vintage", "Mono", "Bright"))
+
+        note("5. Voice-over")
+        dashboardRow("Voice-over", prefs.getString("voiceover_status", "Not recorded").orEmpty())
+        note("Voice recording and mixing need the recording/processing engine; this control is a setup placeholder.")
+
+        note("6. Video Trim")
+        val trimStart = editorField("Start time (seconds)", "trim_start", "0")
+        val trimEnd = editorField("End time (seconds)", "trim_end", "Video duration")
+        note("7. Crop")
+        val crop = editorSpinner("Crop ratio", "crop_ratio", listOf("Original", "9:16 Portrait", "16:9 Landscape", "1:1 Square", "4:5 Portrait"))
+
+        note("8. Speed Control")
+        val speed = editorSpinner("Clip speed", "editor_speed", listOf("0.25x", "0.5x", "0.75x", "1x", "1.25x", "1.5x", "2x"))
+
+        note("9. Audio Volume")
+        val musicVolume = editorSlider("Background music volume", "music_volume", 70)
+        val originalVolume = editorSlider("Original video audio volume", "original_volume", 100)
+
+        note("10. Preview and Save Draft")
+        actionButton("Preview current video") {
+            if (selectedUri != null && selectedType.startsWith("video/")) {
+                showMessage("Local source-video preview is available. Trim, crop, stickers, filters and audio mix are settings only until video rendering is integrated.")
+            } else {
+                showMessage("Choose a video first, then preview it here.")
+            }
+        }
+        actionButton("Save Editor Draft") {
+            prefs.edit()
+                .putString("sticker_pack", sticker.selectedItem.toString())
+                .putString("emoji_overlay", emoji.text.toString())
+                .putString("overlay_text", overlayText.text.toString())
+                .putString("text_style", textStyle.selectedItem.toString())
+                .putString("video_effect", effect.selectedItem.toString())
+                .putString("video_filter", filter.selectedItem.toString())
+                .putString("trim_start", trimStart.text.toString())
+                .putString("trim_end", trimEnd.text.toString())
+                .putString("crop_ratio", crop.selectedItem.toString())
+                .putString("editor_speed", speed.selectedItem.toString())
+                .putInt("music_volume", musicVolume.progress)
+                .putInt("original_volume", originalVolume.progress)
+                .putString("editor_draft_status", "Saved locally — not rendered")
+                .apply()
+            android.widget.Toast.makeText(this, "Editor settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        actionButton("Back to video upload") { showCreate() }
     }
 
     private fun showDrafts() {
@@ -832,6 +951,20 @@ class MainActivity : Activity() {
     @Deprecated("Compatible with the current simple Activity project")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_EDITOR_MUSIC) {
+            if (resultCode == RESULT_OK && data?.data != null) {
+                val uri = data.data!!
+                try {
+                    val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, flags)
+                } catch (_: Exception) { }
+                val name = queryDisplayName(uri) ?: "Selected audio"
+                getSharedPreferences("rticpz_video_editor", MODE_PRIVATE).edit()
+                    .putString("music_uri", uri.toString()).putString("music_name", name).apply()
+                showVideoEditor()
+            }
+            return
+        }
         if (requestCode == REQUEST_SUBTITLE) {
             if (resultCode == RESULT_OK && data?.data != null) {
                 val uri = data.data!!
@@ -1069,6 +1202,6 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_MEDIA = 100
         private const val REQUEST_THUMBNAIL = 101
-        private const val REQUEST_SUBTITLE = 102
+        private const val REQUEST_SUBTITLE = 102\n        private const val REQUEST_EDITOR_MUSIC = 103
     }
 }
