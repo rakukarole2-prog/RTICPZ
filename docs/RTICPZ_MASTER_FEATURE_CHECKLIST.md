@@ -2,36 +2,47 @@
 
 This is the project acceptance checklist. A feature is not considered complete because a screen or button exists; it must work end-to-end, be tested, and have the required backend, security rules, moderation and operational support.
 
-## Offline Install Build — 2026-12-23 audit
+## Offline Install Build — 2026-12-23 deep audit (latest code check)
 
-This install-oriented build deliberately removes mock feed cards, fake search results, fake comments, empty report status, fake creator analytics/revenue and controls that imply online publishing. The current Android app is an offline/local feature shell; no public account, server feed or upload service is live.
+Latest inspected MainActivity is 1,169 lines, ProfileHubActivity 179 lines. Latest GitHub Actions commits are queued/in-progress at the time of this audit; no final pass yet.
 
-### Current local features verified in source
-- [x] Original RTICPZ name/header and simplified Home/Create/Music/More navigation.
-- [x] Local media picker for photo, video and audio.
-- [x] Basic photo display and local video/audio preview paths.
-- [x] Local video draft metadata and profile information storage.
-- [x] Local profile photo/cover picker and profile form.
-- [x] Local playback history is written on video play and can be cleared.
-- [x] Feature-specific local settings categories narrowed; server-only switches removed from current Settings landing page.
-- [x] Fake local search, demo comments, mock saved-post feed, mock report history and unreachable placeholder screens removed from MainActivity.
-- [x] Editor screen reduced to source preview and a locally saved edit plan; explicitly does not claim to render/export.
+### Screen and local behavior audit
+- [x] Home/Create/Music/More navigation exists; fake feed/results not shown.
+- [x] Video, photo and audio file picker routes return to relevant local screen.
+- [x] Selected media details and basic image/video/audio preview paths exist.
+- [x] Video upload form persists metadata and one local video record.
+- [x] Photo upload restores saved URI before picker controls; requires image, title and rights confirmation to save.
+- [x] Audio draft requires file, title, artist/creator and rights confirmation.
+- [x] Profile fields and profile image/cover URI use local profile preferences.
+- [x] Watch history is local and clearable.
+- [x] MainActivity and ProfileHubActivity have no unused private functions found in this source scan.
+- [x] Music screen copy now reflects local audio tools rather than implying a catalogue.
 
-### Install build gaps — must be closed or clearly deferred
-- [ ] Editor render/export engine: trim, crop, overlays, stickers, filters and audio mix are currently saved as a plan only, not applied to media.
-- [ ] Profile and photo/video/audio drafts: local form fields save, but selected media URI persistence/restoration and lifecycle behavior need device QA.
-- [ ] Draft list: currently a single local video draft record, not a multi-item draft manager.
-- [ ] ProfileHubActivity: separate profile interface exists; verify all profile keys and URI grants match MainActivity, or remove duplicate entry points.
-- [ ] Thumbnail/subtitle/music picker selections: verify saved URIs reopen after process restart and file access remains valid.
-- [ ] Playback: verify supported codecs, pause/resume, speed control, audio release and rotation/device lifecycle on physical Android phones.
-- [ ] Settings controls: verify every visible control has a real local effect and all shared keys are canonical; no dead toggles.
-- [ ] App appearance/brand: approved logo asset, launcher icon, splash screen and consistent RTICPZ original UI still need integration.
-- [ ] Accessibility: touch target sizes, screen reader labels, contrast, keyboard/back navigation and small-screen scroll testing.
-- [ ] Release: debug APK build is not a signed Play-ready release; signing configuration, version bump, privacy/data disclosures and release QA remain.
-- [ ] Physical installation and full screen-by-screen test on target phone has not yet been confirmed.
+### Newly found issues to fix / test before install sign-off
+- [ ] Media URI permission persistence is best-effort; some document providers may not grant durable access. Reopen saved photo/video/audio/thumbnail/subtitle after force-stop and reboot.
+- [ ] Photo and audio drafts are separate local records, while Drafts currently displays only video draft. Add a unified local draft list with edit/delete confirmation and per-type previews, or keep them clearly separate and reachable.
+- [ ] Video draft media selection and edit attachments need end-to-end restoration verification; ensure stale selectedUri cannot attach a different media type.
+- [ ] Thumbnail/subtitle are stored as URI strings, but preview/apply is incomplete; show saved file details and validate SRT/VTT or image type.
+- [ ] Video Editor stores trim/crop/overlay/music/speed choices as edit plan only. No actual transformation, sticker/text overlay, audio mixing, encoding or exported file.
+- [ ] Editor chosen music URI is saved, but the editor does not yet play/mix that track in a rendered result.
+- [ ] Video quality spinner is a UI preference only and does not select alternate streams; remove it or keep explicitly local-only.
+- [ ] Captions currently show pasted text only; selected subtitle file is not parsed/rendered as timed captions.
+- [ ] ProfileHub image picker stores URI but preview after process restart and provider permission need device QA; profile tabs are empty-state placeholders for online content.
+- [ ] Creator Desk is local shortcuts only; no real creator stats. Keep that clear.
+- [ ] Photo AI-label checkbox and visibility/comment/remix controls are local metadata only; no online moderation, visibility enforcement or AI detection.
+- [ ] Policy screens are informational text, not reviewed legal/privacy documents. Before public launch, write jurisdiction-appropriate policies and make reporting/contact process real.
+- [ ] Playback lifecycle: release MediaPlayer/VideoView on pause/stop/destroy; test backgrounding, rotation, repeated play/pause, broken media and large files.
+- [ ] Touch/accessibility and physical device QA still needed: button sizes, contrast, TalkBack labels, back navigation, scrolling, low-memory behavior, Android 13+ picker and Android 6+ compatibility.
+- [ ] Branding resources: inspect/integrate finalized logo, launcher icon and splash; current header is text RTICPZ and theme is Material Light with dark content backgrounds/red accent, so visual consistency remains.
+- [ ] No instrumentation/UI tests, unit tests, lint report or signed release configuration are present in this audit.
+- [ ] Debug build package suffix is .test; current version 0.8.0 / versionCode 8. Confirm install package and increment version for next test. Do not create release signing key or publish without secure key setup.
 
-### Server/data phase — do not start until install QA
-Auth and account recovery; secure server profile/privacy enforcement; media upload/storage with resumable progress; server feed and creator discovery; real search/subscriptions/comments/BOOM/BOOMER; report/block/moderation/appeals; rights/age controls; analytics; ads/gifts/revenue and payout verification. Server secrets must never be embedded in the APK.
+### Install readiness definition
+Install-ready debug APK means successful clean build, APK artifact available, install/launch on physical Android phone, all local navigation and picker paths tested, draft save/reopen/delete tested, playback lifecycle tested, and no crash/ANR in basic smoke test. It is not a public production release and has no online publishing.
+
+### Server/data phase remains separate
+Do not label local preferences as online privacy or public posting. After install QA: secure auth/account recovery; server-enforced profile/privacy; storage and resumable media upload; real feed/search/subscriptions/comments/reactions; report/block/moderation/appeals; rights/age classification; creator analytics; ads/gifts/payments/payouts and owner admin controls. Never embed privileged server secrets in APK.
+
 
 ## Current build baseline
 - [x] Android project builds a Debug APK in GitHub Actions.
