@@ -1280,6 +1280,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_MEDIA = 100
         private const val REQUEST_THUMBNAIL = 101
-        private const val REQUEST_SUBTITLE = 102\n        private const val REQUEST_EDITOR_MUSIC = 103
+        private const val REQUEST_SUBTITLE = 102
+        private const val REQUEST_EDITOR_MUSIC = 103
     }
 }
