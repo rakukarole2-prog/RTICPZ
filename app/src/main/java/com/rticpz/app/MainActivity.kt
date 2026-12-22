@@ -884,7 +884,8 @@ class MainActivity : Activity() {
                 "aspect ratio" in value -> listOf("Auto", "16:9 landscape", "9:16 portrait", "1:1 square", "4:5 portrait")
                 "language" in value -> listOf("English", "Device default", "Hindi", "Urdu", "Marathi", "Nimadi", "Other")
                 "visibility" in value || "privacy" in value -> listOf("Private", "Unlisted", "Public", "Subscribers only where supported")
-                "audience" in value -> listOf("General audience", "Age-appropriate audience", "Restricted audience", "Not set — review before publishing")
+                "default audience" in value || "audience suitability" in value -> listOf("Not set — review before publishing", "Age-appropriate audience", "General audience", "Restricted audience")
+                "audience" in value -> listOf("Age-appropriate audience", "General audience", "Restricted audience", "Not set — review before publishing")
                 "category" in value || "genre" in value -> listOf("All", "Education", "Entertainment", "Music", "Gaming", "News", "Lifestyle", "Comedy", "Sports", "Movies", "Other")
                 "date range" in value || "reporting period" in value -> listOf("Last 7 days", "Last 28 days", "Last 90 days", "This year", "Custom range")
                 "sort" in value || "order" in value -> listOf("Recommended", "Newest first", "Oldest first", "Most viewed", "Recently updated", "A to Z")
@@ -924,7 +925,10 @@ class MainActivity : Activity() {
             return listOf("security alerts", "safe search", "hide sensitive", "copyright",
                 "rights declaration", "age-appropriate", "child-safety", "confirm before",
                 "safety checklist", "mfa required", "private by default", "spending disabled",
-                "payouts locked", "gifting disabled").any { it in value }
+                "payouts locked", "gifting disabled", "ai-content", "ai-generated",
+                "altered or ai", "audience suitability", "coarse location", "precise location",
+                "suspicious comments", "potentially inappropriate", "comments with links",
+                "hold comments", "do not recommend age-restricted").any { it in value }
         }
 
         controls.forEachIndexed { index, label ->
