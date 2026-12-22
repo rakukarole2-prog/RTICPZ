@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private var boomCount = 0
     private var mediaPlayer: MediaPlayer? = null
     private var activeVideo: VideoView? = null
+    private var preparedVideoPlayer: MediaPlayer? = null
+    private var videoPlaybackSpeed: Float = 1.0f
     private var lastMessage: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -135,6 +137,8 @@ class MainActivity : Activity() {
     private fun clearContent() {
         activeVideo?.stopPlayback()
         activeVideo = null
+        preparedVideoPlayer = null
+        videoPlaybackSpeed = 1.0f
         releaseAudio()
         content.removeAllViews()
     }
@@ -520,6 +524,8 @@ class MainActivity : Activity() {
         parent.addView(video, LinearLayout.LayoutParams(-1, 230))
         video.setOnPreparedListener { player ->
             player.isLooping = false
+            preparedVideoPlayer = player
+            applyVideoPlaybackSpeed(videoPlaybackSpeed)
             lastMessage = "वीडियो तैयार है। चलाएँ दबाकर देखें।"
         }
         video.setOnErrorListener { _, what, extra ->
@@ -542,6 +548,37 @@ class MainActivity : Activity() {
             }
         }
         actionButton("वीडियो रोकें") { video.pause() }
+        note("Playback speed")
+        val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(0.5f, 1.0f, 1.5f, 2.0f).forEach { speed ->
+            val label = when (speed) {
+                0.5f -> "0.5x"
+                1.0f -> "1x"
+                1.5f -> "1.5x"
+                else -> "2x"
+            }
+            speedRow.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                setOnClickListener {
+                    videoPlaybackSpeed = speed
+                    applyVideoPlaybackSpeed(speed)
+                    showMessage("Playback speed set to $label. Return to the selected media to continue.")
+                }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        content.addView(speedRow, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun applyVideoPlaybackSpeed(speed: Float) {
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            try {
+                val player = preparedVideoPlayer ?: return
+                player.playbackParams = player.playbackParams.setSpeed(speed)
+            } catch (_: Exception) {
+                lastMessage = "This device could not change the video playback speed."
+            }
+        }
     }
 
     private fun showAudioPreview(parent: LinearLayout, uri: Uri) {
