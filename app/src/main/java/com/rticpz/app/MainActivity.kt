@@ -630,12 +630,8 @@ class MainActivity : Activity() {
         val copyright = toggle("13. I confirm I have rights to use this video and its audio", "copyright_confirm", false)
         val aiLabel = toggle("Add AI-generated / AI-altered content label", "ai_label", false)
 
-        note("14. Schedule upload")
-        val schedule = toggle("Schedule for later (server scheduling required)", "schedule_enabled", false)
-        val scheduleDate = field("Schedule date (YYYY-MM-DD)", "schedule_date", "2026-12-31")
-        val scheduleTime = field("Schedule time (24-hour HH:MM)", "schedule_time", "18:30")
-
-        val quality = spinner("15. Preferred video quality", "quality", listOf("Auto", "Low Quality (360p)", "Standard Quality (480p)", "High Quality (720p/1080p)", "Original Quality (up to 4K if supported)"))
+        note("14. Draft visibility and safety choices")
+        note("Visibility, comments, remix and sharing are saved as local draft preferences only. They do not control an online post until the server is connected.")
         note("Local draft status: file selection and draft details only. This screen does not transfer or publish files online.")
 
         settingsRow("Upload & publishing settings") { showSettingsSection("Upload") }
@@ -672,6 +668,7 @@ class MainActivity : Activity() {
         
         actionButton("View saved drafts") { showDrafts() }
     }
+
 
 
 
