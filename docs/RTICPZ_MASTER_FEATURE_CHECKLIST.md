@@ -224,6 +224,14 @@ Every major feature must have a dedicated settings panel containing the controls
 - [ ] Sensitive changes require confirmation and re-authentication where appropriate.
 - [ ] Controls unavailable until backend/service integration are clearly marked as planned/disabled, never presented as working.
 
+## Latest nested-settings implementation status (2026-12-22)
+- [x] Android code now contains feature-specific local preference panels for 37 named feature groups, with 223 listed controls.
+- [x] Existing central Settings and feature Settings route through the same settings-panel function; aliases reuse a shared group rather than creating duplicate controls.
+- [ ] Compile and verify the updated Android build after this change.
+- [ ] Test every settings panel on a physical Android device, including persistence and reset behavior.
+- [ ] Connect account, privacy enforcement, security/session, notifications, upload, moderation, analytics, downloads, live, ads, payments and owner/admin controls to trusted backend services before calling them operational.
+- Status: UI controls and local preference storage are implemented in code; they are not proof of server-side functionality. Items marked backend/service required remain inactive online controls.
+
 ## Required acceptance rule
 Before any build is called FINAL, test every checklist item and mark it:
 - WORKING: end-to-end tested.
