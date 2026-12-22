@@ -491,351 +491,74 @@ class MainActivity : Activity() {
 
     private fun showSettingsSection(section: String) {
         clearContent()
-        heading("$section — Feature Settings")
-        note("These settings are saved on this phone only. Online enforcement requires the RTICPZ backend.")
-        if (section == "My profile") {
-            showCanonicalProfileSettings()
-            return
-        }
-        val prefs = getSharedPreferences("rticpz_feature_settings", MODE_PRIVATE)
-        val groups = mapOf(
-            "Account Settings" to listOf("Review account details", "Change verified email (backend required)", "Change verified phone (backend required)", "Account type information", "Account deactivation and deletion route (backend required)", "Export account data (backend required)"),
-            "Privacy Settings" to listOf("Hide sensitive media previews", "Allow profile search", "Allow post sharing", "Show online activity", "Limit activity visibility", "Review blocked and muted accounts"),
-            "Security & Login" to listOf("Login alert preference", "Confirm sensitive actions", "Remember this device", "Review active sessions (backend required)", "Sign out other devices (backend required)", "Two-step verification (backend required)"),
-            "Notification Controls" to listOf("Comment notifications", "Reply notifications", "BOOM notifications", "BOOMER notifications", "Subscription updates", "Creator updates", "Security alerts", "Quiet hours", "Sound and vibration"),
-            "Language Settings" to listOf("Interface language: English default", "Prefer Hindi content", "Prefer captions", "Content language preference", "Reset language preference"),
-            "Data Saver" to listOf("Reduce video data", "Load previews on Wi-Fi only", "Lower quality on mobile data", "Pause autoplay on mobile data", "Warn before large media use"),
-            "Playback Settings" to listOf("Autoplay videos", "Remember playback position", "Show captions by default", "Data saver quality", "Default playback speed", "Continue watching", "Full-screen preference"),
-            "Download Settings" to listOf("Wi-Fi-only downloads", "Confirm before deleting", "Storage reminders", "Preferred download quality", "Download location", "Expired download cleanup (service required)"),
-            "Comment Controls" to listOf("Allow comments by default", "Reply notifications", "Filter comments with links", "Hold suspicious comments", "Blocked words preference", "Pin comments (backend required)", "Report/delete controls (backend required)", "Default comment permission per upload", "Hold potentially inappropriate comments", "Hold comments with links", "Blocked words management", "Approved users list (backend required)", "Hide user from channel (backend required)", "Sort comments by newest or relevance", "Show or hide like counts preference", "Creator reply notification preference", "Report escalation status (backend required)"),
-            "Accessibility" to listOf("Reduce animations", "Larger text", "High contrast", "Captions by default", "Screen-reader labels", "Larger touch targets"),
-            "Account Recovery & Deletion" to listOf("Verified-contact alerts (backend required)", "Re-authenticate account changes", "Export account data (backend required)", "Account deletion workflow (backend required)", "Review recovery methods (backend required)"),
-            "Upload" to listOf("Default visibility", "Allow comments by default", "Allow sharing by default", "Default audience", "Default upload quality", "Wi-Fi-only upload preference", "Schedule time zone", "AI-content label reminder", "Copyright declaration reminder", "Default video language", "Caption certification preference", "Allow embedding preference", "Notify audience on publish", "Add to playlist preference", "Recording date field visibility", "Coarse location disclosure preference (never precise by default)", "Branded-content disclosure reminder", "Altered or AI-generated content disclosure", "Audience suitability confirmation", "Age-appropriate visibility defaults", "Photo audience classification", "Photo recommended viewer age group", "Photo minimum age restriction", "Photo child-safety review reminder", "Do not recommend age-restricted photos to child accounts", "Photo comment and sharing permissions"),
-            "Thumbnail" to listOf("Choose video frame", "Use custom thumbnail", "Crop preview", "Replace thumbnail", "Remove thumbnail"),
-            "Captions" to listOf("Caption language", "Show captions by default", "Select caption file", "Review caption text", "Auto-caption (service required)", "Caption visibility", "Upload subtitle file", "Subtitle track language", "Translated subtitle tracks", "Translated title and description", "Caption timing editor (editor required)", "Caption style defaults", "Auto-generated captions status (service required)", "Caption correction review", "Default caption visibility"),
-            "Drafts" to listOf("Sort drafts by newest", "Remember last edit", "Confirm before deleting", "Show draft storage", "Resume unfinished draft", "Auto-save preference", "Draft retention reminder", "Confirm draft deletion", "Sort drafts", "Resume last draft"),
-            "Publishing" to listOf("Confirm before publishing", "Notify audience by default", "Default post visibility", "Schedule publishing", "Confirm schedule changes", "Post-publish sharing reminder", "Publish now or schedule", "Premiere-style release preference", "Private until scheduled release", "Publish checklist confirmation", "Notify audience toggle", "Embedding permission", "License selection", "Playlist assignment", "Post-publish edit reminder"),
-            "Video Editor" to listOf("Remember editor settings", "Keep original audio by default", "Music rights reminder", "Default export resolution", "Default frame rate", "Default aspect ratio", "Confirm source replacement"),
-            "Music & Audio" to listOf("Remember audio volume", "Show attribution details", "Authorized sounds only", "Background music volume", "Original audio mix", "Remember selected track", "Audio rights reminder"),
-            "Stickers & Text Effects" to listOf("Remember sticker placement", "Remember text style", "Default text duration", "Preview effects", "Reset effects for new edit"),
-            "Voice-over" to listOf("Microphone permission reminder", "Input level preference", "Preview before applying", "Keep original audio mix", "Confirm recording replacement"),
-            "Trim & Crop" to listOf("Remember crop ratio", "Default aspect ratio", "Confirm trim changes", "Keep original source", "Show edit preview"),
-            "Video Player" to listOf("Default playback quality", "Playback speed", "Autoplay next", "Remember playback position", "Captions default", "Full-screen preference", "Show player controls", "Default quality on Wi-Fi", "Default quality on mobile data", "Auto quality preference", "Subtitle track selection", "Caption size and contrast", "Playback speed options", "Autoplay next preference", "Remember player position", "Data saver playback", "Player control visibility"),
-            "Watch History" to listOf("Save watch history", "Pause history", "Clear history reminder", "Remove history item", "Continue-watching preference", "Pause watch history", "Clear all watch history confirmation", "Remove individual item", "Search within watch history", "History retention preference", "Use history for recommendations preference"),
-            "Playlists" to listOf("Default playlists to private", "Remember playlist order", "Confirm item removal", "Allow playlist sharing", "Sort order", "Shuffle", "Repeat"),
-            "Search" to listOf("Save searches on this device", "Search suggestions", "Clear search history", "Safe-search preference", "Search language", "Hide selected terms", "Search history privacy", "Safe search", "Language filter", "Hide search topics"),
-            "BOOM & BOOMER" to listOf("Allow BOOM reactions", "Allow BOOMER reactions", "Reaction sound", "Reaction animation", "Show reaction totals", "Abuse rate limits (backend required)"),
-            "Share & Save" to listOf("Allow sharing", "Allow remixing", "Keep saved items private", "Confirm external sharing", "Download permission notice"),
-            "Subs & Audience" to listOf("Keep subscriptions private", "Subscription notifications", "Audience interaction preference", "Creator post alerts", "Block/report (backend required)"),
-            "Reports & Blocks" to listOf("Default report category", "Report status (backend required)", "Blocked accounts (backend required)", "Muted accounts (backend required)", "Appeal guidance"),
-            "Creator Desk" to listOf("Creator update notifications", "Analytics summaries", "Analytics date range", "Creator task alerts", "Policy reminders", "Audience insight privacy", "Analytics export (service required)"),
-            "Creator Profile" to listOf("Profile layout", "Featured content", "Creator sections", "Public profile preview", "Link visibility", "Channel name and handle", "Channel description", "Profile image and banner", "Featured video selection", "Homepage section visibility", "External link review", "Public channel preview", "Creator contact visibility privacy"),
-            "Podcast Episodes" to listOf("New episode alerts", "Remember podcast position", "Audio data saver", "Episode sort order", "Autoplay next episode", "Episode download preference", "Episode title and description defaults", "Episode artwork", "Episode language", "Episode visibility", "Release schedule", "Transcript/caption availability", "Comment controls", "Episode rights declaration"),
-            "Live" to listOf("Live creator alerts", "Safety reminder before broadcast", "Live audience (backend required)", "Moderator controls (backend required)", "Stream quality", "Chat unavailable until moderation is ready", "Pre-live privacy check", "Audience eligibility restrictions", "Moderator safety checklist", "Chat controls locked until moderation", "Live replay visibility preference", "End stream confirmation", "Report live broadcast route (backend required)"),
-            "Ads and payments" to listOf("Personalized ad preference", "Ad transparency information", "Campaign review alerts", "Ad suitability preference", "Payment status (backend required)", "Payouts locked pending checks", "Ad category suitability", "Ad personalization controls", "Ad frequency preference", "Ad disclosure visibility", "Campaign approval status (backend required)", "Advertiser payment status (backend required)", "Creator earnings statement (backend required)", "Payout access restricted pending safeguards"),
-            "Advertiser Campaign" to listOf("Campaign dates", "Budget limit reminder", "Approved creative only", "Coarse-area targeting", "Audience suitability review", "Frequency cap", "Pause/cancel campaign (backend required)"),
-            "Home Feed" to listOf("Refresh feed", "Feed sorting preference", "Hide seen posts", "Hide not-interested topics", "Autoplay preference", "Sensitive-content limits", "Language filters", "Reset feed preferences"),
-            "Recommendations" to listOf("Personalization preference", "Topic interests", "Exclude topics", "Reset recommendations", "Explain recommendation preference", "Sensitive-content limits", "Age-appropriate recommendations locked on"),
-            "Categories" to listOf("Preferred categories", "Excluded categories", "Sort categories", "Content language filter", "Hide category", "Reset category preferences"),
-            "Movie Library" to listOf("Movie title and synopsis", "Poster/thumbnail selection", "Genre and language filters", "Release year and duration", "Rights-holder and license details", "Territory and availability dates", "Age classification", "Subtitle and audio-track options", "Resume playback preference", "Report movie rights issue (backend required)"),
-            "Creator Discovery" to listOf("Preferred creator topics", "Hide creator suggestions", "Recently viewed privacy", "Profile preview preference", "Recommendation frequency"),
-            "Video Details" to listOf("Show description by default", "Expand details preference", "Show creator information", "Show content labels", "Show upload date"),
-            "Video Queue" to listOf("Remember queue", "Autoplay next item", "Remove played items", "Shuffle queue", "Clear queue confirmation"),
-            "Audio Player" to listOf("Audio playback speed", "Repeat audio", "Remember audio position", "Audio quality preference", "Playback history preference", "Background playback where supported"),
-            "Music Library" to listOf("Licensed catalogue filter", "Language filter", "Genre filter", "Favorites preference", "Audio preview quality", "Show usage terms and attribution", "Search authorized tracks", "Track license and permitted uses", "Attribution requirement display", "Commercial-use eligibility label", "Track duration filter", "Mood and genre filters", "Save favorite tracks", "Report incorrect rights metadata"),
-            "Sound Search" to listOf("Search authorized sounds only", "Search language", "Recent sound searches", "Clear sound searches", "Filter by duration and genre"),
-            "Music Playlists" to listOf("Playlist privacy", "Sort and reorder tracks", "Add/remove confirmation", "Shuffle playback", "Repeat playback", "Delete playlist confirmation"),
-            "Audio Details" to listOf("Require audio title", "Artist/creator details", "Description preference", "Language and category", "Artwork preference", "Visibility preference"),
-            "Audio Rights" to listOf("Rights declaration reminder", "License details visibility", "Report unauthorized audio", "Appeal status (backend required)", "Takedown status (backend required)"),
-            "Podcast Show" to listOf("Show artwork", "Show description", "Category and language", "Episode numbering", "Release schedule", "Show visibility", "Comment preference"),
-            "Podcast Player" to listOf("Playback speed", "Skip interval preference", "Remember episode position", "Autoplay next episode", "Sleep timer preference", "Audio quality"),
-            "Live Safety" to listOf("Broadcast safety checklist", "Audience access (backend required)", "Moderator assignment (backend required)", "Chat safety controls (backend required)", "Report live stream (backend required)", "End broadcast confirmation"),
-            "Moderation Queue" to listOf("Queue filters", "Priority sorting", "Assignment preference", "Escalation reminders", "Decision reason required", "Evidence access logging", "Moderator action audit (backend required)"),
-            "Appeals" to listOf("Appeal category", "Appeal status (backend required)", "Evidence submission rules", "Response notifications", "Re-review request (backend required)", "Appeal reason categories", "Appeal evidence checklist", "Independent reviewer requirement", "Appeal status notification", "Decision explanation", "Further review route"),
-            "Copyright Complaints" to listOf("Complaint type", "Rights ownership declaration", "Evidence checklist", "Takedown status (backend required)", "Counter-notice/appeal route (backend required)", "Rights-holder declaration", "Content URL/reference field", "Counter-notice workflow", "Complaint status notifications", "Repeat-infringer review"),
-            "Fraud Detection" to listOf("Risk alert preferences", "Suspicious activity queue (backend required)", "Manual review requirement", "Evidence retention policy", "Escalation rules (backend required)", "Suspicious activity alerts", "Duplicate account review", "Abnormal engagement review", "Payment risk review", "Manual review before penalties", "Evidence retention rules", "Audit trail"),
-            "Monetization Approval" to listOf("Eligibility checklist", "Policy status alerts", "Task progress visibility", "Revenue report period (backend required)", "Payout controls locked pending legal and age checks", "Eligibility criteria display", "Policy compliance status", "Task completion status", "Revenue share disclosure", "Payout verification status", "Tax and legal checks", "Appeal eligibility"),
-            "Ad Review" to listOf("Ad disclosure required", "Creative suitability checklist", "Restricted category review", "Targeting privacy review", "Campaign approval status (backend required)", "Pause campaign (backend required)"),
-            "Admin Roles" to listOf("Least-privilege roles", "Owner-only action confirmation", "Role assignment approval", "Role expiry review", "MFA required", "Access audit (backend required)", "Role permission matrix", "View-only role option", "Content-review role scope", "Ads-review role scope", "Creator-support role scope", "No shared passwords reminder", "Re-authentication for role changes", "Revoke role confirmation", "Admin activity log access policy"),
-            "Help & Support" to listOf("Help language", "Support notification preference", "FAQ topic preference", "Report a technical issue", "Data included in diagnostics preference"),
-            "Storage & Cache" to listOf("Show app storage usage", "Clear temporary cache confirmation", "Download storage limit", "Warn when storage is low", "Clear preview cache"),
-            "App Appearance" to listOf("Theme preference", "Text size preference", "Reduce motion", "High contrast", "Default language remains English"),
-            "Find creators" to listOf("Creator category filter", "Creator language filter", "Hide suggested creators", "Sort creator results", "Show verified status", "Recent creator search preference"),
-            "My profile" to listOf("Display name", "Username and profile URL", "Bio / description", "Profile photo and cover image", "Profile visibility", "Creator badge visibility", "Profile discovery visibility", "Creator links visibility", "Public profile preview", "Confirm profile edits"),
-            "Photo Upload" to listOf("Photo title and description", "Photo category and tags", "Default visibility", "Audience suitability", "Comments and sharing permissions", "AI-generated image disclosure", "Copyright and permission declaration", "Photo quality preference", "Confirm before publishing"),
-            "Audio Upload" to listOf("Audio title required", "Artist name preference", "Audio description", "Audio category", "Audio language", "Cover artwork preference", "Audio visibility", "Rights declaration required", "Confirm before publishing audio"),
-            "Live Settings" to listOf("Live title and description", "Live category", "Stream quality preference", "Audience access locked until backend safety", "Pre-live safety checklist", "Moderator assignment locked until backend", "Chat disabled until moderation service", "End-stream confirmation"),
-            "User Management" to listOf("User lookup permissions", "Sensitive profile data hidden by default", "Account action confirmation", "Suspend action requires reason", "User appeal route", "Admin access audit required"),
-            "Creator Approval" to listOf("Eligibility checklist", "Creator policy acknowledgement", "Age and guardian checks where required", "Identity verification handled securely by provider", "Approval reason required", "Re-review and appeal route"),
-            "Advertiser Approval" to listOf("Advertiser eligibility checklist", "Business verification status", "Restricted category review", "Ad disclosure confirmation", "Approval reason required", "Appeal route"),
-            "Ad Campaign Management" to listOf("Campaign status filter", "Budget and duration review", "Targeting privacy review", "Creative approval required", "Frequency cap preference", "Pause campaign confirmation", "Campaign audit history"),
-            "Content Reports" to listOf("Report category filters", "Urgency sorting", "Duplicate report grouping", "Evidence access controls", "Decision reason required", "Reporter status notification", "Escalation route"),
-            "Admin Activity Logs" to listOf("Audit log filters", "Date range preference", "Admin actor filter", "Sensitive event alerts", "Export access approval", "Append-only log policy"),
-            "SoundBox" to listOf("SoundBox catalogue filter", "Authorized sound filter", "Sound preview preference", "Recently used sounds", "Attribution display", "Report audio route"),
-            "Creator Lounge" to listOf("Creator community visibility", "Community post notifications", "Member privacy preference", "Report community content", "Moderation status"),
-            "FanCircle" to listOf("Audience connection privacy", "Subscription visibility", "Creator update alerts", "Audience interaction permissions", "Block and report route"),
-            "QuickClips" to listOf("Clip start/end preference", "Clip title", "Clip visibility", "Creator attribution required", "Allow clip sharing", "Confirm clip publishing"),
-            "LiveZone" to listOf("Live discovery filters", "Live notification preference", "Safety label display", "Report live content", "Chat availability locked until moderation"),
-            "Continue Watching" to listOf("Remember playback position", "Remove item from continue list", "Clear continue list", "Auto-resume preference", "Hide watched items"),
-            "Recently Viewed Creators" to listOf("Save recent creator views", "Clear recent creators", "Remove individual creator", "Pause recent-view tracking"),
-            "Blocked Accounts" to listOf("Review blocked accounts", "Unblock confirmation", "Block reason note (private)", "Block list privacy"),
-            "Quiet Mode" to listOf("Quiet mode schedule", "Pause non-critical notifications", "Allow security alerts", "Allow selected creator alerts", "Automatic end time"),
-            "Caption Appearance" to listOf("Caption text size", "Caption background", "Caption contrast", "Caption language preference", "Caption preview"),
-            "Account Session Review" to listOf("Show current device session", "New login alert preference", "Session expiry preference", "Re-authentication required", "Remote sign-out (backend required)"),
-            "Download and Storage Manager" to listOf("Storage usage summary", "Download quality", "Wi-Fi-only downloads", "Delete selected downloads", "Clear cache confirmation", "Storage limit warning"),
-            "Search History" to listOf("Save search history", "Pause search history", "Remove individual search", "Clear all search history", "Search history retention"),
-            "Report History" to listOf("Report status display (backend required)", "Report date filter", "Hide resolved reports", "Appeal available notice", "Report update notifications"),
-            "Saved Posts" to listOf("Default saved collection privacy", "Organize saved posts", "Remove saved item confirmation", "Clear saved items confirmation"),
-            "Notifications" to listOf("Notification categories", "Quiet hours", "Push notification preference", "In-app notification preference", "Security alerts always enabled"),
-            "Video Manager" to listOf("Filter videos by status", "Sort by upload date", "Bulk select preference", "Edit video details", "Change visibility", "Schedule update", "Archive or delete confirmation", "Review processing status", "Filter by visibility", "Filter by restrictions or review status", "Sort by views and date", "Bulk edit confirmation", "Bulk visibility update", "Bulk playlist assignment", "Bulk delete confirmation", "Download own source file (where supported)", "Video-specific settings shortcut", "Video processing notification preference", "Thumbnail change confirmation", "Private video preview preference", "Content warning review reminder", "Schedule visibility summary", "Video archive confirmation", "Restore archived video preference", "Bulk action review summary", "Upload version history preference", "Confirm before replacing source media", "Thumbnail preview before saving", "Processing failure notification", "Visibility expiry reminder", "Archive retention reminder"),
-            "Per-video Analytics" to listOf("Analytics date range", "Views and watch time metrics", "Audience retention preference", "Traffic source breakdown", "Viewer drop-off markers", "Compare video periods", "Export analytics when available", "Views trend", "Watch time trend", "Average view duration", "Average percentage viewed", "Audience retention curve (backend required)", "Traffic source report (backend required)", "Aggregate audience geography only", "New versus returning viewers (aggregate)", "Realtime activity (backend required)", "Compare date ranges", "Export report (backend required)", "Analytics metric explanation", "Retention comparison period", "Traffic source privacy threshold", "Hide low-sample audience breakdowns", "Export report format preference", "Analytics alert threshold", "Compare selected videos", "Analytics data refresh preference", "Compare audience retention by upload version", "Engaged viewing trend", "Returning viewer trend comparison", "Minimum sample-size warning", "Analytics report time zone", "Privacy threshold explanation"),
-            "Channel Customization" to listOf("Channel layout", "Featured sections", "Featured video", "Profile banner and avatar", "Channel description", "Public preview", "Visibility of creator details"),
-            "Creator Tasks" to listOf("Task availability alerts", "Task rules and eligibility", "Progress reminders", "Deadline reminders", "Completion evidence", "Review status", "Appeal path", "Task reminder frequency", "Task completion confirmation", "Task eligibility explanation", "Task deadline calendar reminder", "Task evidence privacy", "Task review explanation", "Task notification quiet hours", "Pause task reminders", "Completed task history visibility", "Task progress milestone alerts", "Eligibility rule change notification", "Incomplete task reminder", "Reward terms acknowledgement"),
-            "Digital Gifts" to listOf("Gift display preference", "Gift animation preference", "Gift notifications", "Sender privacy preference", "Gift eligibility notice", "Spending safeguards and limits", "Gift history access (backend required)", "Gifting disabled until age/payment safeguards", "Gift feature availability notice", "Gift sender display preference", "Gift animation sound preference", "Gift receipt notification preference", "Gift spending confirmation requirement", "Gift history privacy preference", "Gift feature safety information", "Gift animation display preference", "Gift recipient identity privacy", "Daily gift limit information", "Report inappropriate gift activity", "Gift refund help information", "Gift receipt history visibility"),
-            "Creator Promotions" to listOf("Promotion request status", "Promotion content selection", "Audience suitability review", "Promotion duration", "Promotion budget disclosure", "Approval notification", "Pause promotion request", "Promotion disclosure reminder", "Promotion content preview", "Promotion audience summary", "Promotion end-date reminder", "Promotion request confirmation", "Promotion status notification preference", "Promotion privacy review reminder", "Campaign budget threshold warning", "Promotion region targeting summary", "Creative ownership confirmation", "Ad disclosure preview before submission", "Promotion pause confirmation", "Campaign performance summary preference"),
-            "Channel Membership" to listOf("Membership availability status", "Tier information display", "Member-only content visibility", "Renewal reminder preference", "Cancel membership route", "Member privacy", "Billing and refund help (provider required)", "Membership feature availability notice", "Membership benefit description visibility", "Member content label preference", "Membership reminder frequency", "Membership privacy explanation", "Membership cancellation information", "Membership tier comparison display", "Next renewal date reminder", "Membership benefit change notification", "Member-only post preview preference", "Membership billing help shortcut"),
-            "Brand Sponsorships" to listOf("Sponsorship disclosure reminder", "Brand request review", "Creator suitability preferences", "Contract status (backend required)", "Deliverable reminders", "Payment status (provider required)", "Report misleading offer"),
-            "Revenue Share" to listOf("Eligibility status", "Revenue calculation explanation", "Reporting period", "Estimated versus finalized earnings label", "Policy status alerts", "Tax documentation status (provider required)", "Payout controls locked until compliance checks"),
-            "Creator Eligibility" to listOf("Eligibility checklist", "Policy training reminders", "Age and guardian safeguards", "Account standing status", "Appeal information", "Recheck schedule", "Eligibility progress", "Policy compliance status", "Age/guardian safeguards status", "Required review checklist", "Appeal status (backend required)", "Monetization availability notice", "Payout features remain locked pending required checks"),
-            "Community Posts" to listOf("Post visibility", "Audience permissions", "Comment permissions", "Poll duration", "Attachment controls", "Schedule post", "Pin post preference", "Report community post", "Community post preview preference", "Poll result visibility preference", "Post attachment review reminder", "Community post schedule confirmation", "Community post edit confirmation", "Community post notification preference", "Community post audience summary", "Confirm poll vote submission", "Community post edit history visibility", "Hide poll results until voting ends", "Attachment alternative-text reminder", "Community comment review summary", "Confirm community post deletion"),
-            "Video Chapters" to listOf("Enable chapter markers", "Chapter title format", "Validate timestamps", "Preview chapters", "Auto chapters preference (service required)", "Edit or remove chapter", "Manual chapter timestamps", "Chapter title validation", "First chapter starts at beginning", "Minimum chapter count validation", "Automatic chapter generation opt-in (service required)", "Preview chapter navigation"),
-            "End Screens & Cards" to listOf("Enable end screen", "Choose linked content", "Display duration", "Safe link validation", "Preview placement", "Disable external links by default", "End-screen element selection", "Related video selection", "Playlist link selection", "Creator profile link", "Element start and end timing", "Card teaser text", "Card destination validation", "Preview before publish", "Disable unsupported external destinations"),
-            "Clips & Highlights" to listOf("Allow clip creation", "Clip duration limit", "Creator attribution", "Clip visibility", "Allow sharing", "Review before publish", "Remove clip request (backend required)"),
-            "Scheduled Content" to listOf("Default time zone", "Schedule confirmation", "Edit scheduled item (backend required)", "Cancel scheduled item (backend required)", "Notify audience preference", "Missed schedule alert"),
-            "Content Library" to listOf("Filter by media type", "Sort by date", "Storage usage", "Archive preference", "Bulk action confirmation", "Rights status labels", "Delete permanently confirmation"),
-            "Creator Copyright Center" to listOf("Rights declaration status (backend required)", "Copyright notice alerts", "Claim details view (backend required)", "Dispute guidance", "Appeal status (backend required)", "Repeat issue education", "Copyright check before publishing (service required)", "Claim notification preference", "Claimed segment details", "Mute or replace claimed audio (editor/service required)", "Dispute submission status (backend required)", "Counter-notice guidance", "Copyright education reminders", "Rights evidence access controls"),
-            "Creator Policy Center" to listOf("Policy update notifications", "Policy learning reminders", "Account standing display", "Content restriction reasons", "Review request route (backend required)", "Safety guidance language"),
-            "Creator Support" to listOf("Help topic preference", "Support ticket status (backend required)", "Reply notifications", "Attach diagnostic data preference", "Escalation request (backend required)", "Close ticket confirmation"),
-            "Business Promotions" to listOf("Business profile details", "Promotion request status", "Coarse-area targeting preference", "Ad disclosure", "Budget transparency", "Creative approval", "Contact privacy controls"),
-            "Local Business Directory" to listOf("Directory category filters", "Approximate area preference", "Hide precise location", "Business verification labels", "Report listing", "Search history privacy"),
-            "Gift & Reward Safety" to listOf("Spending disabled by default", "Age eligibility checks", "Guardian approval where required", "Fraud review status", "Refund and dispute guidance", "Reward terms display", "Abuse reporting"),
-            "Creator Revenue Reports" to listOf("Report date range", "Revenue source filters", "Estimated/finalized labels", "Download report when available", "Correction request route", "Tax summary provider status"),
-            "Audience Insights" to listOf("Aggregate audience metrics only", "Minimum audience threshold", "Hide sensitive demographics", "Date range", "Content comparison", "Export controls"),
-            "Content Scheduling Calendar" to listOf("Calendar view preference", "Time zone", "Draft visibility", "Schedule conflict warning", "Reschedule confirmation", "Reminder notifications"),
-            "Creator Safety Center" to listOf("Safety alerts", "Comment risk filters", "Blocked phrase preferences", "Harassment report route", "Restrict interactions", "Emergency escalation guidance"),
-            "Notification Digest" to listOf("Daily or weekly digest preference", "Digest categories", "Delivery quiet hours", "Security alerts excluded from mute", "Digest preview"),
-            "Data & Privacy Center" to listOf("Download account data request", "Review data permissions", "Search history controls", "Personalization controls", "Retention information", "Deletion request status (backend required)"),
-            "Connected Apps" to listOf("Connected app list (backend required)", "Permission review", "Revoke access confirmation", "Last access display", "Third-party data sharing notice"),
-            "Family & Guardian Safety" to listOf("Age-appropriate defaults locked on", "Guardian settings information", "Sensitive feature restrictions", "Purchase and gifting restrictions", "Safety education reminders"),
-            "Creator Verification" to listOf("Verification eligibility", "Application status", "Impersonation report route", "Badge display preference", "Recheck and appeal guidance"),
-            "Content Translation" to listOf("Preferred translation language", "Show original alongside translation", "Auto-translation preference", "Report incorrect translation", "Caption translation preference"),
-            "Media Quality & Export" to listOf("Default export resolution", "Frame rate preference", "Format preference", "File size estimate", "Device compatibility check", "Storage warning", "4K only when supported"),
-            "Offline & Network" to listOf("Wi-Fi-only media actions", "Mobile data warning", "Low-data mode", "Download storage limit", "Network retry preference", "Pause/resume transfer"),
-            "Owner Control Room" to listOf("Confirm admin actions", "Audit-log reminders", "Owner-only controls locked", "Role review (backend required)", "Decision reason required", "Admin MFA required"),
-            "Admin Control Room" to listOf("Least-privilege roles", "Approval queue filters", "Escalation reminders", "Audit trail (backend required)", "Session expiry (backend required)", "Security alerts (backend required)")
-        )
-        val aliases = mapOf(
-            "Account and profile" to "Account Settings",
-            "Privacy and safety" to "Privacy Settings",
-            "Notifications" to "Notification Controls",
-            "Language" to "Language Settings",
-            "Video playback" to "Playback Settings",
-            "Gallery and media" to "Download Settings",
-            "Podcast Upload" to "Podcast Episodes",
-            "Creator Studio" to "Creator Desk",
-            "Private Playlist Controls" to "Playlists",
-            "Playlist Sorting" to "Playlists",
-            "Shuffle Playback" to "Playlists",
-            "Repeat Playback" to "Playlists",
-            "Playback Quality" to "Video Player",
-            "Subtitle Language" to "Captions",
-            "Clear Watch History" to "Watch History",
-            "Account Session Review" to "Security & Login",
-            "Download and Storage Manager" to "Download Settings",
-            "Audio Details & Copyright" to "Audio Details",
-            "Open SoundBox" to "SoundBox",
-            "Search Suggestions" to "Search"
-        )
-        val keySection = aliases[section] ?: section
-        val controls = groups[keySection] ?: run {
-            note("A dedicated settings panel is not configured for this feature yet. No placeholder controls have been added.")
-            actionButton("Back to Settings") { showSettings() }
-            return
-        }
-        heading("Inside settings: ${controls.size} controls")
-        note("Choose the correct control for each setting. Changes are saved on this phone. Server-only actions stay locked until the later server phase.")
-
-        fun optionsFor(label: String): List<String>? {
-            val value = label.lowercase(Locale.ROOT)
-            return when {
-                "media type" in value -> listOf("All media", "Video", "Photo", "Audio", "Podcast", "Movie", "Clip")
-                "reaction animation" in value -> listOf("Off", "Subtle", "Standard")
-                "reaction sound" in value -> listOf("Off", "Low", "Normal")
-                "default playlists to private" in value -> listOf("Private", "Unlisted", "Public")
-                "quality" in value -> listOf("Auto", "Low — 360p", "Standard — 480p", "HD — 720p", "Full HD — 1080p", "Original / up to 4K when supported")
-                "resolution" in value -> listOf("Auto", "360p", "480p", "720p", "1080p", "Original / 4K when supported")
-                "frame rate" in value -> listOf("Auto", "24 fps", "25 fps", "30 fps", "50 fps", "60 fps")
-                "speed" in value -> listOf("0.5x", "0.75x", "Normal — 1x", "1.25x", "1.5x", "1.75x", "2x")
-                "aspect ratio" in value -> listOf("Auto", "16:9 landscape", "9:16 portrait", "1:1 square", "4:5 portrait")
-                "language" in value -> listOf("English", "Device default", "Hindi", "Urdu", "Marathi", "Nimadi", "Other")
-                "visibility" in value || "privacy" in value -> listOf("Private", "Unlisted", "Public", "Subscribers only where supported")
-                "default audience" in value || "audience suitability" in value -> listOf("Not set — review before publishing", "Age-appropriate audience", "General audience", "Restricted audience")
-                "audience" in value -> listOf("Age-appropriate audience", "General audience", "Restricted audience", "Not set — review before publishing")
-                "category" in value || "genre" in value -> listOf("All", "Education", "Entertainment", "Music", "Gaming", "News", "Lifestyle", "Comedy", "Sports", "Movies", "Other")
-                "date range" in value || "reporting period" in value -> listOf("Last 7 days", "Last 28 days", "Last 90 days", "This year", "Custom range")
-                "sort" in value || "order" in value -> listOf("Recommended", "Newest first", "Oldest first", "Most viewed", "Recently updated", "A to Z")
-                "theme" in value -> listOf("System default", "Dark", "Light")
-                "format" in value -> listOf("MP4", "WebM", "Original format")
-                "frequency" in value -> listOf("Low", "Normal", "High", "Off")
-                "retention" in value -> listOf("30 days", "90 days", "180 days", "1 year", "Until I clear it")
-                "duration" in value -> listOf("Any", "Under 1 minute", "1–5 minutes", "5–20 minutes", "Over 20 minutes")
-                "skip interval" in value -> listOf("5 seconds", "10 seconds", "15 seconds", "30 seconds")
-                "time zone" in value -> listOf("Use device time zone", "UTC", "Choose manually later")
-                "age group" in value || "age classification" in value || "minimum age" in value -> listOf("Not set — review required", "General audience", "13+", "16+", "18+ where legally permitted")
-                "text size" in value || "caption size" in value -> listOf("Small", "Medium", "Large", "Extra large")
-                "storage limit" in value || "download limit" in value -> listOf("500 MB", "1 GB", "2 GB", "5 GB", "10 GB", "No local limit")
-                "quiet hours" in value || "schedule" in value -> listOf("Off", "Device default", "Set a custom schedule")
-                "mood" in value -> listOf("All moods", "Calm", "Happy", "Emotional", "Energetic", "Focus")
-                else -> null
+        heading("$section Settings")
+        when (section) {
+            "My profile" -> { showCanonicalProfileSettings(); return }
+            "Video Editor" -> {
+                val prefs = getSharedPreferences("rticpz_video_editor", MODE_PRIVATE)
+                val keepOriginal = android.widget.CheckBox(this).apply {
+                    text = "Keep original video audio by default"; setTextColor(Color.WHITE)
+                    buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                    isChecked = prefs.getBoolean("keep_original_audio", true)
+                }
+                content.addView(keepOriginal)
+                val musicVolume = android.widget.SeekBar(this).apply { max = 100; progress = prefs.getInt("music_volume", 70) }
+                note("Default background music volume: ${musicVolume.progress}%")
+                content.addView(musicVolume, LinearLayout.LayoutParams(-1, -2))
+                actionButton("Save editor preferences") {
+                    prefs.edit().putBoolean("keep_original_audio", keepOriginal.isChecked).putInt("music_volume", musicVolume.progress).apply()
+                    android.widget.Toast.makeText(this, "Editor preferences saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
+                }
+                actionButton("Open Video Editor") { showVideoEditor() }
+            }
+            "Upload" -> {
+                val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
+                note("Default visibility for new local drafts")
+                val options = listOf("Private", "Unlisted", "Public")
+                val visibility = android.widget.Spinner(this).apply {
+                    adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, options)
+                    setSelection(options.indexOf(prefs.getString("visibility_default", "Private")).coerceAtLeast(0))
+                }
+                content.addView(visibility, LinearLayout.LayoutParams(-1, -2))
+                val comments = android.widget.CheckBox(this).apply { text="Allow comments by default in draft"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("comments_default", true) }
+                content.addView(comments)
+                val sharing = android.widget.CheckBox(this).apply { text="Allow sharing by default in draft"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("sharing_default", true) }
+                content.addView(sharing)
+                actionButton("Save upload defaults") {
+                    prefs.edit().putString("visibility_default", visibility.selectedItem.toString()).putBoolean("comments_default", comments.isChecked).putBoolean("sharing_default", sharing.isChecked).apply()
+                    android.widget.Toast.makeText(this, "Upload defaults saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
+                }
+                actionButton("Open Video Upload") { showCreate() }
+            }
+            "Photo Upload" -> {
+                note("Photo title, description, visibility, AI label and rights declaration are configured on the Photo Upload screen.")
+                actionButton("Open Photo Upload") { showPhotoUpload() }
+            }
+            "Music & Audio", "Audio Upload" -> {
+                val prefs = getSharedPreferences("rticpz_video_editor", MODE_PRIVATE)
+                val music = android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("music_volume",70) }
+                note("Background music volume: ${music.progress}%"); content.addView(music, LinearLayout.LayoutParams(-1,-2))
+                val original = android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("original_volume",100) }
+                note("Original video audio volume: ${original.progress}%"); content.addView(original, LinearLayout.LayoutParams(-1,-2))
+                actionButton("Save audio mix defaults") {
+                    prefs.edit().putInt("music_volume",music.progress).putInt("original_volume",original.progress).apply()
+                    android.widget.Toast.makeText(this,"Audio mix defaults saved on this device.",android.widget.Toast.LENGTH_SHORT).show()
+                }
+                actionButton("Open Audio Upload") { showAudioUpload() }
+            }
+            "Drafts" -> {
+                val prefs=getSharedPreferences("rticpz_video_upload",MODE_PRIVATE)
+                val confirm=android.widget.CheckBox(this).apply { text="Confirm before deleting a draft"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE); isChecked=prefs.getBoolean("confirm_draft_delete",true) }
+                content.addView(confirm)
+                actionButton("Save draft preference") { prefs.edit().putBoolean("confirm_draft_delete",confirm.isChecked).apply(); showMessage("Draft preference saved locally.") }
+                actionButton("Open Drafts") { showDrafts() }
+            }
+            else -> {
+                note("No active local setting is associated with this screen in the offline install build. Server-only settings are not shown as fake switches.")
+                actionButton("Back to Settings") { showSettings() }
             }
         }
-
-        fun isServerLocked(label: String): Boolean {
-            val value = label.lowercase(Locale.ROOT)
-            return "backend required" in value || "service required" in value ||
-                "provider required" in value || "editor required" in value ||
-                "locked until backend" in value || "until moderation" in value ||
-                "locked pending" in value
-        }
-
-        fun isTextEntry(label: String): Boolean {
-            val value = label.lowercase(Locale.ROOT)
-            return listOf("blocked words", "topic interests", "exclude topics", "search terms",
-                "channel description", "channel name and handle", "episode title and description",
-                "campaign dates", "budget limit", "topic interests", "exclude topics",
-                "movie title and synopsis", "rights-holder and license details", "territory and availability dates",
-                "preferred creator topics", "bio", "private note", "custom text", "keywords",
-                "reason note", "hide selected terms", "hide search topics").any { it in value }
-        }
-
-        fun isSafetyDefault(label: String): Boolean {
-            val value = label.lowercase(Locale.ROOT)
-            return listOf("security alerts", "safe search", "hide sensitive", "copyright",
-                "rights declaration", "age-appropriate", "child-safety", "confirm before",
-                "safety checklist", "mfa required", "private by default", "spending disabled",
-                "payouts locked", "gifting disabled", "disable external links", "disable unsupported external",
-                "creator attribution", "review before publish", "safe link validation", "card destination validation",
-                "bulk action confirmation", "delete permanently confirmation", "schedule confirmation",
-                "close ticket confirmation", "confirm item removal", "clear all watch history confirmation",
-                "confirm external sharing", "confirm before deleting", "clear saved items confirmation", "ai-content", "ai-generated",
-                "altered or ai", "audience suitability", "audience insight privacy",
-                "approved creative only",
-                "suspicious comments", "potentially inappropriate", "comments with links",
-                "hold comments", "do not recommend age-restricted").any { it in value }
-        }
-
-        controls.forEachIndexed { index, label ->
-            val key = (keySection + "_" + index).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
-            if (label.equals("Reset language preference", ignoreCase = true) ||
-                label.equals("Reset recommendations", ignoreCase = true) ||
-                label.equals("Reset category preferences", ignoreCase = true) ||
-                label.equals("Reset feed preferences", ignoreCase = true)) {
-                actionButton(label) {
-                    val edit = prefs.edit()
-                    controls.indices.forEach { resetIndex ->
-                        val resetKey = (keySection + "_" + resetIndex).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
-                        edit.remove(resetKey)
-                        edit.remove(resetKey + "_text")
-                        edit.remove(resetKey + "_choice")
-                        edit.remove(resetKey + "_level")
-                    }
-                    edit.apply()
-                    showSettingsSection(section)
-                }
-            } else if (isServerLocked(label)) {
-                val locked = TextView(this).apply {
-                    text = "$label\nNot active in this APK yet — reserved for the later server phase."
-                    textSize = 13f
-                    setTextColor(Color.LTGRAY)
-                    setPadding(10, 9, 10, 9)
-                    setBackgroundColor(Color.rgb(42, 42, 42))
-                }
-                content.addView(locked, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 6 })
-            } else if (isTextEntry(label)) {
-                note(label)
-                val input = android.widget.EditText(this).apply {
-                    hint = "Enter value"
-                    setHintTextColor(Color.GRAY)
-                    setTextColor(Color.WHITE)
-                    setPadding(12, 8, 12, 8)
-                    setBackgroundColor(Color.rgb(45, 45, 45))
-                    setText(prefs.getString(key + "_text", ""))
-                    setSingleLine(false)
-                    minLines = 1
-                    addTextChangedListener(object : android.text.TextWatcher {
-                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                            prefs.edit().putString(key + "_text", s?.toString().orEmpty()).apply()
-                        }
-                        override fun afterTextChanged(s: android.text.Editable?) {}
-                    })
-                }
-                content.addView(input, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
-            } else if (label.lowercase(Locale.ROOT).contains("volume")) {
-                note("$label — ${prefs.getInt(key + "_level", 70)}%")
-                val slider = android.widget.SeekBar(this).apply {
-                    max = 100
-                    progress = prefs.getInt(key + "_level", 70)
-                    setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                        override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                            if (fromUser) prefs.edit().putInt(key + "_level", progress).apply()
-                        }
-                        override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
-                        override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
-                    })
-                }
-                content.addView(slider, LinearLayout.LayoutParams(-1, -2))
-            } else {
-                val options = optionsFor(label)
-                if (options != null) {
-                    note(label)
-                    val spinner = android.widget.Spinner(this)
-                    spinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options)
-                    val saved = prefs.getString(key + "_choice", options.first()) ?: options.first()
-                    spinner.setSelection(options.indexOf(saved).coerceAtLeast(0))
-                    spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                        override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-                        override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                            prefs.edit().putString(key + "_choice", options[position]).apply()
-                        }
-                    }
-                    content.addView(spinner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
-                } else {
-                    val toggle = android.widget.CheckBox(this).apply {
-                        text = label
-                        textSize = 14f
-                        setTextColor(Color.WHITE)
-                        buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
-                        isChecked = prefs.getBoolean(key, isSafetyDefault(label))
-                        setPadding(4, 7, 4, 7)
-                        setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
-                    }
-                    content.addView(toggle, LinearLayout.LayoutParams(-1, -2))
-                }
-            }
-        }
-        note("Local settings are saved on this phone. Dropdowns, text fields and sliders store their selected values. Items marked server/service required are reserved and are not active online actions.")
-        actionButton("Reset this feature's settings") {
-            android.app.AlertDialog.Builder(this).setTitle("Reset $section settings?")
-                .setMessage("Only this feature's local preferences will be reset.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Reset") { _, _ ->
-                    val edit = prefs.edit()
-                    controls.indices.forEach { index ->
-                        val key = (keySection + "_" + index).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
-                        edit.remove(key)
-                        edit.remove(key + "_text")
-                        edit.remove(key + "_choice")
-                        edit.remove(key + "_level")
-                    }
-                    edit.apply()
-                    showSettingsSection(section)
-                }.show()
-        }
-        val parentCategory = settingsCategories().entries.firstOrNull { section in it.value }?.key
-        settingsRow(if (parentCategory == null) "Back to Settings" else "Back to $parentCategory") {
-            if (parentCategory == null) showSettings() else showSettingsCategory(parentCategory)
-        }
+        actionButton("Back") { showSettings() }
     }
 
     private fun showCanonicalProfileSettings() {
