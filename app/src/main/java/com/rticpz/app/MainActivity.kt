@@ -124,14 +124,15 @@ class MainActivity : Activity() {
         actionButton("Notifications") { showNotifications() }
         actionButton("Drafts") { showDrafts() }
         actionButton("Saved Posts") { showSavedPosts() }
+        actionButton("Recommendations") { showRecommendations() }
         actionButton("Report History") { showReportHistory() }
         actionButton("SoundBox") { showPlannedFeature("SoundBox", "Audio discovery, saved sounds and licensed creator audio.") }
         actionButton("Creator Lounge") { showPlannedFeature("Creator Lounge", "Creator learning, announcements and community resources.") }
         actionButton("FanCircle") { showPlannedFeature("FanCircle", "A place for creators to connect with their supporters.") }
         actionButton("QuickClips") { showPlannedFeature("QuickClips", "A dedicated space for short-form video posts.") }
         actionButton("LiveZone") { showPlannedFeature("LiveZone", "Live broadcasts with safety and moderation controls.") }
-        actionButton("Watch History") { showPlannedFeature("Watch History", "A private list of videos watched on this device. Server sync and actual playback tracking are still required.") }
-        actionButton("Continue Watching") { showPlannedFeature("Continue Watching", "Resume supported videos from the last saved playback position. Playback tracking is not connected yet.") }
+        actionButton("Watch History") { showWatchHistory() }
+        actionButton("Continue Watching") { showContinueWatching() }
         actionButton("Playlists") { showPlannedFeature("Playlists", "Create and organize personal video and audio playlists. Persistent playlist storage is still required.") }
         actionButton("Categories") { showPlannedFeature("Categories", "Browse content by topics such as education, entertainment, music and local creators. Live catalogues need the server.") }
         actionButton("Search History") { showPlannedFeature("Search History", "Review and clear recent searches. Search logging and privacy controls are not connected yet.") }
@@ -412,8 +413,52 @@ class MainActivity : Activity() {
                 showComments(author)
             }
         }
+        actionButton("Reply to latest comment") {
+            if (existing.isBlank()) showMessage("Add a comment before replying.")
+            else {
+                val reply = android.widget.EditText(this).apply { hint = "Write a reply"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE) }
+                android.app.AlertDialog.Builder(this).setTitle("Reply").setView(reply)
+                    .setNegativeButton("Cancel", null).setPositiveButton("Save") { _, _ ->
+                        val value = reply.text.toString().trim()
+                        if (value.isNotBlank()) {
+                            val old = prefs.getString("replies_" + key, "") ?: ""
+                            prefs.edit().putString("replies_" + key, listOf(old, value).filter { it.isNotBlank() }.joinToString("\n")).apply()
+                            showComments(author)
+                        }
+                    }.show()
+            }
+        }
+        val replies = prefs.getString("replies_" + key, "") ?: ""
+        if (replies.isNotBlank()) note("Replies:\n" + replies)
         actionButton("Back to Home") { showHome() }
-        note("Comments are currently saved only on this device and are not posted online.")
+        note("Comments and replies are stored only on this device, not posted online.")
+    }
+
+
+    private fun showWatchHistory() {
+        clearContent(); heading("Watch History")
+        val prefs = getSharedPreferences("rticpz_watch_history", MODE_PRIVATE)
+        val items = prefs.getString("items", "") ?: ""
+        if (items.isBlank()) note("No watch history saved yet.")
+        else items.split("\n").filter { it.isNotBlank() }.forEach { dashboardRow("Watched", it) }
+        actionButton("Clear Watch History") { prefs.edit().clear().apply(); showWatchHistory() }
+        note("Local demo history only. Online account sync is not connected.")
+    }
+
+    private fun showContinueWatching() {
+        clearContent(); heading("Continue Watching")
+        val prefs = getSharedPreferences("rticpz_watch_history", MODE_PRIVATE)
+        val last = prefs.getString("last", null)
+        if (last.isNullOrBlank()) note("No video to continue yet.") else dashboardRow("Last video", last)
+        note("Resume position tracking will be completed with the playback history engine.")
+    }
+
+    private fun showRecommendations() {
+        clearContent(); heading("Recommended for You")
+        note("Starter recommendations based on RTICPZ topics. Personalized ranking needs server-side viewing signals.")
+        listOf("Madhya Pradesh Creators", "Comedy", "Music", "Education", "Local Stories", "QuickClips").forEach { topic ->
+            actionButton(topic) { showMessage("More $topic videos will appear when the RTICPZ content feed is connected.") }
+        }
     }
 
     private fun showSavedPosts() {
@@ -1113,12 +1158,38 @@ class MainActivity : Activity() {
         }
         actionButton("Play video") {
             try {
-                if (video.isPlaying) video.pause() else video.start()
+                if (video.isPlaying) video.pause() else {
+                    val history = getSharedPreferences("rticpz_watch_history", MODE_PRIVATE)
+                    val item = selectedName.ifBlank { uri.lastPathSegment ?: "Video" }
+                    val old = history.getString("items", "") ?: ""
+                    history.edit().putString("last", item)
+                        .putString("items", (listOf(item) + old.split("\n").filter { it.isNotBlank() }).distinct().take(30).joinToString("\n")).apply()
+                    video.start()
+                }
             } catch (_: Exception) {
                 showMessage("Could not play the video. Try another file.")
             }
         }
         actionButton("Pause video") { video.pause() }
+        actionButton("Full Screen") {
+            val decor = window.decorView
+            val full = (decor.systemUiVisibility and android.view.View.SYSTEM_UI_FLAG_FULLSCREEN) == 0
+            decor.systemUiVisibility = if (full)
+                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            else android.view.View.SYSTEM_UI_FLAG_VISIBLE
+        }
+        note("Playback quality")
+        val quality = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Auto", "Source quality", "Data saver"))
+        }
+        content.addView(quality, LinearLayout.LayoutParams(-1, -2))
+        note("Quality options are preferences only; alternate quality streams need server support.")
+        val captionText = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE).getString("captions", "").orEmpty()
+        val captions = android.widget.CheckBox(this).apply { text = "Show captions"; setTextColor(Color.WHITE); isChecked = captionText.isNotBlank() }
+        content.addView(captions)
+        val captionView = TextView(this).apply { setTextColor(Color.WHITE); text = if (captions.isChecked) captionText else ""; setPadding(8, 8, 8, 8) }
+        content.addView(captionView)
+        captions.setOnCheckedChangeListener { _, checked -> captionView.text = if (checked) captionText else "" }
         note("Playback speed")
         val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(0.5f, 1.0f, 1.5f, 2.0f).forEach { speed ->
