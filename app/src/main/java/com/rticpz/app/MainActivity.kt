@@ -357,20 +357,7 @@ class MainActivity : Activity() {
     private fun showSavedPosts() {
         clearContent()
         heading("Saved Posts")
-        val prefs = getSharedPreferences("rticpz_post_actions", MODE_PRIVATE)
-        val saved = prefs.getStringSet("saved_posts", emptySet())?.toList() ?: emptyList()
-        if (saved.isEmpty()) note("No posts saved yet.")
-        saved.forEach { item ->
-            val parts = item.split("|", limit = 2)
-            dashboardRow(parts.firstOrNull() ?: "Post", parts.getOrNull(1) ?: "")
-        }
-        if (saved.isNotEmpty()) {
-            actionButton("Delete all saved posts") {
-                android.app.AlertDialog.Builder(this).setTitle("Delete saved posts?")
-                    .setMessage("All posts saved on this device will be deleted.").setNegativeButton("Cancel", null)
-                    .setPositiveButton("Delete") { _, _ -> prefs.edit().remove("saved_posts").apply(); showSavedPosts() }.show()
-            }
-        }
+        note("There are no real online posts to save in this offline build. Saved-post syncing will be added with the server feed.")
         actionButton("Home") { showHome() }
     }
 
