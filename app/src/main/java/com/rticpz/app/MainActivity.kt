@@ -423,13 +423,11 @@ class MainActivity : Activity() {
     }
 
     private fun showReportHistory() {
-        clearContent(); heading("Report History")
-        val prefs = getSharedPreferences("rticpz_reports", MODE_PRIVATE)
-        val reports = prefs.getString("reports", "") ?: ""
-        if (reports.isBlank()) note("No reports submitted yet.") else reports.split("\n").forEach { dashboardRow("Submitted report", it) }
-        note("These reports are stored only on this device. The online moderation server is not connected yet.")
-        actionButton("Clear report history") { prefs.edit().clear().apply(); showReportHistory() }
-        actionButton("Home") { showHome() }
+        clearContent()
+        heading("Report History")
+        note("Online reports are not available because the RTICPZ moderation server is not connected.")
+        note("This offline install does not save or display fake report status.")
+        actionButton("Back to More") { showMore() }
     }
 
     private fun shareText(value: String) {
