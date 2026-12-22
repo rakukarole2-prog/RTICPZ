@@ -567,40 +567,133 @@ class MainActivity : Activity() {
 
     private fun showCreate() {
         clearContent()
-        heading("Create post")
-        note("Choose a photo, video or audio file. Add a caption and save it as a draft on this device.")
-        val prefs = getSharedPreferences("rticpz_local_drafts", MODE_PRIVATE)
-        val caption = android.widget.EditText(this).apply {
-            hint = "Write a caption..."
-            setHintTextColor(Color.GRAY)
-            setTextColor(Color.WHITE)
-            minLines = 3
-            setPadding(12, 10, 12, 10)
-            setBackgroundColor(Color.rgb(45, 45, 45))
-            setText(prefs.getString("caption", ""))
+        heading("Video Upload & Publishing")
+        note("Choose a video, complete its details and save a draft. Online upload is not connected yet.")
+        val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
+        fun field(label: String, key: String, hint: String, multiline: Boolean = false): android.widget.EditText {
+            note(label)
+            return android.widget.EditText(this).apply {
+                this.hint = hint
+                setHintTextColor(Color.GRAY)
+                setTextColor(Color.WHITE)
+                textSize = 15f
+                if (multiline) { minLines = 3; gravity = Gravity.TOP }
+                setPadding(12, 10, 12, 10)
+                setBackgroundColor(Color.rgb(45, 45, 45))
+                setText(prefs.getString(key, ""))
+                content.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+            }
         }
-        content.addView(caption, LinearLayout.LayoutParams(-1, -2))
-        val visibility = android.widget.Spinner(this)
-        val visibilityOptions = listOf("Private", "Subs", "Public")
-        visibility.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, visibilityOptions)
-        val savedVisibility = prefs.getString("visibility", "Private") ?: "Private"
-        visibility.setSelection(visibilityOptions.indexOf(savedVisibility).coerceAtLeast(0))
-        content.addView(visibility, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8; bottomMargin = 8 })
-        actionButton("Choose photo") { chooseMedia("image/*") }
-        actionButton("Choose video") { chooseMedia("video/*") }
-        actionButton("Choose audio") { chooseMedia("audio/*") }
-        if (selectedUri != null) showSelectedFile(content)
-        else note("No media selected.")
-        actionButton("Save draft") {
+        fun spinner(label: String, key: String, options: List<String>): android.widget.Spinner {
+            note(label)
+            val view = android.widget.Spinner(this)
+            view.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options)
+            val saved = prefs.getString(key, options.first()) ?: options.first()
+            view.setSelection(options.indexOf(saved).coerceAtLeast(0))
+            content.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+            return view
+        }
+        fun toggle(label: String, key: String, defaultValue: Boolean): android.widget.CheckBox {
+            val view = android.widget.CheckBox(this).apply {
+                text = label
+                setTextColor(Color.WHITE)
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                isChecked = prefs.getBoolean(key, defaultValue)
+                setPadding(2, 4, 2, 4)
+            }
+            content.addView(view, LinearLayout.LayoutParams(-1, -2))
+            return view
+        }
+
+        actionButton("1. Choose video") { chooseMedia("video/*") }
+        if (selectedUri != null && selectedType.startsWith("video/")) showSelectedFile(content)
+        else note("No video selected yet.")
+
+        val title = field("2. Title", "title", "Enter video title")
+        val description = field("3. Description", "description", "Describe your video...", true)
+        actionButton("4. Change thumbnail") {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
+            try { startActivityForResult(intent, REQUEST_THUMBNAIL) }
+            catch (_: Exception) { showMessage("Could not open image picker.") }
+        }
+        val thumbText = TextView(this).apply {
+            text = prefs.getString("thumbnail_uri", null)?.let { "Thumbnail selected on this device" } ?: "No custom thumbnail selected"
+            setTextColor(Color.LTGRAY); textSize = 13f
+        }
+        content.addView(thumbText)
+
+        val category = spinner("5. Category", "category", listOf("Select category", "Entertainment", "Education", "Music", "Gaming", "News", "Lifestyle", "Comedy", "Sports", "Local", "Other"))
+        val tags = field("6. Tags", "tags", "Add tags separated by commas")
+        val language = spinner("7. Video language", "language", listOf("Select language", "Hindi", "English", "Urdu", "Marathi", "Nimadi", "Other"))
+        val captions = field("8. Captions / Subtitles", "captions", "Paste captions or subtitle text here...", true)
+        actionButton("Choose subtitle file (.srt/.vtt)") { chooseMedia("text/*") }
+
+        val visibility = spinner("9. Visibility", "visibility", listOf("Public", "Private", "Unlisted"))
+        val comments = toggle("10. Allow comments", "comments", true)
+        val remix = toggle("11. Allow remix", "remix", false)
+        val sharing = toggle("Allow sharing", "sharing", true)
+        val audience = spinner("12. Audience", "audience", listOf("General audience", "Made for children", "Not made for children"))
+        val age = spinner("Age setting", "age", listOf("All ages", "13+", "16+", "18+"))
+        val copyright = toggle("13. I confirm I have rights to use this video and its audio", "copyright_confirm", false)
+        val aiLabel = toggle("Add AI-generated / AI-altered content label", "ai_label", false)
+
+        note("14. Schedule upload")
+        val schedule = toggle("Schedule for later (server scheduling required)", "schedule_enabled", false)
+        val scheduleDate = field("Schedule date (YYYY-MM-DD)", "schedule_date", "2026-12-31")
+        val scheduleTime = field("Schedule time (24-hour HH:MM)", "schedule_time", "18:30")
+
+        val quality = spinner("15. Preferred video quality", "quality", listOf("Auto", "360p", "480p", "720p", "1080p", "4K (if supported)"))
+        note("Processing status: Not started — waiting for server connection.")
+        val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+        }
+        content.addView(progress, LinearLayout.LayoutParams(-1, -2))
+        note("Upload progress: 0% (file is selected locally; no upload has started).")
+
+        actionButton("Save video draft") {
             prefs.edit()
-                .putString("caption", caption.text.toString())
-                .putString("visibility", visibility.selectedItem?.toString() ?: "Private")
+                .putString("title", title.text.toString())
+                .putString("description", description.text.toString())
+                .putString("tags", tags.text.toString())
+                .putString("captions", captions.text.toString())
+                .putString("category", category.selectedItem.toString())
+                .putString("language", language.selectedItem.toString())
+                .putString("visibility", visibility.selectedItem.toString())
+                .putBoolean("comments", comments.isChecked)
+                .putBoolean("remix", remix.isChecked)
+                .putBoolean("sharing", sharing.isChecked)
+                .putString("audience", audience.selectedItem.toString())
+                .putString("age", age.selectedItem.toString())
+                .putBoolean("copyright_confirm", copyright.isChecked)
+                .putBoolean("ai_label", aiLabel.isChecked)
+                .putBoolean("schedule_enabled", schedule.isChecked)
+                .putString("schedule_date", scheduleDate.text.toString())
+                .putString("schedule_time", scheduleTime.text.toString())
+                .putString("quality", quality.selectedItem.toString())
+                .putString("video_uri", selectedUri?.toString() ?: "")
+                .putString("video_name", selectedName)
+                .putString("draft_status", "Saved locally")
                 .apply()
-            android.widget.Toast.makeText(this, "Draft saved on this device", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, "Video draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
-        actionButton("Publish status") {
-            showMessage("Your media is selected locally. Online publishing will be enabled after secure account and server setup.")
+        actionButton("Start upload") {
+            if (selectedUri == null || !selectedType.startsWith("video/")) {
+                showMessage("Please choose a video first.")
+            } else if (title.text.toString().isBlank()) {
+                showMessage("Please enter a video title.")
+            } else {
+                showMessage("Your video details are ready, but the RTICPZ upload server is not connected. No file has been uploaded. Progress and processing will activate after backend integration.")
+            }
         }
+        actionButton("Retry upload") {
+            showMessage("There is no failed upload to retry because the upload server is not connected yet.")
+        }
+        actionButton("View saved drafts") { showDrafts() }
     }
 
     private fun showDrafts() {
@@ -711,6 +804,19 @@ class MainActivity : Activity() {
     @Deprecated("Compatible with the current simple Activity project")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_THUMBNAIL) {
+            if (resultCode == RESULT_OK && data?.data != null) {
+                val uri = data.data!!
+                try {
+                    val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, flags)
+                } catch (_: Exception) { }
+                getSharedPreferences("rticpz_video_upload", MODE_PRIVATE).edit()
+                    .putString("thumbnail_uri", uri.toString()).apply()
+                showCreate()
+            }
+            return
+        }
         if (requestCode != REQUEST_MEDIA) return
         if (resultCode != RESULT_OK) {
             showMessage("No file was selected. Tap the photo/video button again to choose one.")
@@ -921,5 +1027,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_MEDIA = 100
+        private const val REQUEST_THUMBNAIL = 101
     }
 }
