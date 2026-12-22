@@ -349,170 +349,33 @@ class MainActivity : Activity() {
     private fun showHome() {
         clearContent()
         heading("Home")
-        note("Your video community • Madhya Pradesh")
+        note("RTICPZ • Video, photo and audio community")
         actionButton("＋ Create post") { showCreate() }
+        actionButton("Find creators") { showSearch() }
 
-        if (selectedUri != null) {
-            note("Selected media")
-            showSelectedFile(content)
-        }
-
-        note("Home feed")
-        feedPost(
-            "RTICPZ Team",
-            "Welcome to RTICPZ! Video, photo and audio sharing features are being prepared.",
-            "Introduction • Sample"
-        )
-        feedPost(
-            "Madhya Pradesh Creator",
-            "Share your latest creations and connect with the community. This is a demo post.",
-            "Creator update • Sample"
-        )
-        note("This feed is a demo. A server and database are required to load real posts from other users.")
-    }
-
-    private fun feedPost(author: String, message: String, tag: String) {
-        val card = LinearLayout(this).apply {
+        note("Your feed")
+        val emptyState = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 12, 14, 12)
+            setPadding(18, 22, 18, 22)
             setBackgroundColor(Color.rgb(38, 38, 38))
         }
-        card.addView(TextView(this).apply { text = author; textSize = 16f; setTextColor(Color.WHITE) })
-        card.addView(TextView(this).apply { text = tag; textSize = 11f; setTextColor(Color.LTGRAY); setPadding(0, 3, 0, 7) })
-        card.addView(TextView(this).apply { text = message; textSize = 14f; setTextColor(Color.WHITE); setPadding(0, 4, 0, 10) })
-
-        val prefs = getSharedPreferences("rticpz_post_actions", MODE_PRIVATE)
-        val key = (author + "|" + message).hashCode().toString()
-        fun count(name: String) = prefs.getInt(name + "_" + key, 0)
-        fun setCount(name: String, value: Int) = prefs.edit().putInt(name + "_" + key, value.coerceAtLeast(0)).apply()
-        fun active(name: String) = prefs.getBoolean(name + "_active_" + key, false)
-        fun setActive(name: String, value: Boolean) = prefs.edit().putBoolean(name + "_active_" + key, value).apply()
-
-        // Each action is a separate RTICPZ interaction. State/counters persist locally on this phone.
-        val socialRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val like = Button(this).apply {
-            isAllCaps = false
-            text = (if (active("like")) "Liked ✓ " else "Like ") + count("like")
-            setOnClickListener {
-                val next = !active("like")
-                setActive("like", next)
-                setCount("like", count("like") + if (next) 1 else -1)
-                text = (if (next) "Liked ✓ " else "Like ") + count("like")
-            }
-        }
-        val connect = Button(this).apply {
-            isAllCaps = false
-            text = if (active("connect")) "Connected ✓" else "Connect"
-            setOnClickListener {
-                val next = !active("connect")
-                if (!next) {
-                    android.app.AlertDialog.Builder(this@MainActivity)
-                        .setTitle("Disconnect?")
-                        .setMessage("Do you want to disconnect from $author?")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Disconnect") { _, _ ->
-                            setActive("connect", false)
-                            text = "Connect"
-                        }.show()
-                } else {
-                    setActive("connect", true)
-                    text = "Connected ✓"
-                }
-            }
-        }
-        socialRow.addView(like, LinearLayout.LayoutParams(0, -2, 1f))
-        socialRow.addView(connect, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(socialRow)
-
-        val reactions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val boom = Button(this).apply {
-            isAllCaps = false
-            text = (if (active("boom")) "✓ BOOM " else "⚡ BOOM ") + count("boom")
-            setOnClickListener {
-                val next = !active("boom")
-                setActive("boom", next)
-                setCount("boom", count("boom") + if (next) 1 else -1)
-                text = (if (next) "✓ BOOM " else "⚡ BOOM ") + count("boom")
-                val oldTint = backgroundTintList
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(35, 150, 75))
-                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                try {
-                    val tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 65)
-                    tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 110)
-                    android.os.Handler(mainLooper).postDelayed({ tone.release() }, 180)
-                } catch (_: Exception) { }
-                android.os.Handler(mainLooper).postDelayed({ backgroundTintList = oldTint }, 260)
-            }
-        }
-        val boomer = Button(this).apply {
-            isAllCaps = false
-            text = (if (active("boomer")) "✓ BOOMER " else "✨ BOOMER ") + count("boomer")
-            setOnClickListener {
-                val next = !active("boomer")
-                setActive("boomer", next)
-                setCount("boomer", count("boomer") + if (next) 1 else -1)
-                text = (if (next) "✓ BOOMER " else "✨ BOOMER ") + count("boomer")
-                val oldTint = backgroundTintList
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(150, 115, 25))
-                android.os.Handler(mainLooper).postDelayed({ backgroundTintList = oldTint }, 260)
-            }
-        }
-        reactions.addView(boom, LinearLayout.LayoutParams(0, -2, 1f))
-        reactions.addView(boomer, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(reactions)
-
-        val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val share = Button(this).apply {
-            text = "Share"; isAllCaps = false
-            setOnClickListener { shareText("$author: $message") }
-        }
-        val saved = Button(this).apply {
-            isAllCaps = false
-            val current = prefs.getStringSet("saved_posts", emptySet())?.toMutableSet() ?: mutableSetOf()
-            val item = author + "|" + message
-            text = if (current.contains(item)) "Saved ✓" else "☆ Save"
-            setOnClickListener {
-                val items = prefs.getStringSet("saved_posts", emptySet())?.toMutableSet() ?: mutableSetOf()
-                if (items.contains(item)) { items.remove(item); text = "☆ Save" }
-                else { items.add(item); text = "Saved ✓" }
-                prefs.edit().putStringSet("saved_posts", items).apply()
-            }
-        }
-        extra.addView(share, LinearLayout.LayoutParams(0, -2, 1f))
-        extra.addView(saved, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(extra)
-
-        val commentsKey = author.hashCode().toString()
-        val comments = getSharedPreferences("rticpz_comments", MODE_PRIVATE)
-        val commentCount = (comments.getString("comments_" + commentsKey, "") ?: "")
-            .lineSequence().count { it.isNotBlank() }
-        actionButtonForCard(card, "Comment ($commentCount)") { showComments(author) }
-
-        val safetyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val copy = Button(this).apply {
-            text = "Copy"; isAllCaps = false
-            setOnClickListener {
-                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("RTICPZ post", "$author: $message"))
-                android.widget.Toast.makeText(this@MainActivity, "Post text copied.", android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
-        val report = Button(this).apply {
-            text = "Report"; isAllCaps = false
-            setOnClickListener { reportPost(author, message) }
-        }
-        safetyRow.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
-        safetyRow.addView(report, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(safetyRow)
-        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-    }
-
-    private fun actionButtonForCard(parent: LinearLayout, label: String, action: () -> Unit) {
-        parent.addView(Button(this).apply {
-            text = label
-            isAllCaps = false
-            setOnClickListener { action() }
-        }, LinearLayout.LayoutParams(-1, -2))
+        emptyState.addView(TextView(this).apply {
+            text = "Nothing to show yet"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 10)
+        })
+        emptyState.addView(TextView(this).apply {
+            text = "Your published posts and creators' content will appear here when the RTICPZ online feed is connected. No sample or fake posts are shown."
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 12)
+        })
+        content.addView(emptyState, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        actionButton("Open Photo Upload") { showPhotoUpload() }
+        actionButton("Open Video Upload") { showCreate() }
     }
 
     private fun showSearch() {
