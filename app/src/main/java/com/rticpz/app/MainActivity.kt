@@ -85,7 +85,7 @@ class MainActivity : Activity() {
     private fun showSubs() {
         clearContent()
         heading("Subs")
-        note("Find and follow the creators you enjoy. Online subscriptions will work after account and server setup.")
+        note("Explore creators and their public content. Online creator subscriptions will work after account and server setup.")
         actionButton("Find creators") { showSearch() }
         actionButton("My profile") { showProfile() }
     }
