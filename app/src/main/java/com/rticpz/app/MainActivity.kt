@@ -1063,7 +1063,10 @@ class MainActivity : Activity() {
                     showSettingsSection(section)
                 }.show()
         }
-        actionButton("Back to Settings") { showSettings() }
+        val parentCategory = settingsCategories().entries.firstOrNull { section in it.value }?.key
+        settingsRow(if (parentCategory == null) "Back to Settings" else "Back to $parentCategory") {
+            if (parentCategory == null) showSettings() else showSettingsCategory(parentCategory)
+        }
     }
 
     private fun showCanonicalProfileSettings() {
