@@ -311,3 +311,18 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - [ ] Add movie-specific settings by reusing canonical Upload, Playback, Download, Copyright and Safety settings groups; do not create duplicate settings groups.
 - [ ] Add automated tests and device QA for selecting a long movie file, saving metadata/draft, upload retry, playback, authorized download and deletion.
 - Status: Android menu/category labels added only. Movie catalogue, publishing, streaming and offline downloads are NOT implemented; backend, rights clearance and testing are required.
+
+
+## Unified APK implementation batch — 2026-12-22
+- [x] Add a single All Feature Settings index that opens the existing canonical settings panels; it reuses existing groups rather than cloning settings controls.
+- [x] Add a dedicated Photo Upload draft screen with local image selection, title, description, category, visibility, rights confirmation and AI-content disclosure.
+- [x] Add Photo Upload nested settings to the existing settings registry.
+- [x] Add Movie Library nested settings requirements to the existing settings registry; the Movie Library itself remains a server-required catalogue, not a working online library.
+- [ ] Complete local photo draft persistence/reopen/delete and verify image URI permissions on Android devices.
+- [ ] Implement a rights-cleared movie catalogue, licensed streaming and restricted offline downloads. Never enable unrestricted downloading of copyrighted movies.
+- [ ] Connect secure authentication, backend data, storage, media processing, feed, search, subscriptions, comments, reports, blocks and notifications end-to-end.
+- [ ] Apply and security-test Supabase migrations, storage policies, row-level security, server roles and owner-only controls.
+- [ ] Complete moderation, copyright takedown/appeal, age-appropriate feed and privacy safeguards before opening public uploads or live features.
+- [ ] Integrate the approved existing RTICPZ logo asset into app icon, splash and header; do not create a replacement logo.
+- [ ] Run clean Android build, automated tests, static checks and physical-device QA; verify release signing and produce a release APK only after all release gates pass.
+- Status: the new screens/index are code changes only. Online services, secure backend enforcement, movie streaming/downloads, approved logo integration and final QA remain incomplete. Debug build success alone is not a release-ready app.
