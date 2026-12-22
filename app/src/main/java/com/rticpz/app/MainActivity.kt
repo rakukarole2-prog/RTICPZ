@@ -130,6 +130,16 @@ class MainActivity : Activity() {
         actionButton("FanCircle") { showPlannedFeature("FanCircle", "A place for creators to connect with their supporters.") }
         actionButton("QuickClips") { showPlannedFeature("QuickClips", "A dedicated space for short-form video posts.") }
         actionButton("LiveZone") { showPlannedFeature("LiveZone", "Live broadcasts with safety and moderation controls.") }
+        actionButton("Watch History") { showPlannedFeature("Watch History", "A private list of videos watched on this device. Server sync and actual playback tracking are still required.") }
+        actionButton("Continue Watching") { showPlannedFeature("Continue Watching", "Resume supported videos from the last saved playback position. Playback tracking is not connected yet.") }
+        actionButton("Playlists") { showPlannedFeature("Playlists", "Create and organize personal video and audio playlists. Persistent playlist storage is still required.") }
+        actionButton("Categories") { showPlannedFeature("Categories", "Browse content by topics such as education, entertainment, music and local creators. Live catalogues need the server.") }
+        actionButton("Search History") { showPlannedFeature("Search History", "Review and clear recent searches. Search logging and privacy controls are not connected yet.") }
+        actionButton("Recently Viewed Creators") { showPlannedFeature("Recently Viewed Creators", "Quickly revisit creator profiles you have opened. Profile history is not connected yet.") }
+        actionButton("Blocked Accounts") { showPlannedFeature("Blocked Accounts", "Review and manage blocked accounts. Server-side blocking and enforcement are required.") }
+        actionButton("Quiet Mode") { showPlannedFeature("Quiet Mode", "Set a quiet period for notifications. Scheduled notification delivery is not connected yet.") }
+        actionButton("Caption Appearance") { showPlannedFeature("Caption Appearance", "Choose caption size, contrast and background for easier reading. Video caption rendering is not connected yet.") }
+        actionButton("Accessibility") { showPlannedFeature("Accessibility", "Accessibility options for readable text, screen readers and reduced motion. Full accessibility testing is still required.") }
         actionButton("Settings") { showSettings() }
     }
 
@@ -180,26 +190,26 @@ class MainActivity : Activity() {
     private fun showHome() {
         clearContent()
         heading("Home")
-        note("आपकी अपनी वीडियो दुनिया • मध्य प्रदेश")
+        note("Your video community • Madhya Pradesh")
         actionButton("＋ Create post") { showCreate() }
 
         if (selectedUri != null) {
-            note("आपकी चुनी हुई मीडिया")
+            note("Selected media")
             showSelectedFile(content)
         }
 
         note("Home feed")
         feedPost(
-            "RTICPZ टीम",
-            "RTICPZ में आपका स्वागत है! यहाँ वीडियो, फोटो और ऑडियो साझा करने की सुविधाएँ तैयार की जा रही हैं।",
-            "परिचय पोस्ट • नमूना"
+            "RTICPZ Team",
+            "Welcome to RTICPZ! Video, photo and audio sharing features are being prepared.",
+            "Introduction • Sample"
         )
         feedPost(
-            "मध्य प्रदेश क्रिएटर",
-            "अपनी नई रचनाएँ साझा करें और समुदाय से जुड़ें। यह अभी डेमो पोस्ट है।",
-            "क्रिएटर अपडेट • नमूना"
+            "Madhya Pradesh Creator",
+            "Share your latest creations and connect with the community. This is a demo post.",
+            "Creator update • Sample"
         )
-        note("यह फीड अभी डेमो है। दूसरे यूजर की असली पोस्ट इंटरनेट से लाने के लिए सर्वर और डेटाबेस जोड़ना बाकी है।")
+        note("This feed is a demo. A server and database are required to load real posts from other users.")
     }
 
     private fun feedPost(author: String, message: String, tag: String) {
@@ -238,7 +248,7 @@ class MainActivity : Activity() {
 
         val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val share = Button(this).apply {
-            text = "शेयर"
+            text = "Share"
             isAllCaps = false
             setOnClickListener { shareText(message) }
         }
@@ -260,7 +270,7 @@ class MainActivity : Activity() {
 
         val commentsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val comment = Button(this).apply {
-            text = "कमेंट"
+            text = "Comment"
             isAllCaps = false
             setOnClickListener { showComments(author) }
         }
@@ -268,14 +278,14 @@ class MainActivity : Activity() {
         card.addView(commentsRow)
         val safetyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val copy = Button(this).apply {
-            text = "कॉपी"; isAllCaps = false
+            text = "Copy"; isAllCaps = false
             setOnClickListener {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("RTICPZ post", message))
-                showMessage("पोस्ट का टेक्स्ट कॉपी हो गया।")
+                showMessage("Post का टेक्स्ट Copy हो गया।")
             }
         }
-        val report = Button(this).apply { text = "रिपोर्ट"; isAllCaps = false; setOnClickListener { reportPost(author, message) } }
+        val report = Button(this).apply { text = "Report"; isAllCaps = false; setOnClickListener { reportPost(author, message) } }
         safetyRow.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         safetyRow.addView(report, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(safetyRow)
@@ -284,10 +294,10 @@ class MainActivity : Activity() {
 
     private fun showSearch() {
         clearContent()
-        heading("खोजें")
-        note("क्रिएटर या विषय खोजें। अभी खोज स्थानीय डेमो है।")
+        heading("Search")
+        note("Creators या विषय Search। अभी खोज स्थानीय डेमो है।")
         val field = android.widget.EditText(this).apply {
-            hint = "नाम या विषय लिखें"
+            hint = "Enter a name or topic"
             setHintTextColor(Color.GRAY)
             setTextColor(Color.WHITE)
             setSingleLine(true)
@@ -295,41 +305,41 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(45, 45, 45))
         }
         content.addView(field, LinearLayout.LayoutParams(-1, -2))
-        actionButton("खोजें") {
+        actionButton("Search") {
             val q = field.text.toString().trim()
-            showMessage(if (q.isBlank()) "खोजने के लिए नाम या विषय लिखें।" else "“$q” के लिए अभी कोई ऑनलाइन परिणाम उपलब्ध नहीं है। सर्वर खोज सुविधा आगे जोड़ी जाएगी।")
+            showMessage(if (q.isBlank()) "खोजने के लिए Enter a name or topic।" else "No online results are available for “$q” yet. Server search will be added later.")
         }
-        note("लोकप्रिय विषय")
-        listOf("मध्य प्रदेश", "मनोरंजन", "शिक्षा", "संगीत", "क्रिएटर").forEach {
-            actionButton(it) { showMessage("$it की ऑनलाइन पोस्ट अभी उपलब्ध नहीं हैं।") }
+        note("Popular topics")
+        listOf("Madhya Pradesh", "Entertainment", "Education", "Music", "Creators").forEach {
+            actionButton(it) { showMessage("Online posts for $it are not available yet.") }
         }
     }
 
     private fun showComments(author: String) {
         clearContent()
-        heading("कमेंट")
+        heading("Comment")
         val prefs = getSharedPreferences("rticpz_comments", MODE_PRIVATE)
         val key = author.hashCode().toString()
-        note("पोस्ट: " + author)
+        note("Post: " + author)
         val existing = prefs.getString("comments_" + key, "") ?: ""
-        if (existing.isBlank()) note("अभी कोई लोकल कमेंट सेव नहीं है।") else note(existing)
+        if (existing.isBlank()) note("अभी कोई लोकल Comment सेव नहीं है।") else note(existing)
         val field = android.widget.EditText(this).apply {
-            hint = "अपना कमेंट लिखें"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+            hint = "अपना Comment लिखें"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
             setPadding(12, 10, 12, 10); setBackgroundColor(Color.rgb(45, 45, 45))
         }
         content.addView(field, LinearLayout.LayoutParams(-1, -2))
-        actionButton("कमेंट सेव करें") {
+        actionButton("Comment सेव करें") {
             val value = field.text.toString().trim()
-            if (value.isBlank()) showMessage("पहले कमेंट लिखें।")
+            if (value.isBlank()) showMessage("पहले Comment लिखें।")
             else {
                 val updated = listOf(existing, value).filter { it.isNotBlank() }.joinToString("\n")
                 prefs.edit().putString("comments_" + key, updated).apply()
-                android.widget.Toast.makeText(this, "कमेंट इस फोन में सेव हुआ", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this, "Comment इस फोन में सेव हुआ", android.widget.Toast.LENGTH_SHORT).show()
                 showComments(author)
             }
         }
-        actionButton("होम पर वापस जाएँ") { showHome() }
-        note("कमेंट अभी केवल इस फोन में सेव होते हैं, ऑनलाइन पोस्ट नहीं होते।")
+        actionButton("Back to Home") { showHome() }
+        note("Comment अभी केवल इस फोन में सेव होते हैं, ऑनलाइन Post नहीं होते।")
     }
 
     private fun showSavedPosts() {
@@ -337,40 +347,40 @@ class MainActivity : Activity() {
         heading("Saved Posts")
         val prefs = getSharedPreferences("rticpz_post_actions", MODE_PRIVATE)
         val saved = prefs.getStringSet("saved_posts", emptySet())?.toList() ?: emptyList()
-        if (saved.isEmpty()) note("अभी कोई पोस्ट सेव नहीं है।")
+        if (saved.isEmpty()) note("No posts saved yet.")
         saved.forEach { item ->
             val parts = item.split("|", limit = 2)
-            dashboardRow(parts.firstOrNull() ?: "पोस्ट", parts.getOrNull(1) ?: "")
+            dashboardRow(parts.firstOrNull() ?: "Post", parts.getOrNull(1) ?: "")
         }
         if (saved.isNotEmpty()) {
-            actionButton("सभी सेव पोस्ट हटाएँ") {
-                android.app.AlertDialog.Builder(this).setTitle("सेव पोस्ट हटाएँ?")
-                    .setMessage("इस फोन में सेव सभी पोस्ट हट जाएँगी।").setNegativeButton("रद्द", null)
-                    .setPositiveButton("हटाएँ") { _, _ -> prefs.edit().remove("saved_posts").apply(); showSavedPosts() }.show()
+            actionButton("सभी सेव Post Delete") {
+                android.app.AlertDialog.Builder(this).setTitle("सेव Post Delete?")
+                    .setMessage("इस फोन में सेव सभी Post हट जाएँगी।").setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete") { _, _ -> prefs.edit().remove("saved_posts").apply(); showSavedPosts() }.show()
             }
         }
-        actionButton("होम") { showHome() }
+        actionButton("Home") { showHome() }
     }
 
     private fun reportPost(author: String, message: String) {
-        val reasons = arrayOf("स्पैम", "परेशान करने वाली सामग्री", "गलत जानकारी", "अनुचित सामग्री", "अन्य")
-        android.app.AlertDialog.Builder(this).setTitle("पोस्ट रिपोर्ट करें").setItems(reasons) { _, which ->
+        val reasons = arrayOf("Spam", "Harassment", "Misinformation", "Inappropriate content", "Other")
+        android.app.AlertDialog.Builder(this).setTitle("Post Report करें").setItems(reasons) { _, which ->
             val prefs = getSharedPreferences("rticpz_reports", MODE_PRIVATE)
             val old = prefs.getString("reports", "") ?: ""
             val entry = author + " | " + reasons[which] + " | " + message
             prefs.edit().putString("reports", listOf(old, entry).filter { it.isNotBlank() }.joinToString("\n")).apply()
-            showMessage("रिपोर्ट इस फोन में दर्ज हुई। यह अभी मॉडरेटर तक ऑनलाइन नहीं भेजी गई है।")
-        }.setNegativeButton("रद्द", null).show()
+            showMessage("Report इस फोन में दर्ज हुई। यह अभी मॉडरेटर तक ऑनलाइन नहीं भेजी गई है।")
+        }.setNegativeButton("Cancel", null).show()
     }
 
     private fun showReportHistory() {
         clearContent(); heading("Report History")
         val prefs = getSharedPreferences("rticpz_reports", MODE_PRIVATE)
         val reports = prefs.getString("reports", "") ?: ""
-        if (reports.isBlank()) note("अभी कोई रिपोर्ट दर्ज नहीं है।") else reports.split("\n").forEach { dashboardRow("दर्ज रिपोर्ट", it) }
-        note("ये रिपोर्ट केवल इस फोन में हैं; ऑनलाइन मॉडरेशन सर्वर अभी नहीं जुड़ा है।")
-        actionButton("रिपोर्ट इतिहास साफ़ करें") { prefs.edit().clear().apply(); showReportHistory() }
-        actionButton("होम") { showHome() }
+        if (reports.isBlank()) note("अभी कोई Report दर्ज नहीं है।") else reports.split("\n").forEach { dashboardRow("दर्ज Report", it) }
+        note("ये Report केवल इस फोन में हैं; ऑनलाइन मॉडरेशन सर्वर अभी नहीं जुड़ा है।")
+        actionButton("Report इतिहास साफ़ करें") { prefs.edit().clear().apply(); showReportHistory() }
+        actionButton("Home") { showHome() }
     }
 
     private fun shareText(value: String) {
@@ -379,23 +389,23 @@ class MainActivity : Activity() {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, value)
             }
-            startActivity(Intent.createChooser(send, "RTICPZ से साझा करें"))
+            startActivity(Intent.createChooser(send, "Share with RTICPZ"))
         } catch (_: Exception) {
-            showMessage("शेयर विकल्प नहीं खुल पाया।")
+            showMessage("Share विकल्प नहीं खुल पाया।")
         }
     }
 
     private fun showDashboard() {
         clearContent()
-        heading("क्रिएटर डैशबोर्ड")
-        note("यह डेमो डैशबोर्ड है। नीचे वास्तविक सर्वर आँकड़े नहीं हैं।")
+        heading("Creators डैशबोर्ड")
+        note("This is a demo dashboard. Real server analytics are not available below.")
         dashboardRow("BOOM (इस ऐप सत्र में)", boomCount.toString())
-        dashboardRow("अपलोड किए गए वीडियो", "अभी उपलब्ध नहीं")
-        dashboardRow("कुल व्यूज", "सर्वर जुड़ने के बाद")
-        dashboardRow("दर्शक विश्लेषण", "सर्वर जुड़ने के बाद")
-        dashboardRow("कमाई की स्थिति", "अभी सक्रिय नहीं")
-        actionButton("नई पोस्ट बनाएँ") { showCreate() }
-        actionButton("डैशबोर्ड सेटिंग्स") { showSettingsSection("क्रिएटर स्टूडियो") }
+        dashboardRow("Uploaded videos", "Not available yet")
+        dashboardRow("Total views", "Available after server connection")
+        dashboardRow("Audience analytics", "Available after server connection")
+        dashboardRow("Earnings status", "Not active yet")
+        actionButton("नई Post बनाएँ") { showCreate() }
+        actionButton("Dashboard settings") { showSettingsSection("Creators स्टूडियो") }
     }
 
     private fun dashboardRow(label: String, value: String) {
@@ -410,29 +420,29 @@ class MainActivity : Activity() {
 
     private fun showProfile() {
         clearContent()
-        heading("प्रोफाइल")
+        heading("Profile")
         val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
-        dashboardRow("नाम", prefs.getString("name", "RTICPZ यूजर") ?: "RTICPZ यूजर")
-        dashboardRow("यूजर आईडी", "लोकल टेस्ट प्रोफाइल")
-        dashboardRow("बायो", prefs.getString("bio", "अपनी जानकारी जोड़ें") ?: "अपनी जानकारी जोड़ें")
-        actionButton("प्रोफाइल संपादित करें") { showEditProfile() }
-        actionButton("सेटिंग्स") { showSettings() }
-        actionButton("नोटिफिकेशन") { showNotifications() }
+        dashboardRow("Name", prefs.getString("name", "RTICPZ यूजर") ?: "RTICPZ यूजर")
+        dashboardRow("User ID", "लोकल टेस्ट Profile")
+        dashboardRow("Bio", prefs.getString("bio", "Add your information") ?: "Add your information")
+        actionButton("Profile संपादित करें") { showEditProfile() }
+        actionButton("Settings") { showSettings() }
+        actionButton("Notifications") { showNotifications() }
     }
 
     private fun showEditProfile() {
         clearContent()
-        heading("प्रोफाइल संपादित करें")
+        heading("Profile संपादित करें")
         val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
         val name = android.widget.EditText(this).apply {
-            hint = "आपका नाम"
+            hint = "आपका Name"
             setText(prefs.getString("name", ""))
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
             setSingleLine(true)
         }
         val bio = android.widget.EditText(this).apply {
-            hint = "अपने बारे में लिखें"
+            hint = "Write about yourself"
             setText(prefs.getString("bio", ""))
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
@@ -440,44 +450,44 @@ class MainActivity : Activity() {
         }
         content.addView(name, LinearLayout.LayoutParams(-1, -2))
         content.addView(bio, LinearLayout.LayoutParams(-1, -2))
-        actionButton("प्रोफाइल सेव करें") {
+        actionButton("Profile सेव करें") {
             val cleanName = name.text.toString().trim()
             if (cleanName.isBlank()) {
-                showMessage("कृपया अपना नाम लिखें।")
+                showMessage("कृपया अपना Name लिखें।")
             } else {
                 prefs.edit().putString("name", cleanName).putString("bio", bio.text.toString().trim()).apply()
-                android.widget.Toast.makeText(this, "प्रोफाइल इस फोन में सेव हो गई", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this, "Profile इस फोन में सेव हो गई", android.widget.Toast.LENGTH_SHORT).show()
                 showProfile()
             }
         }
-        actionButton("वापस") { showProfile() }
-        note("यह जानकारी अभी केवल इसी फोन में सेव होती है।")
+        actionButton("Back") { showProfile() }
+        note("This information is currently saved only on this device.")
     }
 
     private fun showNotifications() {
         clearContent()
-        heading("नोटिफिकेशन")
-        note("अभी कोई ऑनलाइन नोटिफिकेशन नहीं है। नोटिफिकेशन सर्वर और अनुमति आगे जोड़ी जाएगी।")
-        actionButton("सेटिंग्स") { showSettingsSection("नोटिफिकेशन") }
+        heading("Notifications")
+        note("अभी कोई ऑनलाइन Notifications नहीं है। Notifications सर्वर और अनुमति आगे जोड़ी जाएगी।")
+        actionButton("Settings") { showSettingsSection("Notifications") }
     }
 
     private fun showSettingsSection(section: String) {
         clearContent()
         heading(section)
         val details = when (section) {
-            "गैलरी और मीडिया" -> "फोटो, वीडियो और ऑडियो फाइल चुनना उपलब्ध है। चयन के बाद लोकल प्रीव्यू दिखता है।"
-            "वीडियो प्लेबैक" -> "लोकल वीडियो प्रीव्यू उपलब्ध है। प्लेबैक क्षमता फाइल के फॉर्मेट और मोबाइल पर निर्भर है।"
-            "अपलोड" -> "ऑनलाइन अपलोड अभी सक्रिय नहीं है। सुरक्षित सर्वर, लॉगिन और स्टोरेज जोड़ना जरूरी है।"
-            "खाता और प्रोफाइल" -> "लॉगिन, पासवर्ड रिकवरी और ऑनलाइन प्रोफाइल अभी लागू नहीं हैं।"
-            "नोटिफिकेशन" -> "पुश नोटिफिकेशन अभी लागू नहीं हैं।"
-            "प्राइवेसी और सुरक्षा" -> "ब्लॉक, रिपोर्ट, कमेंट नियंत्रण और अकाउंट सुरक्षा सर्वर के साथ लागू होंगे।"
-            "क्रिएटर स्टूडियो" -> "व्यूज, रिटेंशन, BOOM, दर्शक विश्लेषण और कमाई के लिए डेटा सर्वर जरूरी है।"
-            "विज्ञापन और भुगतान" -> "विज्ञापन अनुमोदन, कमाई बाँटना और भुगतान अभी लागू नहीं हैं।"
-            "भाषा" -> "वर्तमान इंटरफेस हिंदी में है। अंग्रेज़ी भाषा विकल्प आगे जोड़ा जाएगा।"
-            else -> "इस सुविधा की विस्तृत सेटिंग अगले विकास चरण में जोड़ी जाएगी।"
+            "Gallery and media" -> "You can select photo, video and audio files and preview them on this device."
+            "Video playback" -> "Local video preview is available. Playback depends on the file format and device."
+            "Upload" -> "ऑनलाइन Upload Not active yet है। सुरक्षित सर्वर, लॉगिन और स्टोरेज जोड़ना जरूरी है।"
+            "खाता और Profile" -> "लॉगिन, पासवर्ड रिकवरी और ऑनलाइन Profile अभी लागू नहीं हैं।"
+            "Notifications" -> "पुश Notifications अभी लागू नहीं हैं।"
+            "Privacy and safety" -> "ब्लॉक, Report, Comment नियंत्रण और अकाउंट सुरक्षा सर्वर के साथ लागू होंगे।"
+            "Creators स्टूडियो" -> "व्यूज, रिटेंशन, BOOM, Audience analytics और कमाई के लिए डेटा सर्वर जरूरी है।"
+            "Ads and payments" -> "Ad approval, revenue sharing and payments are not implemented yet."
+            "Language" -> "वर्तमान इंटरफेस हिंदी में है। अंग्रेज़ी Language विकल्प आगे जोड़ा जाएगा।"
+            else -> "Detailed settings for this feature will be added in a later development phase."
         }
         note(details)
-        actionButton("वापस सेटिंग्स में") { showSettings() }
+        actionButton("Back Settings में") { showSettings() }
     }
 
     private fun showCreate() {
@@ -619,7 +629,7 @@ class MainActivity : Activity() {
         } catch (e: ActivityNotFoundException) {
             showMessage("इस मोबाइल में फाइल चुनने वाला ऐप नहीं मिला। मोबाइल का Files या Gallery ऐप खोलकर फिर कोशिश करें।")
         } catch (e: Exception) {
-            showMessage("फाइल चुनने का पेज नहीं खुला: ${e.localizedMessage ?: "कृपया दोबारा कोशिश करें"}")
+            showMessage("Could not open the file picker: ${e.localizedMessage ?: "Please try again"}")
         }
     }
 
@@ -628,13 +638,13 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_MEDIA) return
         if (resultCode != RESULT_OK) {
-            showMessage("फाइल नहीं चुनी गई। चुनना हो तो फोटो/वीडियो बटन फिर दबाएँ।")
+            showMessage("No file was selected. Tap the photo/video button again to choose one.")
             return
         }
         val resultData = data
         val uri = resultData?.data
         if (uri == null || resultData == null) {
-            showMessage("मोबाइल से फाइल का पता नहीं मिला। कृपया दूसरी फाइल चुनें।")
+            showMessage("Could not read the file from this device. Please choose another file.")
             return
         }
 
@@ -655,18 +665,18 @@ class MainActivity : Activity() {
                 ?: "application/octet-stream"
             selectedUri = uri
             selectedType = mime.lowercase(Locale.ROOT)
-            selectedName = queryDisplayName(uri) ?: "चुनी हुई मीडिया फाइल"
+            selectedName = queryDisplayName(uri) ?: "Selected media file"
             selectedSize = querySize(uri)
             lastMessage = when {
-                selectedType.startsWith("image/") -> "फोटो सफलतापूर्वक चुनी गई।"
-                selectedType.startsWith("video/") -> "वीडियो सफलतापूर्वक चुना गया। अभी यह मोबाइल पर प्रीव्यू है, ऑनलाइन अपलोड नहीं।"
-                selectedType.startsWith("audio/") -> "ऑडियो सफलतापूर्वक चुना गया।"
-                else -> "फाइल चुनी गई, लेकिन इसका फॉर्मेट पहचाना नहीं गया।"
+                selectedType.startsWith("image/") -> "Photo selected successfully."
+                selectedType.startsWith("video/") -> "वीडियो सफलतापूर्वक चुना गया। अभी यह मोबाइल पर प्रीव्यू है, ऑनलाइन Upload नहीं।"
+                selectedType.startsWith("audio/") -> "Audio selected successfully."
+                else -> "File selected, but its format was not recognized."
             }
             showCreate()
         } catch (e: Exception) {
             selectedUri = null
-            showMessage("फाइल पढ़ने में समस्या आई: ${e.localizedMessage ?: "दूसरी फाइल चुनकर देखें"}")
+            showMessage("There was a problem reading the file: ${e.localizedMessage ?: "Try another file"}")
         }
     }
 
@@ -689,14 +699,14 @@ class MainActivity : Activity() {
     private fun showSelectedFile(parent: LinearLayout) {
         val uri = selectedUri ?: return
         parent.addView(TextView(this).apply {
-            text = "चुनी हुई फाइल"
+            text = "Selected file"
             textSize = 18f
             setTextColor(Color.WHITE)
             setPadding(0, 12, 0, 6)
         })
-        val sizeText = selectedSize?.let { formatBytes(it) } ?: "आकार उपलब्ध नहीं"
+        val sizeText = selectedSize?.let { formatBytes(it) } ?: "Size unavailable"
         parent.addView(TextView(this).apply {
-            text = "$selectedName\nप्रकार: $selectedType\nआकार: $sizeText\nस्थिति: चयन सफल"
+            text = "$selectedName\nType: $selectedType\nSize: $sizeText\nStatus: Selected"
             textSize = 13f
             setTextColor(Color.LTGRAY)
             setPadding(10, 10, 10, 10)
@@ -714,16 +724,16 @@ class MainActivity : Activity() {
             }
             selectedType.startsWith("video/") -> showVideoPreview(parent, uri)
             selectedType.startsWith("audio/") -> showAudioPreview(parent, uri)
-            else -> note("इस फाइल का प्रीव्यू इस ऐप में उपलब्ध नहीं है।")
+            else -> note("Preview is not available for this file in the app.")
         }
-        actionButton("दूसरी फाइल चुनें") { chooseMedia(selectedType.substringBefore('/') + "/*") }
-        actionButton("अपलोड स्थिति देखें") {
-            showMessage("फाइल मोबाइल में चुनी गई है, लेकिन RTICPZ का ऑनलाइन सर्वर अभी जुड़ा नहीं है। इसलिए यह इंटरनेट पर अपलोड या प्रकाशित नहीं हुई है।")
+        actionButton("Choose another file") { chooseMedia(selectedType.substringBefore('/') + "/*") }
+        actionButton("Upload स्थिति देखें") {
+            showMessage("फाइल मोबाइल में चुनी गई है, लेकिन RTICPZ का ऑनलाइन सर्वर अभी जुड़ा नहीं है। इसलिए यह इंटरनेट पर Upload या प्रकाशित नहीं हुई है।")
         }
     }
 
     private fun showVideoPreview(parent: LinearLayout, uri: Uri) {
-        note("वीडियो प्रीव्यू: नीचे चलाएँ दबाएँ। पहली बार लोड होने में कुछ समय लग सकता है।")
+        note("Video preview: tap Play below. The first load may take a moment.")
         val video = VideoView(this)
         activeVideo = video
         video.setBackgroundColor(Color.BLACK)
@@ -732,28 +742,28 @@ class MainActivity : Activity() {
             player.isLooping = false
             preparedVideoPlayer = player
             applyVideoPlaybackSpeed(videoPlaybackSpeed)
-            lastMessage = "वीडियो तैयार है। चलाएँ दबाकर देखें।"
+            lastMessage = "Video is ready. Tap Play to watch."
         }
         video.setOnErrorListener { _, what, extra ->
-            showMessage("वीडियो चुना गया है, लेकिन यह मोबाइल प्लेयर इसे चला नहीं पाया। दूसरी वीडियो या MP4 फाइल आज़माएँ। (त्रुटि $what/$extra)")
+            showMessage("The selected video could not be played on this device. Try another video or MP4 file. (Error $what/$extra)")
             true
         }
         video.setOnCompletionListener {
-            lastMessage = "वीडियो पूरा चल गया।"
+            lastMessage = "Video playback completed."
         }
         try {
             video.setVideoURI(uri)
         } catch (_: Exception) {
-            note("वीडियो का प्रीव्यू शुरू नहीं हो पाया। दूसरी वीडियो चुनकर देखें।")
+            note("Could not start the video preview. Try another video.")
         }
-        actionButton("वीडियो चलाएँ") {
+        actionButton("Play video") {
             try {
                 if (video.isPlaying) video.pause() else video.start()
             } catch (_: Exception) {
-                showMessage("वीडियो नहीं चल पाया। दूसरी फाइल चुनकर देखें।")
+                showMessage("Could not play the video. Try another file.")
             }
         }
-        actionButton("वीडियो रोकें") { video.pause() }
+        actionButton("Pause video") { video.pause() }
         note("Playback speed")
         val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(0.5f, 1.0f, 1.5f, 2.0f).forEach { speed ->
@@ -788,8 +798,8 @@ class MainActivity : Activity() {
     }
 
     private fun showAudioPreview(parent: LinearLayout, uri: Uri) {
-        note("ऑडियो चुना गया है। नीचे चलाएँ दबाकर सुनें।")
-        actionButton("ऑडियो चलाएँ") {
+        note("Audio selected. Tap Play below to listen.")
+        actionButton("Play audio") {
             releaseAudio()
             try {
                 mediaPlayer = MediaPlayer().apply {
@@ -798,18 +808,18 @@ class MainActivity : Activity() {
                     setOnCompletionListener { releaseAudio() }
                     setOnErrorListener { _, _, _ ->
                         releaseAudio()
-                        showMessage("ऑडियो नहीं चल पाया। दूसरी ऑडियो फाइल चुनकर देखें।")
+                        showMessage("Could not play the audio. Try another audio file.")
                         true
                     }
                     prepareAsync()
                 }
-                note("ऑडियो लोड हो रहा है…")
+                note("Loading audio…")
             } catch (_: Exception) {
                 releaseAudio()
                 showMessage("ऑडियो शुरू नहीं हो पाया। दूसरी फाइल चुनकर देखें।")
             }
         }
-        actionButton("ऑडियो रोकें") {
+        actionButton("Pause audio") {
             try { mediaPlayer?.pause() } catch (_: Exception) { }
         }
     }
@@ -828,10 +838,10 @@ class MainActivity : Activity() {
     private fun showMessage(message: String) {
         lastMessage = message
         clearContent()
-        heading("RTICPZ — जानकारी")
+        heading("RTICPZ — Information")
         note(message)
-        actionButton("चुनी हुई फाइल पर वापस जाएँ") { showCreate() }
-        actionButton("होम पर जाएँ") { showHome() }
+        actionButton("Selected file पर Back जाएँ") { showCreate() }
+        actionButton("Home पर जाएँ") { showHome() }
     }
 
     companion object {
