@@ -135,6 +135,7 @@ class MainActivity : Activity() {
         heading("Live")
         note("Live broadcasts and live chat are planned for RTICPZ.")
         note("Live streaming needs a streaming service, secure accounts and moderation tools before it can go live.")
+        actionButton("Live Settings") { showSettingsSection("Live") }
     }
 
     private fun showPodcasts() {
@@ -142,6 +143,7 @@ class MainActivity : Activity() {
         heading("Podcasts")
         note("Podcast listening and publishing area. Local audio selection works; online publishing needs the server.")
         actionButton("Podcast Upload") { showPodcastUpload() }
+        actionButton("Podcast Settings") { showSettingsSection("Podcast Episodes") }
         actionButton("Podcast Episodes") { showPlannedFeature("Podcast Episodes", "Organize podcast episodes by show, episode number, title and release date. Server-backed episode publishing is not connected yet.") }
     }
 
@@ -594,7 +596,7 @@ class MainActivity : Activity() {
         dashboardRow("Monetization Status", "Not active — no verified ad or payout system is connected")
 
         actionButton("Create a new post") { showCreate() }
-        actionButton("Creator Desk settings") { showSettingsSection("Creator Studio") }
+        actionButton("Creator Desk settings") { showSettingsSection("Creator Desk") }
     }
 
     private fun dashboardRow(label: String, value: String) {
@@ -663,31 +665,59 @@ class MainActivity : Activity() {
 
     private fun showSettingsSection(section: String) {
         clearContent()
-        heading(section)
-        val details = when (section) {
-            "Account Settings" -> "Manage your profile details, account information and preferences. Secure account services are not connected yet."
-            "Privacy Settings" -> "Choose profile visibility and privacy preferences. Online enforcement, data export and deletion controls require the account server."
-            "Security & Login" -> "Login sessions, password changes, OTP verification, two-step protection and suspicious-session alerts require secure authentication services."
-            "Notification Controls" -> "Local notification preferences are available above. Push notification categories and delivery controls need server integration."
-            "Language Settings" -> "English is the current interface language. A working language selector and translated screens are still required."
-            "Data Saver" -> "The local data-saver preference is available above. Adaptive streaming and upload data limits need media-service integration."
-            "Playback Settings" -> "Autoplay, captions and playback-position preferences are available above. Full playback controls need end-to-end testing."
-            "Download Settings" -> "Offline download quality, Wi-Fi-only downloads, storage location and delete controls need a secure download manager."
-            "Comment Controls" -> "Comment notifications are available above. Who can comment, filters, blocked words and moderation require server enforcement."
-            "Accessibility" -> "Reduce animations preference is available above. Text scaling, screen-reader labels, contrast and accessibility testing remain."
-            "Account Recovery & Deletion" -> "Account recovery, verified ownership, data export and permanent deletion require secure server workflows. No account can be recovered or deleted from this demo screen."
-            "Gallery and media" -> "You can select photo, video and audio files and preview them on this device."
-            "Video playback" -> "Local video preview is available. Playback depends on the file format and device."
-            "Upload" -> "Online uploads are not active yet. A secure server, sign-in and storage are required."
-            "Account and profile" -> "Sign-in, password recovery and online profiles are not implemented yet."
-            "Notifications" -> "Push notifications are not implemented yet."
-            "Privacy and safety" -> "Blocking, reporting, comment controls and account security require the server."
-            "Creator Desk" -> "Server data is required for views, retention, BOOM, audience analytics and earnings."
-            "Ads and payments" -> "Ad approval, revenue sharing and payments are not implemented yet."
-            "Language" -> "The app interface is set to English. A language selector will be added later."
-            else -> "Detailed settings for this feature will be added in a later development phase."
+        heading("$section — Feature Settings")
+        note("Choose the options for this feature. These choices are saved on this device only. Account-wide enforcement and online services need the RTICPZ backend.")
+        val prefs = getSharedPreferences("rticpz_feature_settings", MODE_PRIVATE)
+        val controls = when (section) {
+            "Account Settings", "Account and profile" -> listOf("Show profile details", "Allow profile discovery", "Show creator badge", "Keep profile activity private")
+            "Privacy Settings", "Privacy and safety" -> listOf("Hide sensitive media previews", "Allow profile search discovery", "Allow others to share my posts", "Show online activity")
+            "Security & Login" -> listOf("Login alerts preference", "Require confirmation for sensitive actions", "Remember this device")
+            "Notification Controls", "Notifications" -> listOf("Comment notifications", "Reply notifications", "BOOM notifications", "BOOMER notifications", "Subscription updates", "Creator updates", "Security alerts", "Quiet mode")
+            "Language Settings", "Language" -> listOf("Use English interface", "Prefer Hindi content", "Prefer captions when available")
+            "Data Saver" -> listOf("Reduce video data usage", "Load previews on Wi-Fi only", "Use lower quality on mobile data")
+            "Playback Settings", "Video playback" -> listOf("Autoplay videos", "Remember playback position", "Show captions by default", "Use data saver quality")
+            "Download Settings", "Gallery and media" -> listOf("Wi-Fi-only download preference", "Ask before deleting downloads", "Show storage reminders")
+            "Comment Controls" -> listOf("Allow comments by default", "Notify me about replies", "Filter comments with links", "Hold suspicious comments for review")
+            "Accessibility" -> listOf("Reduce animations", "Use larger text preference", "High contrast preference", "Show captions by default")
+            "Account Recovery & Deletion" -> listOf("Send security alerts to verified contact (backend required)", "Require re-authentication for account changes")
+            "Creator Desk", "Creator Studio" -> listOf("Creator update notifications", "Show analytics summaries", "Notify when tasks become available", "Show policy reminders")
+            "Ads and payments" -> listOf("Personalized ad preference", "Show ad transparency information", "Notify about campaign review status")
+            "Upload" -> listOf("Default allow comments", "Default allow sharing", "Default AI-content label reminder", "Prefer Wi-Fi for uploads")
+            "Music & Audio", "Music Library", "SoundBox" -> listOf("Remember audio volume", "Show audio attribution details", "Prefer licensed/authorized sounds only")
+            "Podcast Episodes", "Podcast Upload" -> listOf("Notify about new episodes", "Remember podcast playback position", "Prefer audio data saver")
+            "Live", "LiveZone" -> listOf("Notify before followed creators go live", "Enable safety reminder before broadcast", "Live chat remains unavailable until moderation is ready")
+            "Owner Control Room", "Admin Control Room" -> listOf("Require confirmation before admin actions", "Show audit-log reminders", "Owner-only controls remain backend locked")
+            "Video Editor" -> listOf("Remember editor draft settings", "Keep original audio by default", "Show rights reminder for selected music")
+            "Playlists", "Private Playlist Controls", "Playlist Sorting" -> listOf("Default new playlists to private", "Remember custom playlist order", "Confirm before removing items")
+            "Search", "Search History", "Search Suggestions" -> listOf("Save searches on this device", "Show search suggestions", "Clear search history reminder")
+            else -> listOf("Enable feature notifications", "Use privacy-safe defaults", "Ask before sharing", "Remember my last selection")
         }
-        note(details)
+        controls.forEachIndexed { index, label ->
+            val key = (section + "_" + index).replace(" ", "_").lowercase(Locale.ROOT)
+            val toggle = android.widget.CheckBox(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(Color.WHITE)
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                isChecked = prefs.getBoolean(key, index == 0)
+                setPadding(4, 7, 4, 7)
+                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+            }
+            content.addView(toggle, LinearLayout.LayoutParams(-1, -2))
+        }
+        note("Status: device preference only. Login, account recovery, moderation, ad delivery, analytics, payouts, downloads and live controls are not activated by these local switches.")
+        actionButton("Save settings") { android.widget.Toast.makeText(this, "Feature settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show() }
+        actionButton("Reset this feature's settings") {
+            android.app.AlertDialog.Builder(this).setTitle("Reset $section settings?")
+                .setMessage("Only this feature's local preferences will be reset.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Reset") { _, _ ->
+                    val edit = prefs.edit()
+                    controls.indices.forEach { index -> edit.remove((section + "_" + index).replace(" ", "_").lowercase(Locale.ROOT)) }
+                    edit.apply()
+                    showSettingsSection(section)
+                }.show()
+        }
         actionButton("Back to Settings") { showSettings() }
     }
 
@@ -803,6 +833,7 @@ class MainActivity : Activity() {
         content.addView(progress, LinearLayout.LayoutParams(-1, -2))
         note("Upload progress: 0% (file is selected locally; no upload has started).")
 
+        actionButton("Upload & Publishing Settings") { showSettingsSection("Upload") }
         actionButton("Open Video Editor") { showVideoEditor() }
 
         actionButton("Save video draft") {
@@ -960,6 +991,7 @@ class MainActivity : Activity() {
                 .apply()
             android.widget.Toast.makeText(this, "Editor settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
+        actionButton("Video Editor Settings") { showSettingsSection("Video Editor") }
         actionButton("Back to video upload") { showCreate() }
     }
 
@@ -995,6 +1027,7 @@ class MainActivity : Activity() {
         heading(title)
         note(description)
         note("This section is reserved in the RTICPZ app. Online content and interactions are not active yet.")
+        actionButton("This feature's Settings") { showSettingsSection(title) }
         actionButton("Back to More") { showMore() }
     }
 
