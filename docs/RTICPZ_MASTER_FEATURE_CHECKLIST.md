@@ -144,6 +144,86 @@ This is the project acceptance checklist. A feature is not considered complete b
 - [ ] LiveZone
 - [ ] Admin Control Room
 
+## Permanent rule: every feature has its own nested settings
+Every major feature must have a dedicated settings panel containing the controls relevant to that feature. The central Settings screen may link to the same controls, but must not create a second copy or separate conflicting values. These controls are requirements, not proof that they are already implemented. Mark each control WORKING, PARTIAL/DEMO, BACKEND/EXTERNAL REQUIRED, or MISSING after implementation and testing.
+
+### Account and profile settings
+- [ ] Profile: display name, bio, avatar, cover, profile visibility, profile URL, preview.
+- [ ] Account: email/phone change with verification, language, account type, export data, deactivate/delete.
+- [ ] Security: password/passkey, OTP/two-step verification, active sessions, sign out other devices, login alerts, recovery methods.
+- [ ] Privacy: profile visibility, activity visibility, blocked/muted accounts, discoverability, data permissions.
+
+### Home, search and discovery settings
+- [ ] Home feed: content preferences, topic controls, hide/not-interested, autoplay, refresh/data usage.
+- [ ] Recommendations: personalization on/off, topic exclusions, sensitive-content limits, reset recommendations.
+- [ ] Search: safe-search level, search history save/clear, suggestions, blocked terms, language/region.
+- [ ] Categories: preferred categories, excluded categories, sorting and content-language filters.
+
+### Upload and publishing settings
+- [ ] Upload: default visibility, audience/age setting, comments, remix/share permissions, upload quality, Wi-Fi-only, schedule/time zone, AI-content label, copyright declaration.
+- [ ] Thumbnail: choose frame, upload custom image, crop/preview, replace/remove.
+- [ ] Captions: language, caption file, auto-caption preference when supported, review/edit, visibility.
+- [ ] Drafts: save location, sort, rename, delete, resume editing, storage cleanup.
+- [ ] Publishing: publish confirmation, schedule/edit/cancel schedule, notify audience, post visibility and post-publish actions.
+
+### Video editor and media tools settings
+- [ ] Music/SoundBox: authorized music search, selected track, start point, duration, background volume, original-audio mix, attribution/rights details.
+- [ ] Stickers/emoji: search, recent/favorites, placement, size, timing, remove.
+- [ ] Text/effects: font, size, color, alignment, placement, duration, animation, reset.
+- [ ] Filters: intensity, apply-to-clip/all, compare, reset.
+- [ ] Voice-over: microphone permission, input level, recording preview, retake, mix level, remove.
+- [ ] Trim/crop: start/end points, aspect ratio, crop position, rotate, undo/reset.
+- [ ] Speed: per-clip speed, preview, audio handling.
+- [ ] Export: resolution, frame rate, format, file size estimate, save location; offer 4K only when supported.
+
+### Video player and viewing settings
+- [ ] Player: default quality, data-saving quality, playback speed, autoplay next, remember position, captions on/off, caption language/style, full-screen orientation.
+- [ ] Viewing: watch history on/off, clear history, continue-watching controls, recently viewed privacy.
+- [ ] Queue/playlists: create/edit/delete, visibility, reorder, shuffle, repeat, remove item, save for later.
+- [ ] Downloads: download quality, Wi-Fi-only, storage location/limit, available space, expiry/rights info, delete downloads.
+- [ ] Accessibility: screen-reader labels, text size, contrast, reduced motion, captions appearance and touch-target support.
+
+### Community and interaction settings
+- [ ] BOOM/BOOMER: reaction permissions, sound/vibration, animation, visibility, rate limits and abuse controls.
+- [ ] Comments: who can comment, approval/filter mode, blocked words, links filter, pin, sort, reply permissions, report/delete controls.
+- [ ] Share/save: who can share, remix or save, download permissions, privacy of saved items.
+- [ ] Subs/audience: subscription privacy, update notifications, audience relationship controls, remove/block/report.
+- [ ] Notifications: per-category toggles for comments, replies, BOOM/BOOMER, subscriptions, creator updates, security and system notices; sound, vibration, quiet hours, push permission.
+- [ ] Reports/blocks: report categories, report status visibility, blocked/muted list, unblock/unmute, appeal/help path.
+
+### Music, audio and podcast settings
+- [ ] Audio upload: title/artist/description/language/category, artwork, visibility, comments, rights declaration, draft/publish controls.
+- [ ] Music library: licensed catalogue filters, language/genre, favorites, playback quality and usage/attribution terms.
+- [ ] Audio playback: speed, repeat, queue, background playback where supported, volume and history controls.
+- [ ] Playlists: title/description/artwork, privacy, sort/reorder, add/remove, delete.
+- [ ] Podcast/show: show title/artwork/description/category/language, episode numbering, release schedule, visibility, comments and subscription alerts.
+
+### Creator Desk settings
+- [ ] Analytics: date range, content filter, metric definitions, export where available, privacy-safe audience breakdowns.
+- [ ] Audience: audience insights, comment defaults, community notifications and content preferences.
+- [ ] Creator tasks: eligibility rules, progress display, deadlines, anti-fraud review and appeal information.
+- [ ] Monetization: eligibility/status, policy notices, ad preferences, revenue reports and payout setup only after legal/payment/age checks.
+- [ ] Creator profile/channel: layout, featured content, sections, links subject to safety review, visibility and preview.
+
+### Live, ads and business settings
+- [ ] Live: audience/access, moderator roles, chat permissions, delay, replay, report controls, stream quality and safety stop controls. Live remains disabled until moderation and safeguards are operational.
+- [ ] Ads: ad preferences, disclosure, frequency controls, suitability categories and opt-out controls where applicable.
+- [ ] Advertiser campaign: campaign dates, budget controls, approved creative, target area at coarse geographic level, audience suitability, frequency cap, review status and pause/cancel.
+- [ ] Creator revenue share: eligibility, calculation explanation, reporting period, policy status; payments remain disabled until required legal, tax, payment, fraud and age/guardian checks.
+
+### Owner/Admin Control Room settings
+- [ ] Roles and permissions: least-privilege roles, owner-only actions, role assignment/revocation and MFA.
+- [ ] Approval queues: filters, assignment, decision reasons, escalation, appeals and audit trail.
+- [ ] Moderation: report categories, priority, evidence access, action templates, repeat-abuse controls and escalation.
+- [ ] Ads/monetization: approval rules, campaign pause, eligibility review, fraud flags and audit logs.
+- [ ] Security/audit: append-only logs, session expiry, access review, alerting, backup/retention and incident response.
+
+### Central Settings behavior
+- [ ] Each central Settings entry opens the same underlying feature-specific setting; no duplicate screens or conflicting values.
+- [ ] Settings show their current value, save status, reset/default behavior and whether the control is device-only or server-enforced.
+- [ ] Sensitive changes require confirmation and re-authentication where appropriate.
+- [ ] Controls unavailable until backend/service integration are clearly marked as planned/disabled, never presented as working.
+
 ## Required acceptance rule
 Before any build is called FINAL, test every checklist item and mark it:
 - WORKING: end-to-end tested.
