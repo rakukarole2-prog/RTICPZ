@@ -160,7 +160,7 @@ Every major feature must have a dedicated settings panel containing the controls
 - [ ] Categories: preferred categories, excluded categories, sorting and content-language filters.
 
 ### Upload and publishing settings
-- [ ] Upload: default visibility, audience/age setting, comments, remix/share permissions, upload quality, Wi-Fi-only, schedule/time zone, AI-content label, copyright declaration.
+- [ ] Upload: default visibility, audience/age setting, comments, remix/share permissions, upload quality (Auto, Low Quality 360p, Standard Quality 480p, High Quality 720p/1080p, Original Quality up to 4K when supported), Wi-Fi-only, schedule/time zone, AI-content label, copyright declaration. Quality selection is saved with the local draft; actual resolution encoding and delivery require server-side media processing.
 - [ ] Thumbnail: choose frame, upload custom image, crop/preview, replace/remove.
 - [ ] Captions: language, caption file, auto-caption preference when supported, review/edit, visibility.
 - [ ] Drafts: save location, sort, rename, delete, resume editing, storage cleanup.
