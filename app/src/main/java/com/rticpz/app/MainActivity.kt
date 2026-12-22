@@ -646,13 +646,24 @@ class MainActivity : Activity() {
         clearContent()
         heading(section)
         val details = when (section) {
+            "Account Settings" -> "Manage your profile details, account information and preferences. Secure account services are not connected yet."
+            "Privacy Settings" -> "Choose profile visibility and privacy preferences. Online enforcement, data export and deletion controls require the account server."
+            "Security & Login" -> "Login sessions, password changes, OTP verification, two-step protection and suspicious-session alerts require secure authentication services."
+            "Notification Controls" -> "Local notification preferences are available above. Push notification categories and delivery controls need server integration."
+            "Language Settings" -> "English is the current interface language. A working language selector and translated screens are still required."
+            "Data Saver" -> "The local data-saver preference is available above. Adaptive streaming and upload data limits need media-service integration."
+            "Playback Settings" -> "Autoplay, captions and playback-position preferences are available above. Full playback controls need end-to-end testing."
+            "Download Settings" -> "Offline download quality, Wi-Fi-only downloads, storage location and delete controls need a secure download manager."
+            "Comment Controls" -> "Comment notifications are available above. Who can comment, filters, blocked words and moderation require server enforcement."
+            "Accessibility" -> "Reduce animations preference is available above. Text scaling, screen-reader labels, contrast and accessibility testing remain."
+            "Account Recovery & Deletion" -> "Account recovery, verified ownership, data export and permanent deletion require secure server workflows. No account can be recovered or deleted from this demo screen."
             "Gallery and media" -> "You can select photo, video and audio files and preview them on this device."
             "Video playback" -> "Local video preview is available. Playback depends on the file format and device."
             "Upload" -> "Online uploads are not active yet. A secure server, sign-in and storage are required."
             "Account and profile" -> "Sign-in, password recovery and online profiles are not implemented yet."
             "Notifications" -> "Push notifications are not implemented yet."
             "Privacy and safety" -> "Blocking, reporting, comment controls and account security require the server."
-            "Creator Studio" -> "Server data is required for views, retention, BOOM, audience analytics and earnings."
+            "Creator Desk" -> "Server data is required for views, retention, BOOM, audience analytics and earnings."
             "Ads and payments" -> "Ad approval, revenue sharing and payments are not implemented yet."
             "Language" -> "The app interface is set to English. A language selector will be added later."
             else -> "Detailed settings for this feature will be added in a later development phase."
@@ -1002,14 +1013,20 @@ class MainActivity : Activity() {
         addToggle("Creator update notifications", "creator_updates", true)
         addToggle("Hide sensitive media previews", "hide_sensitive_previews", true)
         addToggle("Reduce animations", "reduce_animations", false)
-        heading("Other settings")
-        actionButton("Account and profile") { showSettingsSection("Account and profile") }
+        heading("Settings & Controls")
+        actionButton("Account Settings") { showSettingsSection("Account Settings") }
+        actionButton("Privacy Settings") { showSettingsSection("Privacy Settings") }
+        actionButton("Security & Login") { showSettingsSection("Security & Login") }
+        actionButton("Notification Controls") { showSettingsSection("Notification Controls") }
+        actionButton("Language Settings") { showSettingsSection("Language Settings") }
+        actionButton("Data Saver") { showSettingsSection("Data Saver") }
+        actionButton("Playback Settings") { showSettingsSection("Playback Settings") }
+        actionButton("Download Settings") { showSettingsSection("Download Settings") }
+        actionButton("Comment Controls") { showSettingsSection("Comment Controls") }
+        actionButton("Accessibility") { showSettingsSection("Accessibility") }
+        actionButton("Account Recovery & Deletion") { showSettingsSection("Account Recovery & Deletion") }
         actionButton("Gallery and media") { showSettingsSection("Gallery and media") }
-        actionButton("Video playback") { showSettingsSection("Video playback") }
-        actionButton("Upload preferences") { showSettingsSection("Upload preferences") }
-        actionButton("Language") { showSettingsSection("Language") }
-        actionButton("Privacy and safety") { showSettingsSection("Privacy and safety") }
-        actionButton("Creator Studio") { showSettingsSection("Creator Studio") }
+        actionButton("Creator Desk") { showSettingsSection("Creator Desk") }
         actionButton("Ads and payments") { showSettingsSection("Ads and payments") }
         actionButton("About RTICPZ") {
             showMessage("RTICPZ Starter 0.5.0\\nThis is a development build. Online services are not connected yet.")
