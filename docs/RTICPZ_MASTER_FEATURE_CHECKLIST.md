@@ -26,6 +26,18 @@ This is the project acceptance checklist. A feature is not considered complete b
 - [ ] Reset local settings with confirmation.
 - [ ] About RTICPZ information screen.
 
+## Additional feature sections added to the app menu (placeholder screens only)
+- [ ] Watch History (requires actual playback tracking and privacy controls).
+- [ ] Continue Watching (requires saved playback positions).
+- [ ] Playlists (requires playlist creation and persistent storage).
+- [ ] Categories (requires a server-backed content catalogue).
+- [ ] Search History (requires local history controls and clear-history behavior).
+- [ ] Recently Viewed Creators (requires profile-view tracking and privacy controls).
+- [ ] Blocked Accounts (requires real account blocking and server enforcement).
+- [ ] Quiet Mode (requires notification scheduling).
+- [ ] Caption Appearance (requires caption rendering integration).
+- [ ] Accessibility (requires implemented options and accessibility testing).
+
 ## App shell and accounts
 - [ ] English is the first-launch default throughout every screen.
 - [ ] Language selector in Settings.
