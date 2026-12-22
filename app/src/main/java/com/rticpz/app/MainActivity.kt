@@ -666,34 +666,64 @@ class MainActivity : Activity() {
     private fun showSettingsSection(section: String) {
         clearContent()
         heading("$section — Feature Settings")
-        note("Choose the options for this feature. These choices are saved on this device only. Account-wide enforcement and online services need the RTICPZ backend.")
+        note("These settings are saved on this phone only. Online enforcement requires the RTICPZ backend.")
         val prefs = getSharedPreferences("rticpz_feature_settings", MODE_PRIVATE)
-        val controls = when (section) {
-            "Account Settings", "Account and profile" -> listOf("Show profile details", "Allow profile discovery", "Show creator badge", "Keep profile activity private")
-            "Privacy Settings", "Privacy and safety" -> listOf("Hide sensitive media previews", "Allow profile search discovery", "Allow others to share my posts", "Show online activity")
-            "Security & Login" -> listOf("Login alerts preference", "Require confirmation for sensitive actions", "Remember this device")
-            "Notification Controls", "Notifications" -> listOf("Comment notifications", "Reply notifications", "BOOM notifications", "BOOMER notifications", "Subscription updates", "Creator updates", "Security alerts", "Quiet mode")
-            "Language Settings", "Language" -> listOf("Use English interface", "Prefer Hindi content", "Prefer captions when available")
-            "Data Saver" -> listOf("Reduce video data usage", "Load previews on Wi-Fi only", "Use lower quality on mobile data")
-            "Playback Settings", "Video playback" -> listOf("Autoplay videos", "Remember playback position", "Show captions by default", "Use data saver quality")
-            "Download Settings", "Gallery and media" -> listOf("Wi-Fi-only download preference", "Ask before deleting downloads", "Show storage reminders")
-            "Comment Controls" -> listOf("Allow comments by default", "Notify me about replies", "Filter comments with links", "Hold suspicious comments for review")
-            "Accessibility" -> listOf("Reduce animations", "Use larger text preference", "High contrast preference", "Show captions by default")
-            "Account Recovery & Deletion" -> listOf("Send security alerts to verified contact (backend required)", "Require re-authentication for account changes")
-            "Creator Desk", "Creator Studio" -> listOf("Creator update notifications", "Show analytics summaries", "Notify when tasks become available", "Show policy reminders")
-            "Ads and payments" -> listOf("Personalized ad preference", "Show ad transparency information", "Notify about campaign review status")
-            "Upload" -> listOf("Default allow comments", "Default allow sharing", "Default AI-content label reminder", "Prefer Wi-Fi for uploads")
-            "Music & Audio", "Music Library", "SoundBox" -> listOf("Remember audio volume", "Show audio attribution details", "Prefer licensed/authorized sounds only")
-            "Podcast Episodes", "Podcast Upload" -> listOf("Notify about new episodes", "Remember podcast playback position", "Prefer audio data saver")
-            "Live", "LiveZone" -> listOf("Notify before followed creators go live", "Enable safety reminder before broadcast", "Live chat remains unavailable until moderation is ready")
-            "Owner Control Room", "Admin Control Room" -> listOf("Require confirmation before admin actions", "Show audit-log reminders", "Owner-only controls remain backend locked")
-            "Video Editor" -> listOf("Remember editor draft settings", "Keep original audio by default", "Show rights reminder for selected music")
-            "Playlists", "Private Playlist Controls", "Playlist Sorting" -> listOf("Default new playlists to private", "Remember custom playlist order", "Confirm before removing items")
-            "Search", "Search History", "Search Suggestions" -> listOf("Save searches on this device", "Show search suggestions", "Clear search history reminder")
-            else -> listOf("Enable feature notifications", "Use privacy-safe defaults", "Ask before sharing", "Remember my last selection")
-        }
+        val groups = mapOf(
+            "Account Settings" to listOf("Show profile details", "Allow profile discovery", "Show creator badge", "Keep activity private", "Confirm profile changes", "Preview public profile"),
+            "Privacy Settings" to listOf("Hide sensitive media previews", "Allow profile search", "Allow post sharing", "Show online activity", "Limit activity visibility", "Review blocked and muted accounts"),
+            "Security & Login" to listOf("Login alert preference", "Confirm sensitive actions", "Remember this device", "Review active sessions (backend required)", "Sign out other devices (backend required)", "Two-step verification (backend required)"),
+            "Notification Controls" to listOf("Comment notifications", "Reply notifications", "BOOM notifications", "BOOMER notifications", "Subscription updates", "Creator updates", "Security alerts", "Quiet hours", "Sound and vibration"),
+            "Language Settings" to listOf("Interface language: English default", "Prefer Hindi content", "Prefer captions", "Content language preference", "Reset language preference"),
+            "Data Saver" to listOf("Reduce video data", "Load previews on Wi-Fi only", "Lower quality on mobile data", "Pause autoplay on mobile data", "Warn before large media use"),
+            "Playback Settings" to listOf("Autoplay videos", "Remember playback position", "Show captions by default", "Data saver quality", "Default playback speed", "Continue watching", "Full-screen preference"),
+            "Download Settings" to listOf("Wi-Fi-only downloads", "Confirm before deleting", "Storage reminders", "Preferred download quality", "Download location", "Expired download cleanup (service required)"),
+            "Comment Controls" to listOf("Allow comments by default", "Reply notifications", "Filter comments with links", "Hold suspicious comments", "Blocked words preference", "Pin comments (backend required)", "Report/delete controls (backend required)"),
+            "Accessibility" to listOf("Reduce animations", "Larger text", "High contrast", "Captions by default", "Screen-reader labels", "Larger touch targets"),
+            "Account Recovery & Deletion" to listOf("Verified-contact alerts (backend required)", "Re-authenticate account changes", "Export account data (backend required)", "Account deletion workflow (backend required)", "Review recovery methods (backend required)"),
+            "Upload" to listOf("Default visibility", "Allow comments by default", "Allow sharing by default", "Default audience", "Default upload quality", "Wi-Fi-only upload preference", "Schedule time zone", "AI-content label reminder", "Copyright declaration reminder"),
+            "Thumbnail" to listOf("Choose video frame", "Use custom thumbnail", "Crop preview", "Replace thumbnail", "Remove thumbnail"),
+            "Captions" to listOf("Caption language", "Show captions by default", "Select caption file", "Review caption text", "Auto-caption (service required)", "Caption visibility"),
+            "Drafts" to listOf("Sort drafts by newest", "Remember last edit", "Confirm before deleting", "Show draft storage", "Resume unfinished draft"),
+            "Publishing" to listOf("Confirm before publishing", "Notify audience by default", "Default post visibility", "Schedule publishing", "Confirm schedule changes", "Post-publish sharing reminder"),
+            "Video Editor" to listOf("Remember editor settings", "Keep original audio by default", "Music rights reminder", "Default export resolution", "Default frame rate", "Default aspect ratio", "Confirm source replacement"),
+            "Music & Audio" to listOf("Remember audio volume", "Show attribution details", "Authorized sounds only", "Background music volume", "Original audio mix", "Remember selected track", "Audio rights reminder"),
+            "Stickers & Text Effects" to listOf("Remember sticker placement", "Remember text style", "Default text duration", "Preview effects", "Reset effects for new edit"),
+            "Voice-over" to listOf("Microphone permission reminder", "Input level preference", "Preview before applying", "Keep original audio mix", "Confirm recording replacement"),
+            "Trim & Crop" to listOf("Remember crop ratio", "Default aspect ratio", "Confirm trim changes", "Keep original source", "Show edit preview"),
+            "Video Player" to listOf("Default playback quality", "Playback speed", "Autoplay next", "Remember playback position", "Captions default", "Full-screen preference", "Show player controls"),
+            "Watch History" to listOf("Save watch history", "Pause history", "Clear history reminder", "Remove history item", "Continue-watching preference"),
+            "Playlists" to listOf("Default playlists to private", "Remember playlist order", "Confirm item removal", "Allow playlist sharing", "Sort order", "Shuffle", "Repeat"),
+            "Search" to listOf("Save searches on this device", "Search suggestions", "Clear search history", "Safe-search preference", "Search language", "Hide selected terms"),
+            "BOOM & BOOMER" to listOf("Allow BOOM reactions", "Allow BOOMER reactions", "Reaction sound", "Reaction animation", "Show reaction totals", "Abuse rate limits (backend required)"),
+            "Share & Save" to listOf("Allow sharing", "Allow remixing", "Keep saved items private", "Confirm external sharing", "Download permission notice"),
+            "Subs & Audience" to listOf("Keep subscriptions private", "Subscription notifications", "Audience interaction preference", "Creator post alerts", "Block/report (backend required)"),
+            "Reports & Blocks" to listOf("Default report category", "Report status (backend required)", "Blocked accounts (backend required)", "Muted accounts (backend required)", "Appeal guidance"),
+            "Creator Desk" to listOf("Creator update notifications", "Analytics summaries", "Analytics date range", "Creator task alerts", "Policy reminders", "Audience insight privacy", "Analytics export (service required)"),
+            "Creator Profile" to listOf("Profile layout", "Featured content", "Creator sections", "Public profile preview", "Link visibility"),
+            "Podcast Episodes" to listOf("New episode alerts", "Remember podcast position", "Audio data saver", "Episode sort order", "Autoplay next episode", "Episode download preference"),
+            "Live" to listOf("Live creator alerts", "Safety reminder before broadcast", "Live audience (backend required)", "Moderator controls (backend required)", "Stream quality", "Chat unavailable until moderation is ready"),
+            "Ads and payments" to listOf("Personalized ad preference", "Ad transparency information", "Campaign review alerts", "Ad suitability preference", "Payment status (backend required)", "Payouts locked pending checks"),
+            "Advertiser Campaign" to listOf("Campaign dates", "Budget limit reminder", "Approved creative only", "Coarse-area targeting", "Audience suitability review", "Frequency cap", "Pause/cancel campaign (backend required)"),
+            "Owner Control Room" to listOf("Confirm admin actions", "Audit-log reminders", "Owner-only controls locked", "Role review (backend required)", "Decision reason required", "Admin MFA required"),
+            "Admin Control Room" to listOf("Least-privilege roles", "Approval queue filters", "Escalation reminders", "Audit trail (backend required)", "Session expiry (backend required)", "Security alerts (backend required)")
+        )
+        val aliases = mapOf(
+            "Account and profile" to "Account Settings", "Privacy and safety" to "Privacy Settings",
+            "Notifications" to "Notification Controls", "Language" to "Language Settings",
+            "Video playback" to "Playback Settings", "Gallery and media" to "Download Settings",
+            "Music Library" to "Music & Audio", "SoundBox" to "Music & Audio",
+            "Podcast Upload" to "Podcast Episodes", "LiveZone" to "Live",
+            "Creator Studio" to "Creator Desk", "Private Playlist Controls" to "Playlists",
+            "Playlist Sorting" to "Playlists", "Search History" to "Search",
+            "Search Suggestions" to "Search", "BOOM" to "BOOM & BOOMER",
+            "BOOMER" to "BOOM & BOOMER", "QuickClips" to "Video Editor",
+            "FanCircle" to "Subs & Audience", "Creator Lounge" to "Creator Desk"
+        )
+        val keySection = aliases[section] ?: section
+        val controls = groups[keySection] ?: listOf("Feature notifications preference", "Privacy-safe defaults", "Ask before sharing", "Remember last selection", "Show feature limitations")
+        heading("Inside settings: ${controls.size} controls")
         controls.forEachIndexed { index, label ->
-            val key = (section + "_" + index).replace(" ", "_").lowercase(Locale.ROOT)
+            val key = (keySection + "_" + index).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
             val toggle = android.widget.CheckBox(this).apply {
                 text = label
                 textSize = 14f
@@ -705,7 +735,7 @@ class MainActivity : Activity() {
             }
             content.addView(toggle, LinearLayout.LayoutParams(-1, -2))
         }
-        note("Status: device preference only. Login, account recovery, moderation, ad delivery, analytics, payouts, downloads and live controls are not activated by these local switches.")
+        note("These are local preference switches only. Items marked backend/service required are not active online controls.")
         actionButton("Save settings") { android.widget.Toast.makeText(this, "Feature settings saved on this device.", android.widget.Toast.LENGTH_SHORT).show() }
         actionButton("Reset this feature's settings") {
             android.app.AlertDialog.Builder(this).setTitle("Reset $section settings?")
@@ -713,7 +743,10 @@ class MainActivity : Activity() {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Reset") { _, _ ->
                     val edit = prefs.edit()
-                    controls.indices.forEach { index -> edit.remove((section + "_" + index).replace(" ", "_").lowercase(Locale.ROOT)) }
+                    controls.indices.forEach { index ->
+                        val key = (keySection + "_" + index).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
+                        edit.remove(key)
+                    }
                     edit.apply()
                     showSettingsSection(section)
                 }.show()
