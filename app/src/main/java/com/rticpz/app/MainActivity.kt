@@ -278,7 +278,8 @@ class MainActivity : Activity() {
         val report = Button(this).apply { text = "रिपोर्ट"; isAllCaps = false; setOnClickListener { reportPost(author, message) } }
         safetyRow.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         safetyRow.addView(report, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(safetyRow)        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        card.addView(safetyRow)
+        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
     }
 
     private fun showSearch() {
@@ -548,8 +549,8 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         clearContent()
-        heading("सेटिंग्स")
-        note("नीचे की सेटिंग्स इस फोन में सेव होंगी।")
+        heading("Settings")
+        note("These preferences are stored on this phone. They do not change online account settings yet.")
         val prefs = getSharedPreferences("rticpz_settings", MODE_PRIVATE)
         fun addToggle(label: String, key: String, defaultValue: Boolean) {
             val toggle = android.widget.CheckBox(this).apply {
@@ -558,39 +559,47 @@ class MainActivity : Activity() {
                 setTextColor(Color.WHITE)
                 buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
                 isChecked = prefs.getBoolean(key, defaultValue)
-                setPadding(4, 8, 4, 8)
+                setPadding(4, 7, 4, 7)
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean(key, checked).apply()
-                    android.widget.Toast.makeText(this@MainActivity, if (checked) "चालू किया गया" else "बंद किया गया", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(this@MainActivity, "Setting saved", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
             content.addView(toggle, LinearLayout.LayoutParams(-1, -2))
         }
-        addToggle("ऐप नोटिफिकेशन पसंद", "notifications", true)
-        addToggle("वीडियो ऑटोप्ले पसंद", "autoplay", false)
-        addToggle("डेटा बचत मोड", "data_saver", false)
-        addToggle("प्रोफाइल जानकारी दिखाएँ", "profile_visible", true)
-        dividerNote("अन्य सेटिंग्स")
-        val sections = listOf(
-            "खाता और प्रोफाइल",
-            "गैलरी और मीडिया",
-            "वीडियो प्लेबैक",
-            "अपलोड",
-            "भाषा",
-            "नोटिफिकेशन",
-            "प्राइवेसी और सुरक्षा",
-            "क्रिएटर स्टूडियो",
-            "विज्ञापन और भुगतान",
-            "ऐप जानकारी"
-        )
-        sections.forEach { name ->
-            actionButton(name) {
-                if (name == "ऐप जानकारी") {
-                    showMessage("RTICPZ Starter 0.5.0\\nयह परीक्षण संस्करण है। ऑनलाइन सेवाएँ अभी जुड़ी नहीं हैं।")
-                } else {
-                    showSettingsSection(name)
-                }
-            }
+        heading("Playback and media")
+        addToggle("Notifications", "notifications", true)
+        addToggle("Autoplay videos", "autoplay", false)
+        addToggle("Data saver", "data_saver", false)
+        addToggle("Sound effects", "sound_effects", true)
+        addToggle("Show captions when available", "captions", true)
+        addToggle("Remember playback position", "remember_position", true)
+        addToggle("Upload using Wi-Fi only (preference)", "wifi_uploads", false)
+        heading("Privacy and community")
+        addToggle("Show profile information", "profile_visible", true)
+        addToggle("Comment notifications", "comment_notifications", true)
+        addToggle("Creator update notifications", "creator_updates", true)
+        addToggle("Hide sensitive media previews", "hide_sensitive_previews", true)
+        addToggle("Reduce animations", "reduce_animations", false)
+        heading("Other settings")
+        actionButton("Account and profile") { showSettingsSection("Account and profile") }
+        actionButton("Gallery and media") { showSettingsSection("Gallery and media") }
+        actionButton("Video playback") { showSettingsSection("Video playback") }
+        actionButton("Upload preferences") { showSettingsSection("Upload preferences") }
+        actionButton("Language") { showSettingsSection("Language") }
+        actionButton("Privacy and safety") { showSettingsSection("Privacy and safety") }
+        actionButton("Creator Studio") { showSettingsSection("Creator Studio") }
+        actionButton("Ads and payments") { showSettingsSection("Ads and payments") }
+        actionButton("About RTICPZ") {
+            showMessage("RTICPZ Starter 0.5.0\\nThis is a development build. Online services are not connected yet.")
+        }
+        actionButton("Reset local settings") {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Reset settings?")
+                .setMessage("All 12 preferences on this phone will return to their defaults.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Reset") { _, _ -> prefs.edit().clear().apply(); showSettings() }
+                .show()
         }
     }
 
