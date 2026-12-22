@@ -962,7 +962,7 @@ class MainActivity : Activity() {
         val scheduleDate = field("Schedule date (YYYY-MM-DD)", "schedule_date", "2026-12-31")
         val scheduleTime = field("Schedule time (24-hour HH:MM)", "schedule_time", "18:30")
 
-        val quality = spinner("15. Preferred video quality", "quality", listOf("Auto", "360p", "480p", "720p", "1080p", "4K (if supported)"))
+        val quality = spinner("15. Preferred video quality", "quality", listOf("Auto", "Low Quality (360p)", "Standard Quality (480p)", "High Quality (720p/1080p)", "Original Quality (up to 4K if supported)"))
         note("Processing status: Not started — waiting for server connection.")
         val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
