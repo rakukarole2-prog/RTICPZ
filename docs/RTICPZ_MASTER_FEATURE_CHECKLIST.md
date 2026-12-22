@@ -232,6 +232,14 @@ Every major feature must have a dedicated settings panel containing the controls
 - [ ] Connect account, privacy enforcement, security/session, notifications, upload, moderation, analytics, downloads, live, ads, payments and owner/admin controls to trusted backend services before calling them operational.
 - Status: UI controls and local preference storage are implemented in code; they are not proof of server-side functionality. Items marked backend/service required remain inactive online controls.
 
+## Remaining feature-settings coverage added (2026-12-22)
+- [x] Added 25 further settings groups in Android code: Home Feed, Recommendations, Categories, Creator Discovery, Video Details, Video Queue, Audio Player, Music Library, Sound Search, Music Playlists, Audio Details, Audio Rights, Podcast Show, Podcast Player, Live Safety, Moderation Queue, Appeals, Copyright Complaints, Fraud Detection, Monetization Approval, Ad Review, Admin Roles, Help & Support, Storage & Cache, App Appearance.
+- [x] Added 168 additional setting controls across these groups.
+- [ ] Verify all settings groups compile and open correctly in Android.
+- [ ] Test each control's actual effect, persistence and reset behavior on device.
+- [ ] Implement backend-required controls only after authentication, privacy, moderation, age-safety and security design is ready.
+- Note: settings panels currently store local preference values; many controls are preference labels and do not yet perform the underlying service action.
+
 ## Required acceptance rule
 Before any build is called FINAL, test every checklist item and mark it:
 - WORKING: end-to-end tested.
