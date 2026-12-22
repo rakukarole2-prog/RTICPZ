@@ -753,7 +753,7 @@ class MainActivity : Activity() {
             "Home Feed" to listOf("Refresh feed", "Feed sorting preference", "Hide seen posts", "Hide not-interested topics", "Autoplay preference", "Sensitive-content limits", "Language filters", "Reset feed preferences"),
             "Recommendations" to listOf("Personalization preference", "Topic interests", "Exclude topics", "Reset recommendations", "Explain recommendation preference", "Sensitive-content limits", "Age-appropriate recommendations locked on"),
             "Categories" to listOf("Preferred categories", "Excluded categories", "Sort categories", "Content language filter", "Hide category", "Reset category preferences"),
-            "Movie Library" to listOf("Movie title and synopsis", "Poster/thumbnail selection", "Genre and language filters", "Release year and duration", "Rights-holder and license details", "Territory and availability dates", "Age classification", "Subtitle and audio-track options", "Resume playback preference", "Report movie rights issue"),
+            "Movie Library" to listOf("Movie title and synopsis", "Poster/thumbnail selection", "Genre and language filters", "Release year and duration", "Rights-holder and license details", "Territory and availability dates", "Age classification", "Subtitle and audio-track options", "Resume playback preference", "Report movie rights issue (backend required)"),
             "Creator Discovery" to listOf("Preferred creator topics", "Hide creator suggestions", "Recently viewed privacy", "Profile preview preference", "Recommendation frequency"),
             "Video Details" to listOf("Show description by default", "Expand details preference", "Show creator information", "Show content labels", "Show upload date"),
             "Video Queue" to listOf("Remember queue", "Autoplay next item", "Remove played items", "Shuffle queue", "Clear queue confirmation"),
@@ -914,8 +914,10 @@ class MainActivity : Activity() {
             val value = label.lowercase(Locale.ROOT)
             return listOf("blocked words", "topic interests", "exclude topics", "search terms",
                 "channel description", "channel name and handle", "episode title and description",
-                "bio", "private note", "custom text", "keywords",
-                "budget limit", "reason note", "hide selected terms", "hide search topics").any { it in value }
+                "campaign dates", "budget limit", "topic interests", "exclude topics",
+                "movie title and synopsis", "rights-holder and license details", "territory and availability dates",
+                "preferred creator topics", "bio", "private note", "custom text", "keywords",
+                "reason note", "hide selected terms", "hide search topics").any { it in value }
         }
 
         fun isSafetyDefault(label: String): Boolean {
@@ -929,6 +931,7 @@ class MainActivity : Activity() {
                 "close ticket confirmation", "confirm item removal", "clear all watch history confirmation",
                 "confirm external sharing", "confirm before deleting", "clear saved items confirmation", "ai-content", "ai-generated",
                 "altered or ai", "audience suitability", "audience insight privacy",
+                "approved creative only",
                 "suspicious comments", "potentially inappropriate", "comments with links",
                 "hold comments", "do not recommend age-restricted").any { it in value }
         }
