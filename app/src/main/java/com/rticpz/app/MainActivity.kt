@@ -94,11 +94,10 @@ class MainActivity : Activity() {
     private fun showMusic() {
         clearContent()
         heading("Music & Audio")
-        note("Music and audio tools. Local file selection works; online catalogues and publishing need the server.")
+        note("Choose audio from your phone, preview it, or add it to a local video edit.")
         actionButton("Audio Upload") { showAudioUpload() }
-        actionButton("Music Library") { showPlannedFeature("Music Library", "Browse rights-cleared music and audio. A licensed catalogue and media server are required.") }
-        actionButton("Sound Search") { showPlannedFeature("Sound Search", "Search the RTICPZ sound catalogue by title, creator or category. The searchable catalogue is not connected yet.") }
-        actionButton("Playlists") { showPlannedFeature("Playlists", "Create and organize video and music playlists. Persistent playlist storage and playback are still required.") }
+        actionButton("Choose music for Video Editor") { showVideoEditor() }
+        note("Online music catalogue, rights-cleared tracks, sound search and shared playlists are not included in this offline installable build.")
         actionButton("Audio Details & Copyright") { showAudioRights() }
     }
 
