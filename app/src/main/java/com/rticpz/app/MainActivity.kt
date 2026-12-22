@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private var preparedVideoPlayer: MediaPlayer? = null
     private var videoPlaybackSpeed: Float = 1.0f
     private var lastMessage: String = ""
+    private var pendingMediaScreen: String = "video"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -183,6 +184,7 @@ class MainActivity : Activity() {
         note("More RTICPZ features")
         actionButton("Search") { showSearch() }
         actionButton("Movie Library") { showPlannedFeature("Movie Library", "Browse full-length films and movie collections. Only films owned by the uploader or licensed/authorized for distribution may be published. Online catalogue, playback and downloads require the RTICPZ media server and rights checks.") }
+        actionButton("Photo Upload") { showPhotoUpload() }
         actionButton("Create post") { showCreate() }
         actionButton("Creator Desk") { showDashboard() }
         actionButton("My Profile") { showProfile() }
@@ -708,6 +710,7 @@ class MainActivity : Activity() {
             "Home Feed" to listOf("Refresh feed", "Feed sorting preference", "Hide seen posts", "Hide not-interested topics", "Autoplay preference", "Sensitive-content limits", "Language filters", "Reset feed preferences"),
             "Recommendations" to listOf("Personalization preference", "Topic interests", "Exclude topics", "Reset recommendations", "Explain recommendation preference", "Sensitive-content limits", "Age-appropriate recommendations locked on"),
             "Categories" to listOf("Preferred categories", "Excluded categories", "Sort categories", "Content language filter", "Hide category", "Reset category preferences"),
+            "Movie Library" to listOf("Movie title and synopsis", "Poster/thumbnail selection", "Genre and language filters", "Release year and duration", "Rights-holder and license details", "Territory and availability dates", "Age classification", "Subtitle and audio-track options", "Resume playback preference", "Report movie rights issue"),
             "Creator Discovery" to listOf("Preferred creator topics", "Hide creator suggestions", "Recently viewed privacy", "Profile preview preference", "Recommendation frequency"),
             "Video Details" to listOf("Show description by default", "Expand details preference", "Show creator information", "Show content labels", "Show upload date"),
             "Video Queue" to listOf("Remember queue", "Autoplay next item", "Remove played items", "Shuffle queue", "Clear queue confirmation"),
@@ -732,6 +735,7 @@ class MainActivity : Activity() {
             "App Appearance" to listOf("Theme preference", "Text size preference", "Reduce motion", "High contrast", "Default language remains English"),
             "Find creators" to listOf("Creator category filter", "Creator language filter", "Hide suggested creators", "Sort creator results", "Show verified status", "Recent creator search preference"),
             "My profile" to listOf("Profile photo visibility", "Cover image visibility", "Bio visibility", "Creator links visibility", "Profile preview", "Confirm profile edits"),
+            "Photo Upload" to listOf("Photo title and description", "Photo category and tags", "Default visibility", "Audience suitability", "Comments and sharing permissions", "AI-generated image disclosure", "Copyright and permission declaration", "Photo quality preference", "Confirm before publishing"),
             "Audio Upload" to listOf("Audio title required", "Artist name preference", "Audio description", "Audio category", "Audio language", "Cover artwork preference", "Audio visibility", "Rights declaration required", "Confirm before publishing audio"),
             "Live Settings" to listOf("Live title and description", "Live category", "Stream quality preference", "Audience access locked until backend safety", "Pre-live safety checklist", "Moderator assignment locked until backend", "Chat disabled until moderation service", "End-stream confirmation"),
             "User Management" to listOf("User lookup permissions", "Sensitive profile data hidden by default", "Account action confirmation", "Suspend action requires reason", "User appeal route", "Admin access audit required"),
@@ -855,6 +859,55 @@ class MainActivity : Activity() {
                 }.show()
         }
         actionButton("Back to Settings") { showSettings() }
+    }
+
+    private fun showPhotoUpload() {
+        clearContent()
+        heading("Photo Upload")
+        note("Select a photo, add its details and save a local draft. Online publishing is not connected yet.")
+        note("Upload only images you created, own, or have permission to share. Do not post private information or images of other people without appropriate permission.")
+        actionButton("Choose photo") { chooseMedia("image/*") }
+        if (selectedUri != null && selectedType.startsWith("image/")) showSelectedFile(content)
+        else note("No photo selected yet.")
+        val prefs = getSharedPreferences("rticpz_photo_upload", MODE_PRIVATE)
+        fun field(label: String, key: String, hint: String, multi: Boolean = false): android.widget.EditText {
+            note(label)
+            return android.widget.EditText(this).apply {
+                this.hint = hint
+                setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+                setPadding(12, 10, 12, 10); setBackgroundColor(Color.rgb(45,45,45))
+                setText(prefs.getString(key, ""))
+                if (multi) minLines = 3 else isSingleLine = true
+                content.addView(this, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=8 })
+            }
+        }
+        val title = field("Photo title", "title", "Enter photo title")
+        val description = field("Description", "description", "Describe this photo", true)
+        val category = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Select category","Education","Art","Nature","Travel","Food","Local","Other"))
+            content.addView(this, LinearLayout.LayoutParams(-1,-2))
+        }
+        val visibility = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Public","Private","Unlisted"))
+            content.addView(this, LinearLayout.LayoutParams(-1,-2))
+        }
+        val rights = android.widget.CheckBox(this).apply { text="I confirm I own this photo or have permission to share it"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
+        val ai = android.widget.CheckBox(this).apply { text="Label this image as AI-generated or AI-altered"; setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE) }
+        content.addView(rights); content.addView(ai)
+        actionButton("Photo Upload Settings") { showSettingsSection("Photo Upload") }
+        actionButton("Save photo draft") {
+            prefs.edit().putString("title",title.text.toString()).putString("description",description.text.toString())
+                .putString("category",category.selectedItem.toString()).putString("visibility",visibility.selectedItem.toString())
+                .putBoolean("rights_confirmed",rights.isChecked).putBoolean("ai_label",ai.isChecked)
+                .putString("photo_uri",selectedUri?.toString() ?: "").putString("draft_status","Saved locally").apply()
+            showMessage("Photo draft saved on this device.")
+        }
+        actionButton("Start photo upload") {
+            if (selectedUri == null || !selectedType.startsWith("image/")) showMessage("Please choose a photo first.")
+            else if (title.text.isBlank()) showMessage("Please enter a photo title.")
+            else showMessage("Photo details are ready, but the RTICPZ upload server is not connected. No photo has been uploaded.")
+        }
+        actionButton("Back to More") { showMore() }
     }
 
     private fun showCreate() {
@@ -1172,6 +1225,15 @@ class MainActivity : Activity() {
         actionButton("Back to More") { showMore() }
     }
 
+    private fun showAllFeatureSettings() {
+        clearContent()
+        heading("All Feature Settings")
+        note("Choose a feature to open its existing settings panel. Settings are stored locally unless marked backend-required. This index reuses the existing settings groups; it does not create duplicate controls.")
+        val sections = listOf("Account Settings", "Privacy Settings", "Security & Login", "Notification Controls", "Language Settings", "Data Saver", "Playback Settings", "Download Settings", "Comment Controls", "Accessibility", "Account Recovery & Deletion", "Upload", "Thumbnail", "Captions", "Drafts", "Publishing", "Video Editor", "Music & Audio", "Stickers & Text Effects", "Voice-over", "Trim & Crop", "Video Player", "Watch History", "Playlists", "Search", "BOOM & BOOMER", "Share & Save", "Subs & Audience", "Reports & Blocks", "Creator Desk", "Creator Profile", "Podcast Episodes", "Live", "Ads and payments", "Advertiser Campaign", "Home Feed", "Recommendations", "Categories", "Creator Discovery", "Video Details", "Video Queue", "Audio Player", "Music Library", "Sound Search", "Music Playlists", "Audio Details", "Audio Rights", "Podcast Show", "Podcast Player", "Live Safety", "Moderation Queue", "Appeals", "Copyright Complaints", "Fraud Detection", "Monetization Approval", "Ad Review", "Admin Roles", "Help & Support", "Storage & Cache", "App Appearance", "Find creators", "My profile", "Audio Upload", "Live Settings", "User Management", "Creator Approval", "Advertiser Approval", "Ad Campaign Management", "Content Reports", "Admin Activity Logs", "SoundBox", "Creator Lounge", "FanCircle", "QuickClips", "LiveZone", "Continue Watching", "Recently Viewed Creators", "Blocked Accounts", "Quiet Mode", "Caption Appearance", "Account Session Review", "Download and Storage Manager", "Search History", "Report History", "Saved Posts", "Notifications", "Video Manager", "Per-video Analytics", "Channel Customization", "Creator Tasks", "Digital Gifts", "Creator Promotions", "Channel Membership", "Brand Sponsorships", "Revenue Share", "Creator Eligibility", "Community Posts", "Video Chapters", "End Screens & Cards", "Clips & Highlights", "Scheduled Content", "Content Library", "Creator Copyright Center", "Creator Policy Center", "Creator Support", "Business Promotions", "Local Business Directory", "Gift & Reward Safety", "Creator Revenue Reports", "Audience Insights", "Content Scheduling Calendar", "Creator Safety Center", "Notification Digest", "Data & Privacy Center", "Connected Apps", "Family & Guardian Safety", "Creator Verification", "Content Translation", "Media Quality & Export", "Offline & Network", "Owner Control Room", "Admin Control Room", "Movie Library", "Photo Upload")
+        sections.distinct().forEach { section -> actionButton(section) { showSettingsSection(section) } }
+        actionButton("Back to Settings") { showSettings() }
+    }
+
     private fun showSettings() {
         clearContent()
         heading("Settings")
@@ -1207,6 +1269,9 @@ class MainActivity : Activity() {
         addToggle("Hide sensitive media previews", "hide_sensitive_previews", true)
         addToggle("Reduce animations", "reduce_animations", false)
         heading("Settings & Controls")
+        actionButton("All Feature Settings") { showAllFeatureSettings() }
+        actionButton("Movie Library Settings") { showSettingsSection("Movie Library") }
+        actionButton("Photo Upload Settings") { showSettingsSection("Photo Upload") }
         actionButton("Account Settings") { showSettingsSection("Account Settings") }
         actionButton("Privacy Settings") { showSettingsSection("Privacy Settings") }
         actionButton("Security & Login") { showSettingsSection("Security & Login") }
@@ -1239,6 +1304,11 @@ class MainActivity : Activity() {
     }
 
     private fun chooseMedia(mime: String) {
+        pendingMediaScreen = when {
+            mime.startsWith("image/") -> "photo"
+            mime.startsWith("audio/") -> "audio"
+            else -> "video"
+        }
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = mime
@@ -1334,7 +1404,11 @@ class MainActivity : Activity() {
                 selectedType.startsWith("audio/") -> "Audio selected successfully."
                 else -> "File selected, but its format was not recognized."
             }
-            showCreate()
+            when (pendingMediaScreen) {
+                "photo" -> showPhotoUpload()
+                "audio" -> showAudioUpload()
+                else -> showCreate()
+            }
         } catch (e: Exception) {
             selectedUri = null
             showMessage("There was a problem reading the file: ${e.localizedMessage ?: "Try another file"}")
