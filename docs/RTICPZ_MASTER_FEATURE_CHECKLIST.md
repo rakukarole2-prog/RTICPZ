@@ -240,6 +240,14 @@ Every major feature must have a dedicated settings panel containing the controls
 - [ ] Implement backend-required controls only after authentication, privacy, moderation, age-safety and security design is ready.
 - Note: settings panels currently store local preference values; many controls are preference labels and do not yet perform the underlying service action.
 
+## Future-feature nested settings added (2026-12-22)
+- [x] Added 34 future-feature settings groups to Android settings registry: Video Manager, Per-video Analytics, Channel Customization, Creator Tasks, Digital Gifts, Creator Promotions, Channel Membership, Brand Sponsorships, Revenue Share, Creator Eligibility, Community Posts, Video Chapters, End Screens & Cards, Clips & Highlights, Scheduled Content, Content Library, Creator Copyright Center, Creator Policy Center, Creator Support, Business Promotions, Local Business Directory, Gift & Reward Safety, Creator Revenue Reports, Audience Insights, Content Scheduling Calendar, Creator Safety Center, Notification Digest, Data & Privacy Center, Connected Apps, Family & Guardian Safety, Creator Verification, Content Translation, Media Quality & Export, Offline & Network.
+- [x] Added 200 future-feature settings controls in code.
+- [ ] Reconcile all repeated labels/groups and create one canonical settings registry; avoid duplicate group keys in Kotlin map (later duplicate keys override earlier ones).
+- [ ] Compile and verify Android build; the settings registry currently needs a duplicate-key and Kotlin syntax audit before APK acceptance.
+- [ ] Test actual control behavior. Most entries are local preference labels only, not implementations of gifts, revenue, membership, analytics, scheduling, connected apps or business services.
+- [ ] Keep gifts, purchases, payouts, live chat, and other sensitive features disabled until age/guardian, legal, payment, privacy and moderation safeguards are operational.
+
 ## Required acceptance rule
 Before any build is called FINAL, test every checklist item and mark it:
 - WORKING: end-to-end tested.
