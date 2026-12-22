@@ -81,15 +81,6 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun showSubs() {
-        clearContent()
-        heading("Subs")
-        note("Creator subscriptions and subscribed-content feed require online RTICPZ accounts and server data. No demo creator cards or fake subscriber lists are shown.")
-        actionButton("My Profile") { showProfile() }
-        actionButton("Find creators") { showSearch() }
-        actionButton("Back to Home") { showHome() }
-    }
-
     private fun showMusic() {
         clearContent()
         heading("Music & Audio")
@@ -127,40 +118,6 @@ class MainActivity : Activity() {
         note("Do not upload commercial songs, samples or recordings without the required rights. A rights declaration, reporting, takedown and appeal process must be connected before public publishing.")
         actionButton("Choose audio file") { showAudioUpload() }
         actionButton("Back to Music") { showMusic() }
-    }
-
-    private fun showLive() {
-        clearContent()
-        heading("Live")
-        note("Live streaming is not part of this offline install build. It is hidden from the active feature menu until streaming, account security and moderation are ready.")
-        actionButton("Back to More") { showMore() }
-    }
-
-    private fun showPodcasts() {
-        clearContent()
-        heading("Podcasts")
-        note("Podcast upload and playback catalogue require the online media service. No demo episodes or fake playback controls are shown.")
-        actionButton("Choose audio for a local draft") { showAudioUpload() }
-        actionButton("Back to More") { showMore() }
-    }
-
-    private fun showPodcastUpload() {
-        clearContent()
-        heading("Podcast Upload")
-        note("Select a podcast audio file on this device. Publishing and episode hosting are not active yet.")
-        actionButton("Choose podcast audio") { chooseMedia("audio/*") }
-        if (selectedUri != null && selectedType.startsWith("audio/")) showSelectedFile(content)
-        else note("No podcast audio selected yet.")
-        note("Podcast title, episode title, description, creator details and copyright/permission confirmation will be required before publishing.")
-        actionButton("Audio Details & Copyright") { showAudioRights() }
-        actionButton("Podcast Episodes") { showPlannedFeature("Podcast Episodes", "Organize podcast episodes by show, episode number, title and release date. Server-backed episode publishing is not connected yet.") }
-    }
-
-    private fun showOwnerControlRoom() {
-        clearContent()
-        heading("Owner Control Room")
-        note("Owner tools are hidden from normal app navigation in this offline install. Real owner access requires verified identity, secure backend roles, MFA and audit logs.")
-        actionButton("Back to More") { showMore() }
     }
 
     private fun showPolicy(title: String) {
@@ -320,22 +277,6 @@ class MainActivity : Activity() {
         note("Your online feed will appear after RTICPZ server and account setup. This app build contains no sample posts or demo feed.")
     }
 
-    private fun showSearch() {
-        clearContent()
-        heading("Search RTICPZ")
-        note("Creator, video, audio and topic search will work when the online RTICPZ feed is connected.")
-        note("No sample results or fake trending list is included.")
-        actionButton("Back to Home") { showHome() }
-    }
-
-    private fun showComments(author: String) {
-        clearContent()
-        heading("Comments")
-        note("Online comments and replies require a real post feed and moderation service. They are not available in this offline install.")
-        note("No local mock comments or fake post threads are displayed.")
-        actionButton("Back to Home") { showHome() }
-    }
-
     private fun showWatchHistory() {
         clearContent()
         heading("Local Watch History")
@@ -356,56 +297,6 @@ class MainActivity : Activity() {
         }
         note("This list is stored only on this phone. It is not synced to an online RTICPZ account.")
         actionButton("Back to More") { showMore() }
-    }
-
-    private fun showContinueWatching() {
-        clearContent(); heading("Continue Watching")
-        note("No saved playback position yet. Resume tracking will be added with the video playback engine.")
-        actionButton("Home") { showHome() }
-    }
-
-    private fun showRecommendations() {
-        clearContent(); heading("Recommended for You")
-        note("Recommendations will appear when RTICPZ has a real content feed. No sample topics or fake video cards are shown.")
-        actionButton("Search creators") { showSearch() }; actionButton("Home") { showHome() }
-    }
-
-    private fun showSavedPosts() {
-        clearContent()
-        heading("Saved Posts")
-        note("There are no real online posts to save in this offline build. Saved-post syncing will be added with the server feed.")
-        actionButton("Home") { showHome() }
-    }
-
-    private fun reportPost(author: String, message: String) {
-        val reasons = arrayOf("Spam", "Harassment", "Misinformation", "Inappropriate content", "Other")
-        android.app.AlertDialog.Builder(this).setTitle("Report post").setItems(reasons) { _, which ->
-            val prefs = getSharedPreferences("rticpz_reports", MODE_PRIVATE)
-            val old = prefs.getString("reports", "") ?: ""
-            val entry = author + " | " + reasons[which] + " | " + message
-            prefs.edit().putString("reports", listOf(old, entry).filter { it.isNotBlank() }.joinToString("\n")).apply()
-            showMessage("Report saved on this device. It has not been sent to moderators online.")
-        }.setNegativeButton("Cancel", null).show()
-    }
-
-    private fun showReportHistory() {
-        clearContent()
-        heading("Report History")
-        note("Online reports are not available because the RTICPZ moderation server is not connected.")
-        note("This offline install does not save or display fake report status.")
-        actionButton("Back to More") { showMore() }
-    }
-
-    private fun shareText(value: String) {
-        try {
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, value)
-            }
-            startActivity(Intent.createChooser(send, "Share with RTICPZ"))
-        } catch (_: Exception) {
-            showMessage("Could not open sharing options.")
-        }
     }
 
     private fun showDashboard() {
@@ -445,20 +336,6 @@ class MainActivity : Activity() {
         note("Profile data is stored on this device. It is not an online account or public creator page yet.")
         settingsRow("Edit Profile") { showSettingsSection("My profile") }
         actionButton("Back to More") { showMore() }
-    }
-
-    private fun showEditProfile() {
-        // Keep one profile editor and one storage location to prevent split profile values.
-        showSettingsSection("My profile")
-    }
-
-    private fun showNotifications() {
-        clearContent()
-        heading("Notifications")
-        note("Online RTICPZ notifications are not available until account and notification services are connected.")
-        note("This screen does not show fake alerts or test notifications.")
-        actionButton("Settings") { showSettings() }
-        actionButton("Home") { showHome() }
     }
 
     private fun showSettingsSection(section: String) {
@@ -907,63 +784,9 @@ class MainActivity : Activity() {
         actionButton("Create a video") { showCreate() }
     }
 
-    private fun showPlannedFeature(title: String, description: String) {
-        clearContent()
-        heading(title)
-        note("This online feature is not included in the offline install build.")
-        note("It is intentionally not represented by demo data, pretend buttons or unrelated switches.")
-        actionButton("Back to More") { showMore() }
-    }
-
     private fun settingsSectionCatalog(): List<String> = listOf(
         "My profile", "Upload", "Photo Upload", "Video Editor", "Drafts", "Music & Audio", "Audio Upload"
     )
-
-    private fun settingsCategories(): Map<String, List<String>> {
-        val catalog = settingsSectionCatalog()
-        val definitions = linkedMapOf(
-            "Account & Profile" to setOf("Account Settings", "My profile", "Privacy Settings", "Security & Login", "Account Recovery & Deletion", "Data & Privacy Center", "Connected Apps", "Family & Guardian Safety", "Account Session Review", "Creator Profile", "Channel Customization", "Creator Verification"),
-            "App & Experience" to setOf("Language Settings", "App Appearance", "Accessibility", "Help & Support", "Quiet Mode", "Notifications", "Notification Controls", "Notification Digest", "Storage & Cache"),
-            "Video Creation & Upload" to setOf("Upload", "Photo Upload", "Video Manager", "Thumbnail", "Captions", "Drafts", "Publishing", "Scheduled Content", "Content Scheduling Calendar", "Video Editor", "Stickers & Text Effects", "Voice-over", "Trim & Crop", "Video Chapters", "End Screens & Cards", "Clips & Highlights", "Media Quality & Export", "Content Translation"),
-            "Watching & Discovery" to setOf("Playback Settings", "Video Player", "Watch History", "Continue Watching", "Video Queue", "Video Details", "Recommendations", "Home Feed", "Categories", "Search", "Search History", "Find creators", "Creator Discovery", "Recently Viewed Creators", "Movie Library"),
-            "Community & Audience" to setOf("Comment Controls", "BOOM & BOOMER", "Share & Save", "Subs & Audience", "Reports & Blocks", "Blocked Accounts", "Saved Posts", "Report History", "Community Posts", "FanCircle", "Creator Lounge", "QuickClips"),
-            "Music, Audio & Podcasts" to setOf("Music & Audio", "Audio Upload", "Audio Player", "Music Library", "Sound Search", "Music Playlists", "Audio Details", "Audio Rights", "SoundBox", "Podcast Show", "Podcast Episodes", "Podcast Player"),
-            "Creator Studio & Growth" to setOf("Creator Desk", "Per-video Analytics", "Creator Tasks", "Creator Eligibility", "Creator Support", "Creator Safety Center", "Creator Policy Center", "Creator Copyright Center", "Content Library", "Creator Promotions", "Digital Gifts", "Channel Membership", "Brand Sponsorships", "Revenue Share", "Creator Revenue Reports", "Audience Insights", "Gift & Reward Safety"),
-            "Live" to setOf("Live", "Live Settings", "Live Safety", "LiveZone"),
-            "Ads & Business" to setOf("Ads and payments", "Advertiser Campaign", "Advertiser Approval", "Ad Campaign Management", "Ad Review", "Business Promotions", "Local Business Directory", "Monetization Approval"),
-            "Downloads & Network" to setOf("Data Saver", "Download Settings", "Download and Storage Manager", "Offline & Network"),
-            "Admin & Trust" to setOf("User Management", "Creator Approval", "Content Reports", "Admin Activity Logs", "Moderation Queue", "Appeals", "Copyright Complaints", "Fraud Detection", "Admin Roles", "Owner Control Room", "Admin Control Room")
-        )
-        val used = definitions.values.flatten().toSet()
-        val result = linkedMapOf<String, List<String>>()
-        definitions.forEach { (name, keys) ->
-            val found = catalog.filter { it in keys }
-            if (found.isNotEmpty()) result[name] = found
-        }
-        val remaining = catalog.filterNot { it in used }
-        if (remaining.isNotEmpty()) result["Other Features"] = remaining
-        return result
-    }
-
-    private fun showSettingsCategory(category: String) {
-        clearContent()
-        heading(category)
-        note("Only settings for currently working local features are listed. Online-only settings are intentionally left out.")
-        val sections = when (category) {
-            "Account & Profile" -> listOf("My profile")
-            "Video Creation & Upload" -> listOf("Upload", "Photo Upload", "Video Editor", "Drafts")
-            "Music, Audio & Podcasts" -> listOf("Music & Audio", "Audio Upload")
-            else -> emptyList()
-        }
-        if (sections.isEmpty()) {
-            note("This category depends on online services not included in this offline install build. No demo settings are shown.")
-        } else sections.forEach { section -> settingsRow(section) { showSettingsSection(section) } }
-        settingsRow("Back to Settings") { showSettings() }
-    }
-
-    private fun showAllFeatureSettings() {
-        showSettings()
-    }
 
     private fun showSettings() {
         clearContent()
@@ -984,10 +807,6 @@ class MainActivity : Activity() {
             actionButton("Back to Settings") { showSettings() }
         }
         actionButton("Back to More") { showMore() }
-    }
-
-    private fun dividerNote(value: String) {
-        note(value)
     }
 
     private fun chooseMedia(mime: String) {
