@@ -329,48 +329,11 @@ class MainActivity : Activity() {
 
     private fun showComments(author: String) {
         clearContent()
-        heading("Comment")
-        val prefs = getSharedPreferences("rticpz_comments", MODE_PRIVATE)
-        val key = author.hashCode().toString()
-        note("Post: " + author)
-        val existing = prefs.getString("comments_" + key, "") ?: ""
-        if (existing.isBlank()) note("No local comments saved yet.") else note(existing)
-        val field = android.widget.EditText(this).apply {
-            hint = "Write your comment"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
-            setPadding(12, 10, 12, 10); setBackgroundColor(Color.rgb(45, 45, 45))
-        }
-        content.addView(field, LinearLayout.LayoutParams(-1, -2))
-        actionButton("Save comment") {
-            val value = field.text.toString().trim()
-            if (value.isBlank()) showMessage("Write a comment first.")
-            else {
-                val updated = listOf(existing, value).filter { it.isNotBlank() }.joinToString("\n")
-                prefs.edit().putString("comments_" + key, updated).apply()
-                android.widget.Toast.makeText(this, "Comment saved on this device", android.widget.Toast.LENGTH_SHORT).show()
-                showComments(author)
-            }
-        }
-        actionButton("Reply to latest comment") {
-            if (existing.isBlank()) showMessage("Add a comment before replying.")
-            else {
-                val reply = android.widget.EditText(this).apply { hint = "Write a reply"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE) }
-                android.app.AlertDialog.Builder(this).setTitle("Reply").setView(reply)
-                    .setNegativeButton("Cancel", null).setPositiveButton("Save") { _, _ ->
-                        val value = reply.text.toString().trim()
-                        if (value.isNotBlank()) {
-                            val old = prefs.getString("replies_" + key, "") ?: ""
-                            prefs.edit().putString("replies_" + key, listOf(old, value).filter { it.isNotBlank() }.joinToString("\n")).apply()
-                            showComments(author)
-                        }
-                    }.show()
-            }
-        }
-        val replies = prefs.getString("replies_" + key, "") ?: ""
-        if (replies.isNotBlank()) note("Replies:\n" + replies)
+        heading("Comments")
+        note("Online comments and replies require a real post feed and moderation service. They are not available in this offline install.")
+        note("No local mock comments or fake post threads are displayed.")
         actionButton("Back to Home") { showHome() }
-        note("Comments and replies are stored only on this device, not posted online.")
     }
-
 
     private fun showWatchHistory() {
         clearContent(); heading("Watch History")
