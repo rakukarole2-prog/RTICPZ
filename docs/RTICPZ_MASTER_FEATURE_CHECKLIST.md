@@ -248,6 +248,17 @@ Every major feature must have a dedicated settings panel containing the controls
 - [ ] Test actual control behavior. Most entries are local preference labels only, not implementations of gifts, revenue, membership, analytics, scheduling, connected apps or business services.
 - [ ] Keep gifts, purchases, payouts, live chat, and other sensitive features disabled until age/guardian, legal, payment, privacy and moderation safeguards are operational.
 
+## Settings completeness audit and duplicate consolidation (2026-12-22)
+- [x] Audited the Android nested-settings registry against its own group names.
+- [x] Found 7 repeated group keys: Copyright Complaints, Appeals, Fraud Detection, Monetization Approval, Recently Viewed Creators, Drafts and Search.
+- [x] Consolidated repeated group keys into one canonical entry per group and merged their distinct control labels; no new feature groups were added in this pass.
+- [x] Retained shared settings routing for feature screens and aliases so the same preference panel is reused.
+- [ ] Audit every visible feature entry against the canonical registry; several feature screens may still route to a generic fallback panel rather than a dedicated complete settings group.
+- [ ] Compile Android code and verify no Kotlin errors.
+- [ ] Test all 122 unique settings groups, each control's behavior, persistence and reset on an Android device.
+- [ ] Connect server-required settings to authenticated backend enforcement; local checkbox storage alone does not implement the underlying feature.
+- Audit result: 122 unique groups and 764 unique listed control labels after merging duplicate group entries. This is a code inventory count, not a claim that all controls are functional or that every feature is complete.
+
 ## Required acceptance rule
 Before any build is called FINAL, test every checklist item and mark it:
 - WORKING: end-to-end tested.
