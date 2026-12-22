@@ -664,7 +664,8 @@ class MainActivity : Activity() {
         dashboardRow("Bio", prefs.getString("bio", "Add your information") ?: "Add your information")
         actionButton("Open full profile settings (1–10)") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
         actionButton("Edit basic profile") { showEditProfile() }
-        actionButton("Settings") { showSettings() }
+        actionButton("Profile Settings") { showSettingsSection("My profile") }
+        actionButton("Account Settings") { showSettingsSection("Account Settings") }
         actionButton("Notifications") { showNotifications() }
     }
 
@@ -715,7 +716,7 @@ class MainActivity : Activity() {
         note("These settings are saved on this phone only. Online enforcement requires the RTICPZ backend.")
         val prefs = getSharedPreferences("rticpz_feature_settings", MODE_PRIVATE)
         val groups = mapOf(
-            "Account Settings" to listOf("Show profile details", "Allow profile discovery", "Show creator badge", "Keep activity private", "Confirm profile changes", "Preview public profile"),
+            "Account Settings" to listOf("Review account details", "Change verified email (backend required)", "Change verified phone (backend required)", "Account type information", "Account deactivation and deletion route (backend required)", "Export account data (backend required)"),
             "Privacy Settings" to listOf("Hide sensitive media previews", "Allow profile search", "Allow post sharing", "Show online activity", "Limit activity visibility", "Review blocked and muted accounts"),
             "Security & Login" to listOf("Login alert preference", "Confirm sensitive actions", "Remember this device", "Review active sessions (backend required)", "Sign out other devices (backend required)", "Two-step verification (backend required)"),
             "Notification Controls" to listOf("Comment notifications", "Reply notifications", "BOOM notifications", "BOOMER notifications", "Subscription updates", "Creator updates", "Security alerts", "Quiet hours", "Sound and vibration"),
@@ -777,7 +778,7 @@ class MainActivity : Activity() {
             "Storage & Cache" to listOf("Show app storage usage", "Clear temporary cache confirmation", "Download storage limit", "Warn when storage is low", "Clear preview cache"),
             "App Appearance" to listOf("Theme preference", "Text size preference", "Reduce motion", "High contrast", "Default language remains English"),
             "Find creators" to listOf("Creator category filter", "Creator language filter", "Hide suggested creators", "Sort creator results", "Show verified status", "Recent creator search preference"),
-            "My profile" to listOf("Profile photo visibility", "Cover image visibility", "Bio visibility", "Creator links visibility", "Profile preview", "Confirm profile edits"),
+            "My profile" to listOf("Display name", "Username and profile URL", "Bio / description", "Profile photo and cover image", "Profile visibility", "Creator badge visibility", "Profile discovery visibility", "Creator links visibility", "Public profile preview", "Confirm profile edits"),
             "Photo Upload" to listOf("Photo title and description", "Photo category and tags", "Default visibility", "Audience suitability", "Comments and sharing permissions", "AI-generated image disclosure", "Copyright and permission declaration", "Photo quality preference", "Confirm before publishing"),
             "Audio Upload" to listOf("Audio title required", "Artist name preference", "Audio description", "Audio category", "Audio language", "Cover artwork preference", "Audio visibility", "Rights declaration required", "Confirm before publishing audio"),
             "Live Settings" to listOf("Live title and description", "Live category", "Stream quality preference", "Audience access locked until backend safety", "Pre-live safety checklist", "Moderator assignment locked until backend", "Chat disabled until moderation service", "End-stream confirmation"),
@@ -863,7 +864,11 @@ class MainActivity : Activity() {
             "Search Suggestions" to "Search"
         )
         val keySection = aliases[section] ?: section
-        val controls = groups[keySection] ?: listOf("Feature notifications preference", "Privacy-safe defaults", "Ask before sharing", "Remember last selection", "Show feature limitations")
+        val controls = groups[keySection] ?: run {
+            note("A dedicated settings panel is not configured for this feature yet. No placeholder controls have been added.")
+            actionButton("Back to Settings") { showSettings() }
+            return
+        }
         heading("Inside settings: ${controls.size} controls")
         note("Choose the correct control for each setting. Changes are saved on this phone. Server-only actions stay locked until the later server phase.")
 
@@ -1417,70 +1422,45 @@ class MainActivity : Activity() {
     private fun showSettings() {
         clearContent()
         heading("Settings")
-        note("These preferences are stored on this phone. They do not change online account settings yet.")
-        val prefs = getSharedPreferences("rticpz_settings", MODE_PRIVATE)
-        fun addToggle(label: String, key: String, defaultValue: Boolean) {
-            val toggle = android.widget.CheckBox(this).apply {
-                text = label
-                textSize = 15f
-                setTextColor(Color.WHITE)
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
-                isChecked = prefs.getBoolean(key, defaultValue)
-                setPadding(4, 7, 4, 7)
-                setOnCheckedChangeListener { _, checked ->
-                    prefs.edit().putBoolean(key, checked).apply()
-                    android.widget.Toast.makeText(this@MainActivity, "Setting saved", android.widget.Toast.LENGTH_SHORT).show()
-                }
-            }
-            content.addView(toggle, LinearLayout.LayoutParams(-1, -2))
-        }
-        heading("Playback and media")
-        addToggle("Notifications", "notifications", true)
-        addToggle("Autoplay videos", "autoplay", false)
-        addToggle("Data saver", "data_saver", false)
-        addToggle("Sound effects", "sound_effects", true)
-        addToggle("Show captions when available", "captions", true)
-        addToggle("Remember playback position", "remember_position", true)
-        addToggle("Upload using Wi-Fi only (preference)", "wifi_uploads", false)
-        heading("Privacy and community")
-        addToggle("Show profile information", "profile_visible", true)
-        addToggle("Comment notifications", "comment_notifications", true)
-        addToggle("Creator update notifications", "creator_updates", true)
-        addToggle("Hide sensitive media previews", "hide_sensitive_previews", true)
-        addToggle("Reduce animations", "reduce_animations", false)
-        heading("Settings & Controls")
+        note("Open the settings inside the feature they belong to. Each item opens its existing canonical settings panel, so values are not stored in duplicate places.")
+        heading("Account and profile")
+        actionButton("Profile Settings") { showSettingsSection("My profile") }
+        actionButton("Account Settings") { showSettingsSection("Account Settings") }
+        actionButton("Privacy Settings") { showSettingsSection("Privacy Settings") }
+        actionButton("Security & Login") { showSettingsSection("Security & Login") }
+        actionButton("Account Recovery & Deletion") { showSettingsSection("Account Recovery & Deletion") }
+        heading("App and viewing")
+        actionButton("Language Settings") { showSettingsSection("Language Settings") }
+        actionButton("App Appearance") { showSettingsSection("App Appearance") }
+        actionButton("Accessibility") { showSettingsSection("Accessibility") }
+        actionButton("Playback Settings") { showSettingsSection("Playback Settings") }
+        actionButton("Data Saver") { showSettingsSection("Data Saver") }
+        actionButton("Download Settings") { showSettingsSection("Download Settings") }
+        heading("Community and notifications")
+        actionButton("Notification Controls") { showSettingsSection("Notification Controls") }
+        actionButton("Comment Controls") { showSettingsSection("Comment Controls") }
+        actionButton("BOOM & BOOMER") { showSettingsSection("BOOM & BOOMER") }
+        actionButton("Share & Save") { showSettingsSection("Share & Save") }
+        actionButton("Subs & Audience") { showSettingsSection("Subs & Audience") }
+        actionButton("Reports & Blocks") { showSettingsSection("Reports & Blocks") }
+        heading("Creator and media")
+        actionButton("Upload") { showSettingsSection("Upload") }
+        actionButton("Video Editor") { showSettingsSection("Video Editor") }
+        actionButton("Creator Desk") { showSettingsSection("Creator Desk") }
+        actionButton("Music Library") { showSettingsSection("Music Library") }
+        actionButton("Podcast Show") { showSettingsSection("Podcast Show") }
+        actionButton("Live Safety") { showSettingsSection("Live Safety") }
+        actionButton("Ads and payments") { showSettingsSection("Ads and payments") }
+        heading("Help and policies")
         actionButton("All Feature Settings") { showAllFeatureSettings() }
         actionButton("Privacy Policy") { showPolicy("Privacy Policy") }
         actionButton("Terms & Conditions") { showPolicy("Terms & Conditions") }
         actionButton("Copyright Policy") { showPolicy("Copyright Policy") }
         actionButton("Community Guidelines") { showPolicy("Community Guidelines") }
         actionButton("Safety Center") { showPolicy("Safety Center") }
-        actionButton("Movie Library Settings") { showSettingsSection("Movie Library") }
-        actionButton("Photo Upload Settings") { showSettingsSection("Photo Upload") }
-        actionButton("Account Settings") { showSettingsSection("Account Settings") }
-        actionButton("Privacy Settings") { showSettingsSection("Privacy Settings") }
-        actionButton("Security & Login") { showSettingsSection("Security & Login") }
-        actionButton("Notification Controls") { showSettingsSection("Notification Controls") }
-        actionButton("Language Settings") { showSettingsSection("Language Settings") }
-        actionButton("Data Saver") { showSettingsSection("Data Saver") }
-        actionButton("Playback Settings") { showSettingsSection("Playback Settings") }
-        actionButton("Download Settings") { showSettingsSection("Download Settings") }
-        actionButton("Comment Controls") { showSettingsSection("Comment Controls") }
-        actionButton("Accessibility") { showSettingsSection("Accessibility") }
-        actionButton("Account Recovery & Deletion") { showSettingsSection("Account Recovery & Deletion") }
-        actionButton("Gallery and media") { showSettingsSection("Gallery and media") }
-        actionButton("Creator Desk") { showSettingsSection("Creator Desk") }
-        actionButton("Ads and payments") { showSettingsSection("Ads and payments") }
+        actionButton("Help & Support") { showSettingsSection("Help & Support") }
         actionButton("About RTICPZ") {
             showMessage("RTICPZ 0.8.0\\nFeature settings are being completed locally. Online services will be connected in a later phase.")
-        }
-        actionButton("Reset local settings") {
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Reset settings?")
-                .setMessage("All 12 preferences on this phone will return to their defaults.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Reset") { _, _ -> prefs.edit().clear().apply(); showSettings() }
-                .show()
         }
     }
 
