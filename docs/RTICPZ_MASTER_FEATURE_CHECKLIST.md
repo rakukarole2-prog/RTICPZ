@@ -10,6 +10,22 @@ This is the project acceptance checklist. A feature is not considered complete b
 - [ ] Final QA on supported Android devices.
 - [ ] Approved RTICPZ logo asset integrated into launcher icon, splash and app header.
 
+## Local settings added in development build (device-only)
+- [ ] Notifications preference toggle.
+- [ ] Video autoplay preference toggle.
+- [ ] Data saver preference toggle.
+- [ ] Sound effects preference toggle.
+- [ ] Captions preference toggle.
+- [ ] Remember playback position preference toggle.
+- [ ] Wi-Fi-only upload preference toggle (preference only; upload service absent).
+- [ ] Profile visibility preference toggle.
+- [ ] Comment notification preference toggle.
+- [ ] Creator update notification preference toggle.
+- [ ] Hide sensitive media previews preference toggle.
+- [ ] Reduce animations preference toggle.
+- [ ] Reset local settings with confirmation.
+- [ ] About RTICPZ information screen.
+
 ## App shell and accounts
 - [ ] English is the first-launch default throughout every screen.
 - [ ] Language selector in Settings.
