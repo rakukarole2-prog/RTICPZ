@@ -2,6 +2,37 @@
 
 This is the project acceptance checklist. A feature is not considered complete because a screen or button exists; it must work end-to-end, be tested, and have the required backend, security rules, moderation and operational support.
 
+## Offline Install Build — 2026-12-23 audit
+
+This install-oriented build deliberately removes mock feed cards, fake search results, fake comments, empty report status, fake creator analytics/revenue and controls that imply online publishing. The current Android app is an offline/local feature shell; no public account, server feed or upload service is live.
+
+### Current local features verified in source
+- [x] Original RTICPZ name/header and simplified Home/Create/Music/More navigation.
+- [x] Local media picker for photo, video and audio.
+- [x] Basic photo display and local video/audio preview paths.
+- [x] Local video draft metadata and profile information storage.
+- [x] Local profile photo/cover picker and profile form.
+- [x] Local playback history is written on video play and can be cleared.
+- [x] Feature-specific local settings categories narrowed; server-only switches removed from current Settings landing page.
+- [x] Fake local search, demo comments, mock saved-post feed, mock report history and unreachable placeholder screens removed from MainActivity.
+- [x] Editor screen reduced to source preview and a locally saved edit plan; explicitly does not claim to render/export.
+
+### Install build gaps — must be closed or clearly deferred
+- [ ] Editor render/export engine: trim, crop, overlays, stickers, filters and audio mix are currently saved as a plan only, not applied to media.
+- [ ] Profile and photo/video/audio drafts: local form fields save, but selected media URI persistence/restoration and lifecycle behavior need device QA.
+- [ ] Draft list: currently a single local video draft record, not a multi-item draft manager.
+- [ ] ProfileHubActivity: separate profile interface exists; verify all profile keys and URI grants match MainActivity, or remove duplicate entry points.
+- [ ] Thumbnail/subtitle/music picker selections: verify saved URIs reopen after process restart and file access remains valid.
+- [ ] Playback: verify supported codecs, pause/resume, speed control, audio release and rotation/device lifecycle on physical Android phones.
+- [ ] Settings controls: verify every visible control has a real local effect and all shared keys are canonical; no dead toggles.
+- [ ] App appearance/brand: approved logo asset, launcher icon, splash screen and consistent RTICPZ original UI still need integration.
+- [ ] Accessibility: touch target sizes, screen reader labels, contrast, keyboard/back navigation and small-screen scroll testing.
+- [ ] Release: debug APK build is not a signed Play-ready release; signing configuration, version bump, privacy/data disclosures and release QA remain.
+- [ ] Physical installation and full screen-by-screen test on target phone has not yet been confirmed.
+
+### Server/data phase — do not start until install QA
+Auth and account recovery; secure server profile/privacy enforcement; media upload/storage with resumable progress; server feed and creator discovery; real search/subscriptions/comments/BOOM/BOOMER; report/block/moderation/appeals; rights/age controls; analytics; ads/gifts/revenue and payout verification. Server secrets must never be embedded in the APK.
+
 ## Current build baseline
 - [x] Android project builds a Debug APK in GitHub Actions.
 - [x] Main navigation: Home, Subs, Music, Live, Podcasts, More.
