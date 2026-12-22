@@ -411,16 +411,18 @@ class MainActivity : Activity() {
     }
 
     private fun showProfile() {
-        clearContent(); heading("My Profile")
-        val prefs=getSharedPreferences("rticpz_profile",MODE_PRIVATE)
-        dashboardRow("Display name",prefs.getString("name","").orEmpty().ifBlank{"Not set"})
-        dashboardRow("Username",prefs.getString("username","").orEmpty().let{if(it.isBlank())"Not set" else "@$it"})
-        dashboardRow("Bio",prefs.getString("bio","").orEmpty().ifBlank{"Not set"})
-        dashboardRow("Profile visibility",prefs.getString("visibility","Public") ?: "Public")
-        dashboardRow("Creator profile",if(prefs.getBoolean("creator_profile",false))"Enabled" else "Off")
-        dashboardRow("Creator links",prefs.getString("creator_links","").orEmpty().ifBlank{"Not added"})
-        note("This profile is stored on this device only. Account sign-in and public profile sync are not active yet.")
-        settingsRow("Edit Profile") { showSettingsSection("My profile") }; actionButton("Home") { showHome() }
+        clearContent()
+        heading("My Profile")
+        val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
+        dashboardRow("Display name", prefs.getString("name", "").orEmpty().ifBlank { "Not set" })
+        dashboardRow("Username", prefs.getString("username", "").orEmpty().let { if (it.isBlank()) "Not set" else "@$it" })
+        dashboardRow("Bio", prefs.getString("bio", "").orEmpty().ifBlank { "Not set" })
+        dashboardRow("Profile visibility", prefs.getString("visibility", "Public") ?: "Public")
+        dashboardRow("Creator profile", if (prefs.getBoolean("creator_profile", false)) "Enabled" else "Off")
+        dashboardRow("Creator links", prefs.getString("creator_links", "").orEmpty().ifBlank { "Not added" })
+        note("Profile data is stored on this device. It is not an online account or public creator page yet.")
+        settingsRow("Edit Profile") { showSettingsSection("My profile") }
+        actionButton("Back to More") { showMore() }
     }
 
     private fun showEditProfile() {
