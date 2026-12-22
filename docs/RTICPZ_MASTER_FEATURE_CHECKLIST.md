@@ -421,3 +421,15 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - Status: source-level changes and audit documentation committed; local preferences are not server enforcement. Debug APK build and device QA remain separate acceptance gates.
 - Audit detail: `docs/RTICPZ_SETTINGS_BATCH_03_AUDIT.md`.
 - Source commit: a3aef4311c1a88850a1f43e24bbabbcd9145c061.
+
+
+## Settings batch 04 (controls 151–200) — 2026-12-22
+- [x] Reused existing canonical groups: final 2 Video Player controls, Watch History (11), Playlists (7), Search (10), BOOM & BOOMER (5), Share & Save (5), Subs & Audience (4), Reports & Blocks (1), and first 5 Creator Desk controls; total 50.
+- [x] Added local selectors for reaction sound, reaction animation and playlist privacy.
+- [x] Added editable local text fields for selected-term/topic hiding.
+- [x] Set safer confirmation defaults for removal, history clearing, external sharing and saved-item clearing.
+- [ ] Physical-device QA for persistence, reset, accessibility and real user flows.
+- [ ] Implement and verify underlying search, history, playlist, reactions, reporting/blocking and analytics behavior; local preferences alone do not implement those services.
+- Status: source-level settings refinements committed; Debug APK build and device QA remain separate acceptance gates.
+- Audit detail: `docs/RTICPZ_SETTINGS_BATCH_04_AUDIT.md`.
+- Source commit: 1907b62802c628feb9ecd560c782ca8e9a6b0699.
