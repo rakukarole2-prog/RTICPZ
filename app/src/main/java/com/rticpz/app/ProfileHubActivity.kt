@@ -1,0 +1,174 @@
+package com.rticpz.app
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.*
+
+class ProfileHubActivity : Activity() {
+    private lateinit var root: LinearLayout
+    private val prefs by lazy { getSharedPreferences("rticpz_profile", MODE_PRIVATE) }
+    private val requestPhoto = 711
+    private val requestCover = 712
+    private var pendingImageType = requestPhoto
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(15, 15, 15)
+        window.navigationBarColor = Color.rgb(15, 15, 15)
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18, 16, 18, 24)
+            setBackgroundColor(Color.rgb(18, 18, 18))
+        }
+        val scroll = ScrollView(this)
+        scroll.addView(root)
+        setContentView(scroll)
+        render()
+    }
+
+    private fun render() {
+        root.removeAllViews()
+        title("RTICPZ Profile")
+        line("Profile setup • Items 1–10")
+        val photoUri = prefs.getString("profile_photo_uri", null)
+        val coverUri = prefs.getString("cover_photo_uri", null)
+        if (coverUri != null) imagePreview(coverUri, 150, "Cover photo")
+        else line("2. Cover photo: not selected")
+        button("2. Choose cover photo") { chooseImage(requestCover) }
+        if (photoUri != null) imagePreview(photoUri, 120, "Profile photo")
+        else line("1. Profile photo: not selected")
+        button("1. Choose profile photo") { chooseImage(requestPhoto) }
+
+        val name = edit("3. Display name", "name")
+        val username = edit("4. Username", "username")
+        val bio = edit("5. Bio / Description", "bio", true)
+
+        val creator = CheckBox(this).apply {
+            text = "6. Creator profile"
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            isChecked = prefs.getBoolean("creator_profile", false)
+        }
+        root.addView(creator)
+        line("7. Profile visibility")
+        val visibility = Spinner(this)
+        val visibilityOptions = listOf("Public", "Private")
+        visibility.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, visibilityOptions)
+        visibility.setSelection(if ((prefs.getString("visibility", "Public") ?: "Public") == "Private") 1 else 0)
+        root.addView(visibility, params())
+
+        button("Save profile details") {
+            val cleanName = name.text.toString().trim()
+            val cleanUsername = username.text.toString().trim().removePrefix("@")
+            if (cleanName.isBlank() || cleanUsername.isBlank()) {
+                toast("Please enter both display name and username.")
+            } else {
+                prefs.edit()
+                    .putString("name", cleanName)
+                    .putString("username", cleanUsername)
+                    .putString("bio", bio.text.toString().trim())
+                    .putBoolean("creator_profile", creator.isChecked)
+                    .putString("visibility", visibility.selectedItem.toString())
+                    .apply()
+                toast("Profile saved on this device.")
+                render()
+            }
+        }
+
+        line("Your content")
+        button("8. Videos") { showContentTab("Videos") }
+        button("9. Photos") { showContentTab("Photos") }
+        button("10. Audio") { showContentTab("Audio") }
+        line("Profile settings are saved locally on this phone. Public/private enforcement, creator discovery and online media lists need account and server integration.")
+        button("Back to RTICPZ") { finish() }
+    }
+
+    private fun showContentTab(type: String) {
+        root.removeAllViews()
+        title(type)
+        line("No $type have been published from this profile yet.")
+        line("This tab is ready in the profile interface. Online content will appear after secure upload and server integration.")
+        button("Back to Profile") { render() }
+    }
+
+    private fun chooseImage(request: Int) {
+        pendingImageType = request
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, request)
+    }
+
+    @Deprecated("Legacy picker callback for current starter project")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        val uri = data.data!!
+        val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+        if (flags != 0) try { contentResolver.takePersistableUriPermission(uri, flags) } catch (_: Exception) {}
+        val key = if (requestCode == requestCover) "cover_photo_uri" else "profile_photo_uri"
+        prefs.edit().putString(key, uri.toString()).apply()
+        render()
+    }
+
+    private fun edit(label: String, key: String, multi: Boolean = false): EditText {
+        line(label)
+        return EditText(this).apply {
+            hint = label
+            setHintTextColor(Color.GRAY)
+            setTextColor(Color.WHITE)
+            setPadding(12, 10, 12, 10)
+            setBackgroundColor(Color.rgb(45, 45, 45))
+            setText(prefs.getString(key, ""))
+            if (multi) minLines = 3 else isSingleLine = true
+            root.addView(this, params())
+        }
+    }
+
+    private fun imagePreview(value: String, height: Int, label: String) {
+        line(label)
+        try {
+            val view = ImageView(this).apply {
+                setImageURI(Uri.parse(value))
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+            root.addView(view, LinearLayout.LayoutParams(-1, height))
+        } catch (_: Exception) { line("Image preview unavailable. Please choose again.") }
+    }
+
+    private fun title(value: String) {
+        root.addView(TextView(this).apply {
+            text = value
+            textSize = 23f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, 8, 0, 14)
+        })
+    }
+
+    private fun line(value: String) {
+        root.addView(TextView(this).apply {
+            text = value
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 8, 0, 8)
+        })
+    }
+
+    private fun button(value: String, action: () -> Unit) {
+        root.addView(Button(this).apply {
+            text = value
+            isAllCaps = false
+            setOnClickListener { action() }
+        }, params())
+    }
+
+    private fun params() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 7 }
+    private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_SHORT).show()
+}
