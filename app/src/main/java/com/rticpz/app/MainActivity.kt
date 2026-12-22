@@ -788,19 +788,22 @@ class MainActivity : Activity() {
     private fun showSettings() {
         clearContent()
         heading("RTICPZ Settings")
-        note("Only settings that have a real local purpose are shown here. Upload, photo and editor choices live inside their own screens.")
-        settingsRow("My Profile & Creator Profile") { showSettingsSection("My profile") }
-        settingsRow("Video Drafts & Local Media") { showDrafts() }
+        note("Settings for active local features only. Server-only controls will be added when account and media services are ready.")
+        settingsRow("Profile & Creator Profile") { showSettingsSection("My profile") }
+        settingsRow("Video Upload Draft Defaults") { showSettingsSection("Upload") }
+        settingsRow("Video Editor Preferences") { showSettingsSection("Video Editor") }
+        settingsRow("Audio Mix Preferences") { showSettingsSection("Music & Audio") }
+        settingsRow("Draft Management") { showSettingsSection("Drafts") }
         settingsRow("Privacy Policy") { showPolicy("Privacy Policy") }
         settingsRow("Terms & Conditions") { showPolicy("Terms & Conditions") }
         settingsRow("Copyright Policy") { showPolicy("Copyright Policy") }
         settingsRow("Community Guidelines") { showPolicy("Community Guidelines") }
         settingsRow("Safety Center") { showPolicy("Safety Center") }
-        settingsRow("About RTICPZ") {
+        actionButton("About RTICPZ") {
             clearContent()
             heading("About RTICPZ")
-            note("RTICPZ 0.9.0 — original offline install build.")
-            note("Local media selection, preview and draft/profile storage are available. Online accounts, server feed, public publishing and monetization are not connected.")
+            note("RTICPZ 0.9.0 — offline install build.")
+            note("Local profile, media selection, playback preview and drafts are available. Online account, publishing, feed and monetization require server setup.")
             actionButton("Back to Settings") { showSettings() }
         }
         actionButton("Back to More") { showMore() }
