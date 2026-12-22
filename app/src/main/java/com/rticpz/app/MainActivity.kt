@@ -882,7 +882,7 @@ class MainActivity : Activity() {
                 "frame rate" in value -> listOf("Auto", "24 fps", "25 fps", "30 fps", "50 fps", "60 fps")
                 "speed" in value -> listOf("0.5x", "0.75x", "Normal — 1x", "1.25x", "1.5x", "1.75x", "2x")
                 "aspect ratio" in value -> listOf("Auto", "16:9 landscape", "9:16 portrait", "1:1 square", "4:5 portrait")
-                "language" in value -> listOf("Device default", "English", "Hindi", "Urdu", "Marathi", "Nimadi", "Other")
+                "language" in value -> listOf("English", "Device default", "Hindi", "Urdu", "Marathi", "Nimadi", "Other")
                 "visibility" in value || "privacy" in value -> listOf("Private", "Unlisted", "Public", "Subscribers only where supported")
                 "audience" in value -> listOf("General audience", "Age-appropriate audience", "Restricted audience", "Not set — review before publishing")
                 "category" in value || "genre" in value -> listOf("All", "Education", "Entertainment", "Music", "Gaming", "News", "Lifestyle", "Comedy", "Sports", "Movies", "Other")
@@ -929,7 +929,20 @@ class MainActivity : Activity() {
 
         controls.forEachIndexed { index, label ->
             val key = (keySection + "_" + index).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
-            if (isServerLocked(label)) {
+            if (label.equals("Reset language preference", ignoreCase = true)) {
+                actionButton(label) {
+                    val edit = prefs.edit()
+                    controls.indices.forEach { resetIndex ->
+                        val resetKey = (keySection + "_" + resetIndex).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
+                        edit.remove(resetKey)
+                        edit.remove(resetKey + "_text")
+                        edit.remove(resetKey + "_choice")
+                        edit.remove(resetKey + "_level")
+                    }
+                    edit.apply()
+                    showSettingsSection(section)
+                }
+            } else if (isServerLocked(label)) {
                 val locked = TextView(this).apply {
                     text = "$label\nNot active in this APK yet — reserved for the later server phase."
                     textSize = 13f
@@ -1008,6 +1021,9 @@ class MainActivity : Activity() {
                     controls.indices.forEach { index ->
                         val key = (keySection + "_" + index).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
                         edit.remove(key)
+                        edit.remove(key + "_text")
+                        edit.remove(key + "_choice")
+                        edit.remove(key + "_level")
                     }
                     edit.apply()
                     showSettingsSection(section)
