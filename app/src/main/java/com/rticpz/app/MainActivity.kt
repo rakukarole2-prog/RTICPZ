@@ -50,8 +50,8 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(18, 18, 18))
         }
         val header = TextView(this).apply {
-            text = "RTICPZ  •  आपकी अपनी वीडियो दुनिया"
-            textSize = 19f
+            text = "RTICPZ"
+            textSize = 21f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(12, 18, 12, 18)
@@ -67,16 +67,60 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(5, 6, 5, 6)
+            setPadding(2, 5, 2, 5)
             setBackgroundColor(Color.BLACK)
         }
-        nav.addView(navButton("होम") { showHome() }, weightParams())
-        nav.addView(navButton("खोजें") { showSearch() }, weightParams())
-        nav.addView(navButton("बनाएँ") { showCreate() }, weightParams())
-        nav.addView(navButton("डैशबोर्ड") { showDashboard() }, weightParams())
-        nav.addView(navButton("प्रोफाइल") { showProfile() }, weightParams())
+        nav.addView(navButton("Home") { showHome() }, weightParams())
+        nav.addView(navButton("Subs") { showSubs() }, weightParams())
+        nav.addView(navButton("Music") { showMusic() }, weightParams())
+        nav.addView(navButton("Live") { showLive() }, weightParams())
+        nav.addView(navButton("Podcasts") { showPodcasts() }, weightParams())
+        nav.addView(navButton("More") { showMore() }, weightParams())
         root.addView(nav)
         setContentView(root)
+    }
+
+    private fun showSubs() {
+        clearContent()
+        heading("Subs")
+        note("Find and follow the creators you enjoy. Online subscriptions will work after account and server setup.")
+        actionButton("Find creators") { showSearch() }
+        actionButton("My profile") { showProfile() }
+    }
+
+    private fun showMusic() {
+        clearContent()
+        heading("Music")
+        note("Music and audio discovery will appear here.")
+        actionButton("Choose audio to preview") { chooseMedia("audio/*") }
+        note("Online music library, playlists and creator uploads need the media server.")
+    }
+
+    private fun showLive() {
+        clearContent()
+        heading("Live")
+        note("Live broadcasts and live chat are planned for RTICPZ.")
+        note("Live streaming needs a streaming service, secure accounts and moderation tools before it can go live.")
+    }
+
+    private fun showPodcasts() {
+        clearContent()
+        heading("Podcasts")
+        note("Discover and listen to podcasts on RTICPZ.")
+        actionButton("Choose podcast audio") { chooseMedia("audio/*") }
+        note("Podcast publishing, episodes and subscriptions will connect after the server is built.")
+    }
+
+    private fun showMore() {
+        clearContent()
+        heading("More")
+        note("More RTICPZ features")
+        actionButton("Search") { showSearch() }
+        actionButton("Create post") { showCreate() }
+        actionButton("Creator Studio") { showDashboard() }
+        actionButton("My Profile") { showProfile() }
+        actionButton("Notifications") { showNotifications() }
+        actionButton("Settings") { showSettings() }
     }
 
     private fun weightParams() = LinearLayout.LayoutParams(0, -2, 1f)
@@ -123,16 +167,16 @@ class MainActivity : Activity() {
 
     private fun showHome() {
         clearContent()
-        heading("RTICPZ")
+        heading("Home")
         note("आपकी अपनी वीडियो दुनिया • मध्य प्रदेश")
-        actionButton("＋ नई पोस्ट बनाएँ") { showCreate() }
+        actionButton("＋ Create post") { showCreate() }
 
         if (selectedUri != null) {
             note("आपकी चुनी हुई मीडिया")
             showSelectedFile(content)
         }
 
-        note("होम फीड")
+        note("Home feed")
         feedPost(
             "RTICPZ टीम",
             "RTICPZ में आपका स्वागत है! यहाँ वीडियो, फोटो और ऑडियो साझा करने की सुविधाएँ तैयार की जा रही हैं।",
