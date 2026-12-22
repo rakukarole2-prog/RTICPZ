@@ -140,6 +140,16 @@ class MainActivity : Activity() {
         actionButton("Quiet Mode") { showPlannedFeature("Quiet Mode", "Set a quiet period for notifications. Scheduled notification delivery is not connected yet.") }
         actionButton("Caption Appearance") { showPlannedFeature("Caption Appearance", "Choose caption size, contrast and background for easier reading. Video caption rendering is not connected yet.") }
         actionButton("Accessibility") { showPlannedFeature("Accessibility", "Accessibility options for readable text, screen readers and reduced motion. Full accessibility testing is still required.") }
+        actionButton("Private Playlist Controls") { showPlannedFeature("Private Playlist Controls", "Choose whether a playlist is private or public before sharing. Account-level privacy enforcement requires the server.") }
+        actionButton("Playlist Sorting") { showPlannedFeature("Playlist Sorting", "Arrange playlist items by title, date added or custom order. Persistent playlist data is required.") }
+        actionButton("Shuffle Playback") { showPlannedFeature("Shuffle Playback", "Play items in a randomized order when playlist playback is implemented.") }
+        actionButton("Repeat Playback") { showPlannedFeature("Repeat Playback", "Repeat the current item or the full playlist when playlist playback is implemented.") }
+        actionButton("Playback Quality") { showPlannedFeature("Playback Quality", "Choose Auto or an available video quality. Adaptive streaming and quality variants require media-server support.") }
+        actionButton("Subtitle Language") { showPlannedFeature("Subtitle Language", "Select from subtitle tracks supplied with a video. Subtitle track support is not connected yet.") }
+        actionButton("Clear Watch History") { showPlannedFeature("Clear Watch History", "Review and clear viewing history stored on this device. History storage and deletion controls must be implemented before use.") }
+        actionButton("Search Suggestions") { showPlannedFeature("Search Suggestions", "See helpful topic suggestions while searching. Suggestions will use privacy-respecting server search.") }
+        actionButton("Account Session Review") { showPlannedFeature("Account Session Review", "Review signed-in devices and end sessions you do not recognize. Secure account sessions are not implemented yet.") }
+        actionButton("Download and Storage Manager") { showPlannedFeature("Download and Storage Manager", "Review app media storage and manage offline items after a secure download feature is implemented.") }
         actionButton("Settings") { showSettings() }
     }
 
