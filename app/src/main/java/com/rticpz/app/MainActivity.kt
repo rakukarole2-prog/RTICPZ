@@ -878,6 +878,9 @@ class MainActivity : Activity() {
             val value = label.lowercase(Locale.ROOT)
             return when {
                 "media type" in value -> listOf("All media", "Video", "Photo", "Audio", "Podcast", "Movie", "Clip")
+                "reaction animation" in value -> listOf("Off", "Subtle", "Standard")
+                "reaction sound" in value -> listOf("Off", "Low", "Normal")
+                "default playlists to private" in value -> listOf("Private", "Unlisted", "Public")
                 "quality" in value -> listOf("Auto", "Low — 360p", "Standard — 480p", "HD — 720p", "Full HD — 1080p", "Original / up to 4K when supported")
                 "resolution" in value -> listOf("Auto", "360p", "480p", "720p", "1080p", "Original / 4K when supported")
                 "frame rate" in value -> listOf("Auto", "24 fps", "25 fps", "30 fps", "50 fps", "60 fps")
@@ -918,7 +921,7 @@ class MainActivity : Activity() {
             val value = label.lowercase(Locale.ROOT)
             return listOf("blocked words", "topic interests", "exclude topics", "search terms",
                 "channel description", "bio", "private note", "custom text", "keywords",
-                "budget limit", "reason note").any { it in value }
+                "budget limit", "reason note", "hide selected terms", "hide search topics").any { it in value }
         }
 
         fun isSafetyDefault(label: String): Boolean {
@@ -929,7 +932,8 @@ class MainActivity : Activity() {
                 "payouts locked", "gifting disabled", "disable external links", "disable unsupported external",
                 "creator attribution", "review before publish", "safe link validation", "card destination validation",
                 "bulk action confirmation", "delete permanently confirmation", "schedule confirmation",
-                "close ticket confirmation", "ai-content", "ai-generated",
+                "close ticket confirmation", "confirm item removal", "clear all watch history confirmation",
+                "confirm external sharing", "confirm before deleting", "clear saved items confirmation", "ai-content", "ai-generated",
                 "altered or ai", "audience suitability",
                 "suspicious comments", "potentially inappropriate", "comments with links",
                 "hold comments", "do not recommend age-restricted").any { it in value }
