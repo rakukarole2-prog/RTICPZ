@@ -318,12 +318,11 @@ class MainActivity : Activity() {
     }
 
     private fun showSearch() {
-        clearContent(); heading("Search")
-        note("Search RTICPZ creators and posts")
-        val field = android.widget.EditText(this).apply { hint="Enter creator name or topic"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE); setSingleLine(true); setPadding(12,10,12,10); setBackgroundColor(Color.rgb(45,45,45)) }
-        content.addView(field, LinearLayout.LayoutParams(-1,-2))
-        actionButton("Search") { val q=field.text.toString().trim(); showMessage(if(q.isBlank()) "Enter a creator name or topic." else "Search is offline in this installable build. No fake results are shown.") }
-        note("Real search results need the RTICPZ online content index.")
+        clearContent()
+        heading("Search RTICPZ")
+        note("Creator, video, audio and topic search will work when the online RTICPZ feed is connected.")
+        note("No sample results or fake trending list is included.")
+        actionButton("Back to Home") { showHome() }
     }
 
     private fun showComments(author: String) {
