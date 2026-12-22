@@ -94,15 +94,49 @@ class MainActivity : Activity() {
     private fun showAudioUpload() {
         clearContent()
         heading("Audio Upload")
-        note("Choose an audio file to inspect and preview on this device. Online publishing is not active yet.")
+        val prefs=getSharedPreferences("rticpz_audio_upload",MODE_PRIVATE)
+        val saved=prefs.getString("audio_uri",null)
+        if(selectedUri==null && !saved.isNullOrBlank()) try {
+            selectedUri=Uri.parse(saved)
+            selectedType=contentResolver.getType(selectedUri!!) ?: "audio/*"
+            selectedName=prefs.getString("audio_name","Saved audio") ?: "Saved audio"
+            selectedSize=querySize(selectedUri!!)
+        } catch (_:Exception) { selectedUri=null }
+        note("Choose audio from your phone and preview it locally. This screen saves a single audio draft record; it does not publish online.")
         actionButton("Choose audio file") { chooseMedia("audio/*") }
-        if (selectedUri != null && selectedType.startsWith("audio/")) {
-            showSelectedFile(content)
-            actionButton("Audio Details & Copyright") { showAudioRights() }
-        } else {
-            note("No audio file selected yet.")
+        if(selectedUri!=null && selectedType.startsWith("audio/")) showSelectedFile(content)
+        else note("No audio selected.")
+        val title=android.widget.EditText(this).apply {
+            hint="Audio title"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+            setText(prefs.getString("audio_title","")); setPadding(12,10,12,10); setBackgroundColor(Color.rgb(45,45,45))
+            content.addView(this,LinearLayout.LayoutParams(-1,-2))
         }
-        note("Before publishing, make sure you own the audio or have permission to use it.")
+        val creator=android.widget.EditText(this).apply {
+            hint="Artist / Creator"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+            setText(prefs.getString("audio_creator","")); setPadding(12,10,12,10); setBackgroundColor(Color.rgb(45,45,45))
+            content.addView(this,LinearLayout.LayoutParams(-1,-2))
+        }
+        val description=android.widget.EditText(this).apply {
+            hint="Description"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+            setText(prefs.getString("audio_description","")); minLines=3; setPadding(12,10,12,10); setBackgroundColor(Color.rgb(45,45,45))
+            content.addView(this,LinearLayout.LayoutParams(-1,-2))
+        }
+        val rights=android.widget.CheckBox(this).apply {
+            text="I confirm I own this audio or have permission to share it"
+            setTextColor(Color.WHITE); buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
+            isChecked=prefs.getBoolean("audio_rights_confirmed",false); content.addView(this)
+        }
+        actionButton("Save audio draft") {
+            if(selectedUri==null || !selectedType.startsWith("audio/")) { showMessage("Choose an audio file first."); return@actionButton }
+            if(title.text.toString().trim().isBlank() || creator.text.toString().trim().isBlank()) { showMessage("Enter audio title and creator/artist."); return@actionButton }
+            if(!rights.isChecked) { showMessage("Confirm audio rights before saving the draft."); return@actionButton }
+            prefs.edit().putString("audio_uri",selectedUri.toString()).putString("audio_name",selectedName)
+                .putString("audio_title",title.text.toString().trim()).putString("audio_creator",creator.text.toString().trim())
+                .putString("audio_description",description.text.toString().trim()).putBoolean("audio_rights_confirmed",true)
+                .putString("audio_draft_status","Saved locally").apply()
+            android.widget.Toast.makeText(this,"Audio draft saved on this device. Not uploaded.",android.widget.Toast.LENGTH_SHORT).show()
+        }
+        actionButton("Back to Music") { showMusic() }
     }
 
     private fun showAudioRights() {
