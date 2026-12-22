@@ -178,6 +178,50 @@ class MainActivity : Activity() {
         actionButton("Back to More") { showMore() }
     }
 
+    private fun showPolicy(title: String) {
+        clearContent()
+        heading(title)
+        val text = when (title) {
+            "Privacy Policy" -> listOf(
+                "RTICPZ should collect only information needed to provide and protect the service.",
+                "Do not publish passwords, OTPs, identity documents, precise location, school details or private contact information.",
+                "Profile visibility and media visibility must be enforced by the server, not only by a switch on this device.",
+                "Users must be able to request account data export and deletion through a verified account process.",
+                "This in-app summary is a draft notice. A complete jurisdiction-specific privacy notice and retention schedule are required before public launch."
+            )
+            "Terms & Conditions" -> listOf(
+                "Use RTICPZ lawfully and provide accurate account and content information.",
+                "You may upload only content you created, own or are authorized to distribute.",
+                "Do not upload unlawful, harmful, deceptive, infringing or privacy-violating content.",
+                "RTICPZ may review reports and apply proportionate actions under published rules, with an appeal route.",
+                "This is a draft summary, not final legal terms. Obtain legal review before public launch."
+            )
+            "Copyright Policy" -> listOf(
+                "Upload only movies, videos, photos and audio that you own or have permission to distribute.",
+                "A movie being available elsewhere does not give permission to copy or redistribute it.",
+                "Rights declarations and supporting license evidence must be reviewed before public movie distribution.",
+                "Rights holders need a complaint route; uploaders need a counter-notice and appeal route.",
+                "Offline downloads must be enabled only when the applicable license explicitly permits them."
+            )
+            "Community Guidelines" -> listOf(
+                "Treat people respectfully. Do not harass, threaten, exploit or impersonate others.",
+                "Do not share private information or images of people without appropriate permission.",
+                "Do not post dangerous challenges, exploitative material or content that puts young people at risk.",
+                "Use report and block tools for safety concerns. Serious reports require trained human review.",
+                "The final guidelines and moderation process must be reviewed before public uploads are opened."
+            )
+            else -> listOf(
+                "Use report and block controls when content or an account appears unsafe.",
+                "RTICPZ must provide clear reporting categories, review status, reasoned decisions and an appeal route.",
+                "Live streaming, public live chat, gifts and payouts remain disabled until moderation and age safeguards are independently tested.",
+                "Protect account credentials. RTICPZ staff must never ask you to share a password or OTP."
+            )
+        }
+        text.forEachIndexed { index, item -> note("${index + 1}. $item") }
+        note("Important: this is an in-app draft information page. It does not replace final legal documents or server-enforced controls.")
+        actionButton("Back to More") { showMore() }
+    }
+
     private fun showMore() {
         clearContent()
         heading("More")
@@ -1270,6 +1314,11 @@ class MainActivity : Activity() {
         addToggle("Reduce animations", "reduce_animations", false)
         heading("Settings & Controls")
         actionButton("All Feature Settings") { showAllFeatureSettings() }
+        actionButton("Privacy Policy") { showPolicy("Privacy Policy") }
+        actionButton("Terms & Conditions") { showPolicy("Terms & Conditions") }
+        actionButton("Copyright Policy") { showPolicy("Copyright Policy") }
+        actionButton("Community Guidelines") { showPolicy("Community Guidelines") }
+        actionButton("Safety Center") { showPolicy("Safety Center") }
         actionButton("Movie Library Settings") { showSettingsSection("Movie Library") }
         actionButton("Photo Upload Settings") { showSettingsSection("Photo Upload") }
         actionButton("Account Settings") { showSettingsSection("Account Settings") }
