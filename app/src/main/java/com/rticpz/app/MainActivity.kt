@@ -92,10 +92,42 @@ class MainActivity : Activity() {
 
     private fun showMusic() {
         clearContent()
-        heading("Music")
-        note("Music and audio discovery will appear here.")
-        actionButton("Choose audio to preview") { chooseMedia("audio/*") }
-        note("Online music library, playlists and creator uploads need the media server.")
+        heading("Music & Audio")
+        note("Music and audio tools. Local file selection works; online catalogues and publishing need the server.")
+        actionButton("Audio Upload") { showAudioUpload() }
+        actionButton("Music Library") { showPlannedFeature("Music Library", "Browse rights-cleared music and audio. A licensed catalogue and media server are required.") }
+        actionButton("Sound Search") { showPlannedFeature("Sound Search", "Search the RTICPZ sound catalogue by title, creator or category. The searchable catalogue is not connected yet.") }
+        actionButton("Playlists") { showPlannedFeature("Playlists", "Create and organize video and music playlists. Persistent playlist storage and playback are still required.") }
+        actionButton("Audio Details & Copyright") { showAudioRights() }
+    }
+
+    private fun showAudioUpload() {
+        clearContent()
+        heading("Audio Upload")
+        note("Choose an audio file to inspect and preview on this device. Online publishing is not active yet.")
+        actionButton("Choose audio file") { chooseMedia("audio/*") }
+        if (selectedUri != null && selectedType.startsWith("audio/")) {
+            showSelectedFile(content)
+            actionButton("Audio Details & Copyright") { showAudioRights() }
+        } else {
+            note("No audio file selected yet.")
+        }
+        note("Before publishing, make sure you own the audio or have permission to use it.")
+    }
+
+    private fun showAudioRights() {
+        clearContent()
+        heading("Audio Details & Copyright")
+        note(if (selectedUri != null && selectedType.startsWith("audio/")) {
+            "Selected file: $selectedName"
+        } else {
+            "No audio file selected. Choose an audio file from Music > Audio Upload."
+        })
+        note("Required details for a future upload: audio title, creator/artist, description, language and category.")
+        note("Copyright check: upload only audio you created, own, or are licensed/authorized to distribute.")
+        note("Do not upload commercial songs, samples or recordings without the required rights. A rights declaration, reporting, takedown and appeal process must be connected before public publishing.")
+        actionButton("Choose audio file") { showAudioUpload() }
+        actionButton("Back to Music") { showMusic() }
     }
 
     private fun showLive() {
@@ -108,9 +140,21 @@ class MainActivity : Activity() {
     private fun showPodcasts() {
         clearContent()
         heading("Podcasts")
-        note("Discover and listen to podcasts on RTICPZ.")
+        note("Podcast listening and publishing area. Local audio selection works; online publishing needs the server.")
+        actionButton("Podcast Upload") { showPodcastUpload() }
+        actionButton("Podcast Episodes") { showPlannedFeature("Podcast Episodes", "Organize podcast episodes by show, episode number, title and release date. Server-backed episode publishing is not connected yet.") }
+    }
+
+    private fun showPodcastUpload() {
+        clearContent()
+        heading("Podcast Upload")
+        note("Select a podcast audio file on this device. Publishing and episode hosting are not active yet.")
         actionButton("Choose podcast audio") { chooseMedia("audio/*") }
-        note("Podcast publishing, episodes and subscriptions will connect after the server is built.")
+        if (selectedUri != null && selectedType.startsWith("audio/")) showSelectedFile(content)
+        else note("No podcast audio selected yet.")
+        note("Podcast title, episode title, description, creator details and copyright/permission confirmation will be required before publishing.")
+        actionButton("Audio Details & Copyright") { showAudioRights() }
+        actionButton("Podcast Episodes") { showPlannedFeature("Podcast Episodes", "Organize podcast episodes by show, episode number, title and release date. Server-backed episode publishing is not connected yet.") }
     }
 
     private fun showMore() {
@@ -133,7 +177,7 @@ class MainActivity : Activity() {
         actionButton("LiveZone") { showPlannedFeature("LiveZone", "Live broadcasts with safety and moderation controls.") }
         actionButton("Watch History") { showWatchHistory() }
         actionButton("Continue Watching") { showContinueWatching() }
-        actionButton("Playlists") { showPlannedFeature("Playlists", "Create and organize personal video and audio playlists. Persistent playlist storage is still required.") }
+        actionButton("Playlists") { showPlannedFeature("Playlists", "Create and organize personal video and music playlists. Persistent playlist storage is still required.") }
         actionButton("Categories") { showPlannedFeature("Categories", "Browse content by topics such as education, entertainment, music and local creators. Live catalogues need the server.") }
         actionButton("Search History") { showPlannedFeature("Search History", "Review and clear recent searches. Search logging and privacy controls are not connected yet.") }
         actionButton("Recently Viewed Creators") { showPlannedFeature("Recently Viewed Creators", "Quickly revisit creator profiles you have opened. Profile history is not connected yet.") }
