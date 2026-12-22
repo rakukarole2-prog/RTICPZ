@@ -1,0 +1,89 @@
+# RTICPZ Master Feature Checklist
+
+This is the project acceptance checklist. A feature is not considered complete because a screen or button exists; it must work end-to-end, be tested, and have the required backend, security rules, moderation and operational support.
+
+## Current build baseline
+- [x] Android project builds a Debug APK in GitHub Actions.
+- [x] Main navigation: Home, Subs, Music, Live, Podcasts, More.
+- [x] Local device media picker and basic local preview (photo/video/audio).
+- [ ] Signed Release APK and release-signing process.
+- [ ] Final QA on supported Android devices.
+- [ ] Approved RTICPZ logo asset integrated into launcher icon, splash and app header.
+
+## App shell and accounts
+- [ ] English is the first-launch default throughout every screen.
+- [ ] Language selector in Settings.
+- [ ] Sign-up, sign-in, sign-out, OTP/email verification and account recovery.
+- [ ] User/creator profiles, profile editing, avatar and bio.
+- [ ] Account deletion/export and privacy controls.
+- [ ] Secure sessions, abuse throttling and account protection.
+
+## Home, discovery and subscriptions
+- [ ] Real server-backed feed with pagination and refresh.
+- [ ] Search creators, posts, topics and audio.
+- [ ] Subs tab and subscription management.
+- [ ] Recommendations with teen-safe controls and transparent preferences.
+- [ ] Share, save, report and block controls.
+
+## Publishing and media
+- [ ] Upload photos, short/long videos and audio.
+- [ ] Resumable uploads, progress, retry, size/type limits and storage cleanup.
+- [ ] Captions, thumbnails, visibility, drafts and playlists.
+- [ ] Editor: trim, crop, music/sound, stickers, text, filters/effects and voice-over.
+- [ ] Playback speed: slow, normal and fast.
+- [ ] 4K support only where device, network, storage and service can reliably handle it.
+- [ ] Copyright checks, rights declarations, takedown and appeal workflow.
+
+## Community features
+- [ ] Server-backed BOOM reaction (green visual/audio treatment; not a heart clone).
+- [ ] BOOMER feature and rules.
+- [ ] Comments, replies, moderation, reporting and creator controls.
+- [ ] Notifications and subscription updates.
+- [ ] Blocking, muting, spam controls and safe defaults.
+
+## Music and podcasts
+- [ ] Licensed/rights-cleared audio catalogue and creator-owned uploads.
+- [ ] Music search, playback, playlists and attribution.
+- [ ] Podcast shows, episodes, subscriptions and playback.
+
+## Live
+- [ ] Live broadcast infrastructure, chat, reporting and moderation.
+- [ ] Stream health, access controls and age-appropriate safeguards.
+- [ ] Live gifts are disabled until legal, safety, payment and age requirements are reviewed.
+
+## Creator Studio
+- [ ] Server-backed views, watch time, retention and audience analytics.
+- [ ] BOOM/BOOMER metrics and creator task eligibility.
+- [ ] Creator help, policy status and appeals.
+- [ ] Revenue dashboard only after verified ad and payment systems exist.
+
+## Ads, business and payments
+- [ ] Advertiser request and admin approval workflow.
+- [ ] Geographic targeting with privacy safeguards.
+- [ ] Ad placement, frequency caps, disclosures and content suitability controls.
+- [ ] Creator revenue-share rules and transparent reporting.
+- [ ] Payments/payouts are not active until legal, tax, payment-provider, fraud and age/guardian requirements are satisfied. No payout promises in demo UI.
+
+## Admin, trust and safety
+- [ ] Admin Control Room with role-based access and audit logs.
+- [ ] Moderation queue, user reports, appeals and repeat-abuse handling.
+- [ ] Teen privacy defaults, age-appropriate recommendations and contact protections.
+- [ ] Content labels, safety notices and human escalation for serious reports.
+- [ ] Data minimization, retention/deletion rules and incident response.
+
+## Named RTICPZ areas
+- [ ] SoundBox
+- [ ] Creator Lounge
+- [ ] FanCircle
+- [ ] QuickClips
+- [ ] LiveZone
+- [ ] Admin Control Room
+
+## Required acceptance rule
+Before any build is called FINAL, test every checklist item and mark it:
+- WORKING: end-to-end tested.
+- PARTIAL/DEMO: visible or locally simulated only.
+- BACKEND/EXTERNAL REQUIRED: needs server, licensed service, payment provider or operational setup.
+- MISSING: not implemented.
+
+A successful GitHub Debug build alone is not a final product acceptance test.
