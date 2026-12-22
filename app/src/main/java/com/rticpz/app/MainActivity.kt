@@ -1001,7 +1001,7 @@ class MainActivity : Activity() {
     private fun showCreate() {
         clearContent()
         heading("Video Upload & Publishing")
-        note("Choose a video or a full-length movie, complete its details and save a draft. Select Movies as the category for a film. Online upload is not connected yet.")
+        note("Choose a video, enter its details and save a local draft. This build prepares files on your phone; online publishing is not included.")
         note("Publish only videos or films you created, own, or have permission to distribute. Movie streaming and offline downloads will require rights checks and server support.")
         val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
         if (selectedUri == null) {
@@ -1106,13 +1106,13 @@ class MainActivity : Activity() {
         val scheduleTime = field("Schedule time (24-hour HH:MM)", "schedule_time", "18:30")
 
         val quality = spinner("15. Preferred video quality", "quality", listOf("Auto", "Low Quality (360p)", "Standard Quality (480p)", "High Quality (720p/1080p)", "Original Quality (up to 4K if supported)"))
-        note("Processing status: Not started — waiting for server connection.")
+        note("Local preparation status: No file processing or upload has started.")
         val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = 0
         }
         content.addView(progress, LinearLayout.LayoutParams(-1, -2))
-        note("Upload progress: 0% (file is selected locally; no upload has started).")
+        note("Online upload progress is unavailable in this offline build.")
 
         settingsRow("Upload & publishing settings") { showSettingsSection("Upload") }
         actionButton("Open Video Editor") { showVideoEditor() }
@@ -1144,20 +1144,19 @@ class MainActivity : Activity() {
                 .apply()
             android.widget.Toast.makeText(this, "Video draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
-        actionButton("Start upload") {
+        actionButton("Prepare local publish details") {
             if (selectedUri == null || !selectedType.startsWith("video/")) {
                 showMessage("Please choose a video first.")
             } else if (title.text.toString().isBlank()) {
                 showMessage("Please enter a video title.")
             } else {
-                showMessage("Your video details are ready, but the RTICPZ upload server is not connected. No file has been uploaded. Progress and processing will activate after backend integration.")
+                showMessage("Video details are ready and saved locally. No online upload or publishing was performed.")
             }
         }
-        actionButton("Retry upload") {
-            showMessage("There is no failed upload to retry because the upload server is not connected yet.")
-        }
+        
         actionButton("View saved drafts") { showDrafts() }
     }
+
 
 
     private fun showVideoEditor() {
