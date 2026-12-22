@@ -241,7 +241,6 @@ class MainActivity : Activity() {
         actionButton("SoundBox") { showPlannedFeature("SoundBox", "Audio discovery, saved sounds and licensed creator audio.") }
         actionButton("Creator Lounge") { showPlannedFeature("Creator Lounge", "Creator learning, announcements and community resources.") }
         actionButton("FanCircle") { showPlannedFeature("FanCircle", "A place for creators to connect with their supporters.") }
-        actionButton("QuickClips") { showPlannedFeature("QuickClips", "A dedicated space for short-form video posts.") }
         actionButton("LiveZone") { showPlannedFeature("LiveZone", "Live broadcasts with safety and moderation controls.") }
         actionButton("Watch History") { showWatchHistory() }
         actionButton("Continue Watching") { showContinueWatching() }
