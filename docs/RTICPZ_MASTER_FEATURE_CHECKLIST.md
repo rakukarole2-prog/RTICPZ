@@ -326,3 +326,20 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - [ ] Integrate the approved existing RTICPZ logo asset into app icon, splash and header; do not create a replacement logo.
 - [ ] Run clean Android build, automated tests, static checks and physical-device QA; verify release signing and produce a release APK only after all release gates pass.
 - Status: the new screens/index are code changes only. Online services, secure backend enforcement, movie streaming/downloads, approved logo integration and final QA remain incomplete. Debug build success alone is not a release-ready app.
+
+
+## Completion pass — 2026-12-22
+- [x] Added in-app draft information pages for Privacy Policy, Terms & Conditions, Copyright Policy, Community Guidelines and Safety Center. These are draft summaries, not final legal documents.
+- [x] Added a direct All Feature Settings index entry in More.
+- [x] Hardened Android manifest defaults: disable Android backup for app data and disallow cleartext HTTP traffic.
+- [x] Removed the separate QuickClips navigation destination to keep the product video-platform focused and avoid a second short-video destination; short videos remain part of the normal video upload/feed model.
+- [x] Added migration 004 for movie catalogue metadata, media rights review records, offline-download entitlements and a private Supabase media bucket with per-owner object policies.
+- [ ] Migration 004 is a reviewed code draft only; inspect it in the actual Supabase project, test SQL in a non-production environment, then apply migrations 001–004 in order. GitHub commit does not deploy database changes.
+- [ ] Implement trusted server endpoints for media upload finalization, transcoding, feed visibility, movie publication approval, signed streaming and download links, entitlement expiry/revocation, rights territory and licence-window checks.
+- [ ] Implement secure sign-in, verified account recovery, age/guardian eligibility, moderation and appeal workflows before public UGC access.
+- [ ] Add end-to-end client integration for auth, posts, subscriptions, comments, BOOM/BOOMER, notifications, reports, profile, search, movie catalogue and storage; current Android screens remain partly local/demo.
+- [ ] Add privacy notice, final terms, community/copyright policies, retention schedule, support contacts and required legal review for India and launch territories.
+- [ ] Add approved RTICPZ logo asset to launcher icon, splash and app header after locating the already-approved source asset; no replacement logo generated.
+- [ ] Add automated unit/instrumentation tests, database RLS tests, storage-policy tests, abuse tests, low-network tests, accessibility review and physical Android device QA.
+- [ ] Configure a protected release signing key outside GitHub source, produce signed release APK/AAB, verify checksum, install/upgrade path and crash-free operation.
+- Status: code changes have been committed; latest build must complete successfully and pass device/security/backend QA. The app is not yet production-ready. Live, direct messaging, gifts, purchases, ads and creator payouts remain disabled until safety, legal and payment gates are met.
