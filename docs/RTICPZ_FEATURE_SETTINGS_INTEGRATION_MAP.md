@@ -4,9 +4,9 @@ Purpose: map the RTICPZ product feature plan to the existing canonical settings 
 
 ## Important count reconciliation
 - The product target discussed with the owner is 124 major features.
-- The latest source audit recorded in RTICPZ_MASTER_FEATURE_CHECKLIST.md reports 122 unique canonical settings groups, 917 listed control entries, and 875 distinct control labels.
-- Therefore, do not call this a verified 124-feature-to-settings match yet. The 124 feature target and the 122 settings-group registry are different inventories and must be reconciled by feature ID.
-- The earlier 391-control count (223 + 168) is an older partial snapshot. It is superseded by later additions recorded in the checklist. The current documented inventory is 917 entries / 875 distinct labels, not 399.
+- A fresh source inspection of MainActivity.kt finds 124 declared settings-group keys, with no duplicate group keys. A syntax-aware count must include the final Admin Control Room group; the captured groups contain 1,031 entries plus its 6 controls, for 1,037 setting entries in the current registry.
+- This verifies 124 settings groups in code, but does not by itself prove that the separate 124 product-feature IDs have been matched one-by-one. The authoritative numbered feature register still needs to be reconciled by stable feature ID.
+- The old 391-control count is an earlier partial checkpoint and is not the current complete settings inventory.
 - Repeated labels across different groups may be valid contextual controls; do not delete them automatically. Duplicate group keys and repeated labels within one group must be eliminated.
 
 ## One canonical settings rule
@@ -64,7 +64,19 @@ Do not add these as duplicate feature groups if the 124 register already contain
 ## Acceptance status
 - Mapping document created: yes.
 - 124 numbered feature rows matched one-by-one: not yet verified; authoritative numbered list is required.
-- Settings inventory count: latest documented 122 unique groups / 917 control entries / 875 distinct labels.
+- Settings registry source audit: 124 declared groups / 1,037 setting entries; duplicate group keys not found. Exact 124 product-feature ID crosswalk remains unverified.
 - Settings compile/device behavior: pending.
 - Online/backend functions: pending and intentionally separate from the APK-first local UI phase.
 - Release APK: do not produce until the feature/settings map, build, tests and release gates pass.
+
+
+## UI routing corrections applied (2026-12-22)
+- [x] Profile screen now opens the dedicated "My profile" settings group rather than sending the user to the general Settings landing page.
+- [x] The "My profile" group now contains profile identity, username/profile URL, bio, profile photo/cover, visibility, creator badge, discovery, links and public preview controls.
+- [x] "Account Settings" now contains account-level actions and verified-contact/account lifecycle items; profile presentation controls were removed from this group.
+- [x] Removed the separate global quick-toggle block from the central Settings landing page. It had stored parallel values outside the canonical feature panels.
+- [x] Removed generic fallback settings. An unconfigured feature now reports that its dedicated settings panel is not configured instead of showing unrelated placeholder toggles.
+- [ ] ProfileHubActivity still needs integration with the canonical profile settings store; its current profile editor uses a separate local preference namespace. Do not claim profile settings are fully unified until this is fixed and tested.
+- [ ] Audit every feature screen's settings shortcut and connect it to the matching canonical group, including small settings embedded in feature screens.
+- [ ] Replace label-based control inference with explicit setting metadata (control type, default, validation, scope, dependency and reset behavior).
+- [ ] Run build and device tests; local preference toggles are not proof of server-side enforcement.
