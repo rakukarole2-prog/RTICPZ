@@ -259,6 +259,16 @@ Every major feature must have a dedicated settings panel containing the controls
 - [ ] Connect server-required settings to authenticated backend enforcement; local checkbox storage alone does not implement the underlying feature.
 - Audit result: 122 unique groups and 764 unique listed control labels after merging duplicate group entries. This is a code inventory count, not a claim that all controls are functional or that every feature is complete.
 
+## Duplicate and completeness verification (2026-12-22)
+- [x] Verified the current Android settings registry has 122 group entries and 122 unique group names; no duplicate group keys remain.
+- [x] Verified no repeated control labels occur inside the same feature group.
+- [ ] 37 control labels are reused across different groups (727 distinct labels across 764 entries); these are context-specific repeats, not necessarily duplicate features. Review semantics before consolidating.
+- [x] Added alias routing for the eight previously uncovered feature screen labels (Private Playlist Controls, Playlist Sorting, Shuffle Playback, Repeat Playback, Playback Quality, Subtitle Language, Clear Watch History, Search Suggestions) to their existing canonical settings groups.
+- [ ] Audit every visible feature action and all future-feature ideas from the master requirements against the settings registry; this source-code pass cannot certify all feature functionality.
+- [ ] Compile and run APK, then test all 122 panels and settings behavior on device.
+- [ ] Backend-required functions remain unimplemented until authenticated services and safeguards are available.
+- Result: no duplicate settings-group keys; no within-group duplicate controls found; 8 previously unmapped aliases now route to existing settings groups. Cross-group repeated labels remain and should only be merged if their meaning is identical.
+
 ## Required acceptance rule
 Before any build is called FINAL, test every checklist item and mark it:
 - WORKING: end-to-end tested.
