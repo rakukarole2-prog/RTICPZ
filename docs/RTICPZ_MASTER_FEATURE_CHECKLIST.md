@@ -125,6 +125,8 @@ This is the project acceptance checklist. A feature is not considered complete b
 
 ## Admin, trust and safety
 - [ ] Admin Control Room with role-based access and audit logs.
+- [ ] Owner Control Room (setup preview added to Android app; secure owner-only access is not implemented yet).
+- [ ] Owner sections: User Management, Creator Approval, Advertiser Approval, Ad Campaign Management, Content Reports, Copyright Complaints, Appeals, Fraud Detection, Monetization Approval, Admin Activity Logs (all require backend workflows and authorization).
 - [ ] Moderation queue, user reports, appeals and repeat-abuse handling.
 - [ ] Teen privacy defaults, age-appropriate recommendations and contact protections.
 - [ ] Content labels, safety notices and human escalation for serious reports.
