@@ -214,15 +214,18 @@ class MainActivity : Activity() {
         actionButton("Create Video / Upload") { showCreate() }
         actionButton("Upload Photo") { showPhotoUpload() }
         actionButton("Upload Audio") { showAudioUpload() }
-        actionButton("Video Editor — edit plan") { showVideoEditor() }
+        actionButton("Video Editor — edit setup") { showVideoEditor() }
         actionButton("Creator Desk") { showDashboard() }
         actionButton("My Profile") { showProfile() }
         actionButton("Video Drafts") { showDrafts() }
-        actionButton("Saved Posts") { showSavedPosts() }
-        actionButton("Local Comments") { showComments("Local post") }
-        actionButton("Local Report History") { showReportHistory() }
+        actionButton("Watch History") { showWatchHistory() }
         actionButton("Settings") { showSettings() }
-        note("Live streaming, online search, movie/music catalogues, subscriptions, notifications, server moderation, ads and creator payouts are not active in this offline install build. No demo screens are included for them.")
+        actionButton("Privacy Policy") { showPolicy("Privacy Policy") }
+        actionButton("Terms & Conditions") { showPolicy("Terms & Conditions") }
+        actionButton("Copyright Policy") { showPolicy("Copyright Policy") }
+        actionButton("Community Guidelines") { showPolicy("Community Guidelines") }
+        actionButton("Safety Center") { showPolicy("Safety Center") }
+        note("Online feed, public publishing, subscriptions, search, comments, reports, live, podcasts, ads and creator payouts require the server phase and are not presented as working features here.")
     }
 
     private fun weightParams() = LinearLayout.LayoutParams(0, -2, 1f)
@@ -334,10 +337,25 @@ class MainActivity : Activity() {
     }
 
     private fun showWatchHistory() {
-        clearContent(); heading("Watch History")
-        note("Playback history is not recorded in this offline installable build.")
-        note("History will appear after the video player and account sync are connected.")
-        actionButton("Home") { showHome() }
+        clearContent()
+        heading("Local Watch History")
+        val history = getSharedPreferences("rticpz_watch_history", MODE_PRIVATE)
+        val items = (history.getString("items", "") ?: "").split("\\n").filter { it.isNotBlank() }
+        if (items.isEmpty()) {
+            note("No videos have been played in this app yet.")
+        } else {
+            items.forEachIndexed { index, item -> dashboardRow("${index + 1}. Recently played", item) }
+            actionButton("Clear watch history") {
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Clear local watch history?")
+                    .setMessage("This removes the playback list stored on this phone.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Clear") { _, _ -> history.edit().clear().apply(); showWatchHistory() }
+                    .show()
+            }
+        }
+        note("This list is stored only on this phone. It is not synced to an online RTICPZ account.")
+        actionButton("Back to More") { showMore() }
     }
 
     private fun showContinueWatching() {
