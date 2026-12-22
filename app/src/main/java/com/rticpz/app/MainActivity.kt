@@ -233,6 +233,31 @@ class MainActivity : Activity() {
         card.addView(TextView(this).apply { text = message; textSize = 14f; setTextColor(Color.WHITE); setPadding(0, 4, 0, 10) })
         val prefs = getSharedPreferences("rticpz_post_actions", MODE_PRIVATE)
         val key = author.hashCode().toString()
+
+        // RTICPZ Like and Connect are separate from BOOM and BOOMER.
+        // These interactions are local demos until account services are connected.
+        val socialRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val like = Button(this).apply {
+            isAllCaps = false
+            text = "Like " + prefs.getInt("like_" + key, 0)
+            setOnClickListener {
+                val count = prefs.getInt("like_" + key, 0) + 1
+                prefs.edit().putInt("like_" + key, count).apply()
+                text = "Like " + count
+            }
+        }
+        val connect = Button(this).apply {
+            isAllCaps = false
+            text = if (prefs.getBoolean("connect_" + key, false)) "Connected ✓" else "Connect"
+            setOnClickListener {
+                val next = !prefs.getBoolean("connect_" + key, false)
+                prefs.edit().putBoolean("connect_" + key, next).apply()
+                text = if (next) "Connected ✓" else "Connect"
+            }
+        }
+        socialRow.addView(like, LinearLayout.LayoutParams(0, -2, 1f))
+        socialRow.addView(connect, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(socialRow)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val boom = Button(this).apply {
             isAllCaps = false
