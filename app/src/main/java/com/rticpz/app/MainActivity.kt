@@ -162,18 +162,7 @@ class MainActivity : Activity() {
     private fun showOwnerControlRoom() {
         clearContent()
         heading("Owner Control Room")
-        note("Owner administration workspace — setup preview only. This starter build has no verified sign-in or server-side owner role yet. Do not use this screen to make real moderation, advertising or monetization decisions.")
-        note("The sections below are interface placeholders. Each requires secure backend permissions, recorded decisions and audit history before launch.")
-        actionButton("User Management") { showPlannedFeature("User Management", "Review user accounts, account status and safety actions. Requires verified admin roles and server-backed user records.") }
-        actionButton("Creator Approval") { showPlannedFeature("Creator Approval", "Review creator applications and approve or reject them with a recorded reason. Requires an application queue and server workflow.") }
-        actionButton("Advertiser Approval") { showPlannedFeature("Advertiser Approval", "Review advertiser identity, business details and ad suitability before approval. Requires verification and an approval queue.") }
-        actionButton("Ad Campaign Management") { showPlannedFeature("Ad Campaign Management", "Review, schedule, pause and monitor campaigns with targeting, disclosure and frequency controls. Ad delivery is not connected.") }
-        actionButton("Content Reports") { showPlannedFeature("Content Reports", "Review reported posts, profiles and comments, record decisions and escalate serious safety issues. Online moderation queue is not connected.") }
-        actionButton("Copyright Complaints") { showPlannedFeature("Copyright Complaints", "Review rights complaints, supporting information, takedown decisions and counter-notices. A complete copyright workflow is required.") }
-        actionButton("Appeals") { showPlannedFeature("Appeals", "Review appeals against moderation or account decisions and record an impartial outcome. Server-backed case history is required.") }
-        actionButton("Fraud Detection") { showPlannedFeature("Fraud Detection", "Review suspicious activity signals and refer cases for human review. Automated detection is not active and must not make unreviewed punitive decisions.") }
-        actionButton("Monetization Approval") { showPlannedFeature("Monetization Approval", "Review creator eligibility and policy requirements before monetization. Payments and payouts are not active.") }
-        actionButton("Admin Activity Logs") { showPlannedFeature("Admin Activity Logs", "View a tamper-resistant record of administrative actions, timestamps and decision reasons. Secure server-side audit logging is required.") }
+        note("Owner tools are hidden from normal app navigation in this offline install. Real owner access requires verified identity, secure backend roles, MFA and audit logs.")
         actionButton("Back to More") { showMore() }
     }
 
@@ -236,7 +225,7 @@ class MainActivity : Activity() {
         actionButton("Saved Posts") { showSavedPosts() }
         actionButton("Recommendations") { showRecommendations() }
         actionButton("Report History") { showReportHistory() }
-        actionButton("Owner Control Room (Setup Preview)") { showOwnerControlRoom() }
+        
         actionButton("SoundBox") { showPlannedFeature("SoundBox", "Audio discovery, saved sounds and licensed creator audio.") }
         actionButton("Creator Lounge") { showPlannedFeature("Creator Lounge", "Creator learning, announcements and community resources.") }
         actionButton("FanCircle") { showPlannedFeature("FanCircle", "A place for creators to connect with their supporters.") }
