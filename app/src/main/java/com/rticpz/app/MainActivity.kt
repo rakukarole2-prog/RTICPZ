@@ -667,44 +667,15 @@ class MainActivity : Activity() {
         dashboardRow("Creator profile", if (prefs.getBoolean("creator_profile", false)) "Enabled" else "Off")
         dashboardRow("Creator links", prefs.getString("creator_links", "").orEmpty().ifBlank { "Not added" })
         actionButton("Open full profile settings (1–10)") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
-        actionButton("Edit basic profile") { showEditProfile() }
+        actionButton("Edit basic profile") { showSettingsSection("My profile") }
         actionButton("Profile Settings") { showSettingsSection("My profile") }
         actionButton("Account Settings") { showSettingsSection("Account Settings") }
         actionButton("Notifications") { showNotifications() }
     }
 
     private fun showEditProfile() {
-        clearContent()
-        heading("Edit profile")
-        val prefs = getSharedPreferences("rticpz_profile", MODE_PRIVATE)
-        val name = android.widget.EditText(this).apply {
-            hint = "Your name"
-            setText(prefs.getString("name", ""))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            setSingleLine(true)
-        }
-        val bio = android.widget.EditText(this).apply {
-            hint = "Write about yourself"
-            setText(prefs.getString("bio", ""))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            minLines = 3
-        }
-        content.addView(name, LinearLayout.LayoutParams(-1, -2))
-        content.addView(bio, LinearLayout.LayoutParams(-1, -2))
-        actionButton("Save profile") {
-            val cleanName = name.text.toString().trim()
-            if (cleanName.isBlank()) {
-                showMessage("Please enter your name.")
-            } else {
-                prefs.edit().putString("name", cleanName).putString("bio", bio.text.toString().trim()).apply()
-                android.widget.Toast.makeText(this, "Profile saved on this device", android.widget.Toast.LENGTH_SHORT).show()
-                showProfile()
-            }
-        }
-        actionButton("Back") { showProfile() }
-        note("This information is currently saved only on this device.")
+        // Keep one profile editor and one storage location to prevent split profile values.
+        showSettingsSection("My profile")
     }
 
     private fun showNotifications() {
@@ -951,7 +922,10 @@ class MainActivity : Activity() {
 
         controls.forEachIndexed { index, label ->
             val key = (keySection + "_" + index).replace(" ", "_").replace("&", "and").lowercase(Locale.ROOT)
-            if (label.equals("Reset language preference", ignoreCase = true)) {
+            if (label.equals("Reset language preference", ignoreCase = true) ||
+                label.equals("Reset recommendations", ignoreCase = true) ||
+                label.equals("Reset category preferences", ignoreCase = true) ||
+                label.equals("Reset feed preferences", ignoreCase = true)) {
                 actionButton(label) {
                     val edit = prefs.edit()
                     controls.indices.forEach { resetIndex ->
@@ -984,9 +958,13 @@ class MainActivity : Activity() {
                     setText(prefs.getString(key + "_text", ""))
                     setSingleLine(false)
                     minLines = 1
-                    setOnFocusChangeListener { _, hasFocus ->
-                        if (!hasFocus) prefs.edit().putString(key + "_text", text.toString()).apply()
-                    }
+                    addTextChangedListener(object : android.text.TextWatcher {
+                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                            prefs.edit().putString(key + "_text", s?.toString().orEmpty()).apply()
+                        }
+                        override fun afterTextChanged(s: android.text.Editable?) {}
+                    })
                 }
                 content.addView(input, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
             } else if (label.lowercase(Locale.ROOT).contains("volume")) {
