@@ -743,8 +743,7 @@ class MainActivity : Activity() {
         val scheduleTime = field("Schedule time (24-hour HH:MM)", "schedule_time", "18:30")
 
         val quality = spinner("15. Preferred video quality", "quality", listOf("Auto", "Low Quality (360p)", "Standard Quality (480p)", "High Quality (720p/1080p)", "Original Quality (up to 4K if supported)"))
-        note("Local preparation status: No file processing or upload has started.")
-        note("No upload progress bar is shown because online transfer has not started in this offline build.")
+        note("Local draft status: file selection and draft details only. This screen does not transfer or publish files online.")
 
         settingsRow("Upload & publishing settings") { showSettingsSection("Upload") }
         actionButton("Open Video Editor") { showVideoEditor() }
@@ -776,18 +775,11 @@ class MainActivity : Activity() {
                 .apply()
             android.widget.Toast.makeText(this, "Video draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
-        actionButton("Prepare local publish details") {
-            if (selectedUri == null || !selectedType.startsWith("video/")) {
-                showMessage("Please choose a video first.")
-            } else if (title.text.toString().isBlank()) {
-                showMessage("Please enter a video title.")
-            } else {
-                showMessage("Video details are ready and saved locally. No online upload or publishing was performed.")
-            }
-        }
+
         
         actionButton("View saved drafts") { showDrafts() }
     }
+
 
 
 
