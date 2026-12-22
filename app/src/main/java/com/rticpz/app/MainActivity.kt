@@ -124,6 +124,7 @@ class MainActivity : Activity() {
         actionButton("Notifications") { showNotifications() }
         actionButton("Drafts") { showDrafts() }
         actionButton("Saved Posts") { showSavedPosts() }
+        actionButton("Report History") { showReportHistory() }
         actionButton("SoundBox") { showPlannedFeature("SoundBox", "Audio discovery, saved sounds and licensed creator audio.") }
         actionButton("Creator Lounge") { showPlannedFeature("Creator Lounge", "Creator learning, announcements and community resources.") }
         actionButton("FanCircle") { showPlannedFeature("FanCircle", "A place for creators to connect with their supporters.") }
@@ -265,7 +266,19 @@ class MainActivity : Activity() {
         }
         commentsRow.addView(comment, LinearLayout.LayoutParams(-1, -2))
         card.addView(commentsRow)
-        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        val safetyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val copy = Button(this).apply {
+            text = "कॉपी"; isAllCaps = false
+            setOnClickListener {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("RTICPZ post", message))
+                showMessage("पोस्ट का टेक्स्ट कॉपी हो गया।")
+            }
+        }
+        val report = Button(this).apply { text = "रिपोर्ट"; isAllCaps = false; setOnClickListener { reportPost(author, message) } }
+        safetyRow.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
+        safetyRow.addView(report, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(safetyRow)        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
     }
 
     private fun showSearch() {
@@ -328,6 +341,34 @@ class MainActivity : Activity() {
             val parts = item.split("|", limit = 2)
             dashboardRow(parts.firstOrNull() ?: "पोस्ट", parts.getOrNull(1) ?: "")
         }
+        if (saved.isNotEmpty()) {
+            actionButton("सभी सेव पोस्ट हटाएँ") {
+                android.app.AlertDialog.Builder(this).setTitle("सेव पोस्ट हटाएँ?")
+                    .setMessage("इस फोन में सेव सभी पोस्ट हट जाएँगी।").setNegativeButton("रद्द", null)
+                    .setPositiveButton("हटाएँ") { _, _ -> prefs.edit().remove("saved_posts").apply(); showSavedPosts() }.show()
+            }
+        }
+        actionButton("होम") { showHome() }
+    }
+
+    private fun reportPost(author: String, message: String) {
+        val reasons = arrayOf("स्पैम", "परेशान करने वाली सामग्री", "गलत जानकारी", "अनुचित सामग्री", "अन्य")
+        android.app.AlertDialog.Builder(this).setTitle("पोस्ट रिपोर्ट करें").setItems(reasons) { _, which ->
+            val prefs = getSharedPreferences("rticpz_reports", MODE_PRIVATE)
+            val old = prefs.getString("reports", "") ?: ""
+            val entry = author + " | " + reasons[which] + " | " + message
+            prefs.edit().putString("reports", listOf(old, entry).filter { it.isNotBlank() }.joinToString("\n")).apply()
+            showMessage("रिपोर्ट इस फोन में दर्ज हुई। यह अभी मॉडरेटर तक ऑनलाइन नहीं भेजी गई है।")
+        }.setNegativeButton("रद्द", null).show()
+    }
+
+    private fun showReportHistory() {
+        clearContent(); heading("Report History")
+        val prefs = getSharedPreferences("rticpz_reports", MODE_PRIVATE)
+        val reports = prefs.getString("reports", "") ?: ""
+        if (reports.isBlank()) note("अभी कोई रिपोर्ट दर्ज नहीं है।") else reports.split("\n").forEach { dashboardRow("दर्ज रिपोर्ट", it) }
+        note("ये रिपोर्ट केवल इस फोन में हैं; ऑनलाइन मॉडरेशन सर्वर अभी नहीं जुड़ा है।")
+        actionButton("रिपोर्ट इतिहास साफ़ करें") { prefs.edit().clear().apply(); showReportHistory() }
         actionButton("होम") { showHome() }
     }
 
