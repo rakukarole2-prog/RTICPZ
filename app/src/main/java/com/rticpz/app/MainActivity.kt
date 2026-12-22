@@ -86,9 +86,10 @@ class MainActivity : Activity() {
     private fun showSubs() {
         clearContent()
         heading("Subs")
-        note("Explore creators and their public content. Online creator subscriptions will work after account and server setup.")
+        note("Creator subscriptions and subscribed-content feed require online RTICPZ accounts and server data. No demo creator cards or fake subscriber lists are shown.")
+        actionButton("My Profile") { showProfile() }
         actionButton("Find creators") { showSearch() }
-        actionButton("My profile") { showProfile() }
+        actionButton("Back to Home") { showHome() }
     }
 
     private fun showMusic() {
