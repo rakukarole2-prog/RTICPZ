@@ -26,6 +26,18 @@ This is the project acceptance checklist. A feature is not considered complete b
 - [ ] Reset local settings with confirmation.
 - [ ] About RTICPZ information screen.
 
+## Second batch: ten nested library, playback and account feature sections (placeholder screens only)
+- [ ] Private Playlist Controls (requires server-enforced playlist visibility).
+- [ ] Playlist Sorting (requires persistent playlist data).
+- [ ] Shuffle Playback (requires playlist playback).
+- [ ] Repeat Playback (requires playlist playback).
+- [ ] Playback Quality (requires adaptive streaming and media variants).
+- [ ] Subtitle Language (requires subtitle track support).
+- [ ] Clear Watch History (requires implemented history storage and deletion controls).
+- [ ] Search Suggestions (requires privacy-respecting search service).
+- [ ] Account Session Review (requires secure account sessions).
+- [ ] Download and Storage Manager (requires secure offline downloads and storage accounting).
+
 ## Additional feature sections added to the app menu (placeholder screens only)
 - [ ] Watch History (requires actual playback tracking and privacy controls).
 - [ ] Continue Watching (requires saved playback positions).
