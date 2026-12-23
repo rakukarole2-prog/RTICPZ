@@ -1,0 +1,22 @@
+-- Supabase Auth bootstrap for private RTICPZ testing.
+-- Apply after 001 and 002 on a fresh Supabase project.
+CREATE OR REPLACE FUNCTION public.rticpz_handle_auth_user()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE uname TEXT; display TEXT;
+BEGIN
+ uname := 'rt_' || replace(substr(NEW.id::text,1,12),'-','');
+ display := COALESCE(NULLIF(split_part(COALESCE(NEW.email,NEW.phone,'RTICPZ'),'@',1),''),'RTICPZ');
+ INSERT INTO public.users(auth_user_id,email,phone_e164,username,status,age_band,email_verified_at,phone_verified_at)
+ VALUES(NEW.id,NEW.email,NEW.phone,uname,'active','18_plus',NEW.email_confirmed_at,NEW.phone_confirmed_at)
+ ON CONFLICT(auth_user_id) DO NOTHING;
+ INSERT INTO public.profiles(user_id,display_name,visibility,discoverable)
+ SELECT id,left(display,80),'private',false FROM public.users WHERE auth_user_id=NEW.id
+ ON CONFLICT(user_id) DO NOTHING;
+ INSERT INTO public.user_settings(user_id)
+ SELECT id FROM public.users WHERE auth_user_id=NEW.id
+ ON CONFLICT(user_id) DO NOTHING;
+ RETURN NEW;
+END; $$;
+DROP TRIGGER IF EXISTS rticpz_auth_user_created ON auth.users;
+CREATE TRIGGER rticpz_auth_user_created AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.rticpz_handle_auth_user();
