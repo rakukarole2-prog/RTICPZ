@@ -34,3 +34,21 @@ It builds a debug APK with Gradle and uploads it as the `RTICPZ-APK` workflow ar
 ## Next project phase
 
 After app-side UI and local functionality are finalized and checked, proceed to server/database design, secure account services, media storage and delivery, privacy enforcement, moderation/report handling, and verified analytics/monetization.
+
+
+## RTICPZ device Settings center (app-side phase)
+
+A dedicated Android SettingsActivity is now registered and linked from the existing More > Settings entry. It stores device preferences in Android SharedPreferences and includes:
+
+- App language preference (English default, Hindi option)
+- Appearance preference, text-size preference, reduce-motion and high-contrast preferences
+- Playback speed, captions default, local-preview autoplay and quality preference
+- Data-saver and download/network preference, local draft reference preference
+- Local watch-history clearing and deletion of saved local video/photo/audio draft records, each with confirmation
+- Draft visibility default, comments/remix preferences and AI/copyright reminder preferences
+- Creator activity, replies/comments and safety/account notification preferences
+- Link to the existing local profile activity and settings reset with confirmation
+
+### Honest behavior boundaries
+
+These settings persist on the device. Push notifications, remote privacy enforcement, account security/recovery/deletion, cloud downloads, online playback quality, publishing, and online comment/remix controls are not presented as server-backed active features. They require the RTICPZ backend and secure account/media services. Language/theme/text-size/high-contrast controls are currently stored preferences; a complete app-wide resource/theme/accessibility application and device QA remain required before calling those visual effects fully implemented.
