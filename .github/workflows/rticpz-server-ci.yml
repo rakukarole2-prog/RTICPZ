@@ -14,6 +14,20 @@ on:
 jobs:
   build-server:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: rticpz_ci
+          POSTGRES_USER: rticpz_ci
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rticpz_ci -d rticpz_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: server
@@ -26,5 +40,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compile and package server
         run: gradle --no-daemon clean build installDist
+      - name: Apply initial schema to clean CI database
+        env:
+          PGPASSWORD: ci_only_password
+        run: psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f db/migrations/001_initial_schema.sql
+      - name: Verify expected core tables exist
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -c "SELECT to_regclass('public.users'), to_regclass('public.media'), to_regclass('public.user_settings'), to_regclass('public.reports');"
       - name: Verify Compose syntax
         run: docker compose config --quiet
