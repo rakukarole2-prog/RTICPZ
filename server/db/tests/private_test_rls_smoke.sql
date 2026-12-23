@@ -1,0 +1,37 @@
+-- Two-user RLS isolation smoke test for the owner-only Supabase fixture.
+-- Run after migrations 001-008 as the database owner.
+INSERT INTO auth.users(id,email,email_confirmed_at)
+VALUES
+ ('11111111-1111-4111-8111-111111111111','owner-one@example.invalid',now()),
+ ('22222222-2222-4222-8222-222222222222','owner-two@example.invalid',now());
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+
+DO $rticpz$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.users;
+  IF n <> 1 THEN RAISE EXCEPTION 'RLS leak: owner one sees % user rows, expected exactly 1', n; END IF;
+
+  SELECT count(*) INTO n FROM public.user_settings;
+  IF n <> 1 THEN RAISE EXCEPTION 'RLS leak: owner one sees % settings rows, expected exactly 1', n; END IF;
+
+  BEGIN
+    INSERT INTO public.profiles(user_id,display_name)
+    SELECT id,'Cross-account write attempt'
+    FROM public.users
+    WHERE auth_user_id='22222222-2222-4222-8222-222222222222';
+    RAISE EXCEPTION 'RLS failure: owner one inserted owner two profile';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  IF has_table_privilege(current_user,'public.audit_log','SELECT')
+     OR has_table_privilege(current_user,'public.admin_roles','SELECT') THEN
+    RAISE EXCEPTION 'RLS failure: client can read admin/audit data';
+  END IF;
+END
+$rticpz$;
+
+RESET ROLE;
