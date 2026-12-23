@@ -78,3 +78,11 @@ This is a source/repository audit. It is not a physical-device test, live Supaba
 - Live Supabase E2E: pending.
 - Full 124-feature/1,037-setting reconciliation: pending; not certified by the visible Settings screen.
 - Public launch/release readiness: not ready.
+
+
+## Follow-up source correction — 2026-12-24
+- [x] Media picker now validates the selected MIME type against the active photo/audio/video flow before assigning the global selected URI.
+- [x] Photo, audio and editor screens clear an incompatible stale in-memory selection before restoring their own saved draft media, preventing accidental cross-type attachments.
+- Commit: `992209e9a83b7b61c5c97acdd7d93a7386dde57d`.
+- [ ] Rebuild and run Android CI on this exact commit; no workflow run was returned for the commit at audit time.
+- [ ] Verify picker behavior and saved URI access on a physical Android device, including force-stop/reboot and third-party document providers.
