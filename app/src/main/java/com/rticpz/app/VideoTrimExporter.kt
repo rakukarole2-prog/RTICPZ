@@ -84,7 +84,18 @@ internal object VideoTrimExporter {
                 buffer.clear()
                 val size = extractor.readSampleData(buffer, 0)
                 if (size < 0) break
-                info.set(0, size, (pts - commonBaseUs).coerceAtLeast(0L), extractor.sampleFlags)
+                val sourceFlags = extractor.sampleFlags
+                require((sourceFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED) == 0) {
+                    "Encrypted media cannot be exported by the local trim tool."
+                }
+                var outputFlags = 0
+                if ((sourceFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                    outputFlags = outputFlags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+                }
+                if ((sourceFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0) {
+                    outputFlags = outputFlags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+                }
+                info.set(0, size, (pts - commonBaseUs).coerceAtLeast(0L), outputFlags)
                 val targetIndex = targetTracks[sourceIndex]
                     ?: throw IllegalStateException("Unexpected media track.")
                 muxer.writeSampleData(targetIndex, buffer, info)
