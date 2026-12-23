@@ -138,6 +138,9 @@ class MainActivity : Activity() {
         heading("Audio Upload")
         val prefs=getSharedPreferences("rticpz_audio_upload",MODE_PRIVATE)
         val saved=prefs.getString("audio_uri",null)
+        if (selectedUri != null && !selectedType.startsWith("audio/")) {
+            selectedUri = null; selectedType = ""; selectedName = ""; selectedSize = null
+        }
         if(selectedUri==null && !saved.isNullOrBlank()) try {
             selectedUri=Uri.parse(saved)
             selectedType=contentResolver.getType(selectedUri!!) ?: "audio/*"
@@ -580,6 +583,9 @@ class MainActivity : Activity() {
         note("Choose a photo, add title and details, preview it, then save a local draft. Online publishing is not available in this build.")
         val prefs = getSharedPreferences("rticpz_photo_upload", MODE_PRIVATE)
         val savedPhoto = prefs.getString("photo_uri", null)
+        if (selectedUri != null && !selectedType.startsWith("image/")) {
+            selectedUri = null; selectedType = ""; selectedName = ""; selectedSize = null
+        }
         if (selectedUri == null && !savedPhoto.isNullOrBlank()) try {
             selectedUri = Uri.parse(savedPhoto)
             selectedType = contentResolver.getType(selectedUri!!) ?: "image/*"
@@ -788,6 +794,9 @@ class MainActivity : Activity() {
         note("This version can preview a source video and save an edit plan on this phone. It cannot render or export an edited video yet.")
         val prefs = getSharedPreferences("rticpz_video_editor", MODE_PRIVATE)
         val uploadPrefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
+        if (selectedUri != null && !selectedType.startsWith("video/")) {
+            selectedUri = null; selectedType = ""; selectedName = ""; selectedSize = null
+        }
         if (selectedUri == null) {
             val stored = uploadPrefs.getString("video_uri", null)
             if (!stored.isNullOrBlank()) try {
@@ -1025,11 +1034,25 @@ class MainActivity : Activity() {
         }
 
         try {
-            val mime = contentResolver.getType(uri)
+            val mime = (contentResolver.getType(uri)
                 ?: resultData.type
-                ?: "application/octet-stream"
+                ?: "application/octet-stream").lowercase(Locale.ROOT)
+            val expectedPrefix = when (pendingMediaScreen) {
+                "photo" -> "image/"
+                "audio", "podcast" -> "audio/"
+                else -> "video/"
+            }
+            if (!mime.startsWith(expectedPrefix)) {
+                val expectedLabel = when (pendingMediaScreen) {
+                    "photo" -> "an image"
+                    "audio", "podcast" -> "an audio file"
+                    else -> "a video"
+                }
+                showMessage("Please choose $expectedLabel. The selected file is $mime.")
+                return
+            }
             selectedUri = uri
-            selectedType = mime.lowercase(Locale.ROOT)
+            selectedType = mime
             selectedName = queryDisplayName(uri) ?: "Selected media file"
             selectedSize = querySize(uri)
             lastMessage = when {
