@@ -3,6 +3,14 @@
 -- by authenticated because PostgreSQL evaluates it while enforcing owner-scoped RLS.
 BEGIN;
 
+-- Recreate the helper with schema-qualified references: a locked search_path must
+-- not make auth.uid() unresolvable or permit object-shadowing.
+CREATE OR REPLACE FUNCTION public.rticpz_current_user_id()
+RETURNS UUID
+LANGUAGE SQL STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $ SELECT id FROM public.users WHERE auth_user_id = auth.uid() AND status = 'active' LIMIT 1 $;
+
 REVOKE ALL ON FUNCTION public.rticpz_current_user_id() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.rticpz_current_user_id() TO authenticated;
 
