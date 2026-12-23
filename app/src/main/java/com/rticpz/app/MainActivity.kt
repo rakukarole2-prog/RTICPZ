@@ -1252,6 +1252,9 @@ class MainActivity : Activity() {
         actionButton("Go to Home") { showHome() }
     }
 
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
     companion object {
         private const val REQUEST_MEDIA = 100
         private const val REQUEST_THUMBNAIL = 101
