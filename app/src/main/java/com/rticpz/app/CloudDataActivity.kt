@@ -29,18 +29,18 @@ class CloudDataActivity : Activity() {
  private val pickMediaRequest=731
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=Color.rgb(15,15,15);window.navigationBarColor=Color.rgb(15,15,15);val s=ScrollView(this);root=LinearLayout(this).apply{orientation=1;setPadding(18,18,18,24);setBackgroundColor(Color.rgb(18,18,18))};s.addView(root);setContentView(s);render()}
  private fun render(){root.removeAllViews();title("RTICPZ Cloud Data — Private Test");note("Owner-only test. Enter Supabase project URL and publishable/anon client key. Never enter database password or service-role secret.");urlField=field("Project URL (https://….supabase.co)",prefs.getString("url","")?: "");keyField=field("Publishable / anon client key",prefs.getString("anon","")?: "");emailField=field("Your test email",prefs.getString("email","")?: "");passField=field("Test password (8+ characters)","",true);status=TextView(this).apply{text="Cloud: not tested";textSize=14f;setTextColor(Color.rgb(150,220,150));setPadding(0,12,0,12)};root.addView(status)
- button("Save project configuration"){save();toast("Configuration saved on this phone.")}
- button("Test cloud connection"){save();request("GET","/auth/v1/settings",null,false){c,b->status.text=if(c in 200..299)"Supabase reachable (HTTP $c). Next create/login and test database." else "HTTP $c: $b"}}
- button("Create my private test account"){save();auth(true)}
- button("Log in to my test account"){save();auth(false)}
- button("Sync local profile to cloud"){save();syncProfile()}
- button("Sync device settings to cloud"){save();syncSettings()}
- button("Read my cloud profile"){save();readProfile()}
- button("Choose a video, photo or audio file"){save();chooseCloudMedia()}
- button("Upload selected file privately to cloud"){save();uploadPrivateMedia()}
- button("List my uploaded cloud media"){save();listCloudMedia()}
- button("Log out locally"){prefs.edit().remove("access_token").remove("refresh_token").remove("auth_user_id").apply();status.text="Logged out locally. Server refresh session may remain until expiry."}
- button("Back to RTICPZ"){finish()}
+ touchItem("Save project configuration"){save();toast("Configuration saved on this phone.")}
+ touchItem("Test cloud connection"){save();request("GET","/auth/v1/settings",null,false){c,b->status.text=if(c in 200..299)"Supabase reachable (HTTP $c). Next create/login and test database." else "HTTP $c: $b"}}
+ touchItem("Create my private test account"){save();auth(true)}
+ touchItem("Log in to my test account"){save();auth(false)}
+ touchItem("Sync local profile to cloud"){save();syncProfile()}
+ touchItem("Sync device settings to cloud"){save();syncSettings()}
+ touchItem("Read my cloud profile"){save();readProfile()}
+ touchItem("Choose a video, photo or audio file"){save();chooseCloudMedia()}
+ touchItem("Upload selected file privately to cloud"){save();uploadPrivateMedia()}
+ touchItem("List my uploaded cloud media"){save();listCloudMedia()}
+ touchItem("Log out locally"){prefs.edit().remove("access_token").remove("refresh_token").remove("auth_user_id").apply();status.text="Logged out locally. Server refresh session may remain until expiry."}
+ touchItem("Back to RTICPZ"){finish()}
  note("Private test only. Session tokens are currently in app-private preferences, not production-grade encrypted storage. Public launch requires hardened token storage, refresh/revocation, verified recovery, rate limits and security review.")
  }
  private fun save(){prefs.edit().putString("url",urlField.text.toString().trim().trimEnd('/')).putString("anon",keyField.text.toString().trim()).putString("email",emailField.text.toString().trim()).apply()}
@@ -61,9 +61,16 @@ class CloudDataActivity : Activity() {
  private fun field(h:String,v:String,secret:Boolean=false)=EditText(this).apply{hint=h;setHintTextColor(Color.GRAY);setTextColor(Color.WHITE);setPadding(12,12,12,12);setBackgroundColor(Color.rgb(45,45,45));setText(v);if(secret)inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;root.addView(this,params())}
  private fun title(v:String){root.addView(TextView(this).apply{text=v;textSize=23f;setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(0,8,0,14)})}
  private fun note(v:String){root.addView(TextView(this).apply{text=v;textSize=13f;setTextColor(Color.LTGRAY);setPadding(0,6,0,8)})}
- private fun button(v:String,a:()->Unit){
+ private fun touchItem(v:String,a:()->Unit){
   val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;isClickable=true;isFocusable=true;contentDescription=v;setBackgroundResource(android.R.drawable.list_selector_background);setPadding(14,14,12,14);minimumHeight=(58*resources.displayMetrics.density).toInt()}
   row.addView(TextView(this).apply{text=v;textSize=16f;setTextColor(Color.WHITE)},LinearLayout.LayoutParams(0,-2,1f))
   row.addView(TextView(this).apply{text="›";textSize=26f;setTextColor(Color.LTGRAY);gravity=Gravity.CENTER},LinearLayout.LayoutParams(28,-2))
   row.setOnClickListener{a()};root.addView(row,params())
  }
+ private fun params() = LinearLayout.LayoutParams(-1, -2).apply {
+  bottomMargin = (7 * resources.displayMetrics.density).toInt()
+ }
+ private fun toast(value:String) {
+  Toast.makeText(this,value,Toast.LENGTH_SHORT).show()
+ }
+}
