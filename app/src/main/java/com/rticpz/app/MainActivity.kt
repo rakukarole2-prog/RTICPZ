@@ -380,24 +380,14 @@ class MainActivity : Activity() {
         clearContent()
         heading("$section Settings")
         when (section) {
-            "My profile" -> { showCanonicalProfileSettings(); return }
+            "My profile" -> {
+                startActivity(Intent(this, ProfileHubActivity::class.java))
+                return
+            }
             "Video Editor" -> {
-                val prefs=getSharedPreferences("rticpz_video_editor",MODE_PRIVATE)
-                val keepOriginal=android.widget.CheckBox(this).apply {
-                    text="Keep source video audio by default"; setTextColor(Color.WHITE)
-                    buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
-                    isChecked=prefs.getBoolean("keep_original_audio",true)
-                }
-                content.addView(keepOriginal)
-                val music=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("music_volume",70) }
-                note("Default background music volume: ${music.progress}%"); content.addView(music,LinearLayout.LayoutParams(-1,-2))
-                val original=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("original_volume",100) }
-                note("Default source audio volume: ${original.progress}%"); content.addView(original,LinearLayout.LayoutParams(-1,-2))
-                actionButton("Save editor preferences") {
-                    prefs.edit().putBoolean("keep_original_audio",keepOriginal.isChecked).putInt("music_volume",music.progress).putInt("original_volume",original.progress).apply()
-                    android.widget.Toast.makeText(this,"Editor preferences saved on this device.",android.widget.Toast.LENGTH_SHORT).show()
-                }
-                actionButton("Open Editor") { showVideoEditor() }
+                note("Editor controls and audio-mix levels are managed in the Video Editor screen only, to avoid duplicate settings.")
+                note("The editor currently saves an edit plan locally; it does not render or export a finished video.")
+                actionButton("Open Video Editor") { showVideoEditor() }
             }
             "Upload" -> {
                 val prefs=getSharedPreferences("rticpz_video_upload",MODE_PRIVATE)
@@ -840,7 +830,6 @@ class MainActivity : Activity() {
         settingsRow("Profile & Creator Profile") { showSettingsSection("My profile") }
         settingsRow("Video Upload Draft Defaults") { showSettingsSection("Upload") }
         settingsRow("Video Editor Preferences") { showSettingsSection("Video Editor") }
-        settingsRow("Audio Mix & Editor Preferences") { showSettingsSection("Video Editor") }
         settingsRow("Draft Management") { showSettingsSection("Drafts") }
         settingsRow("Privacy Policy") { showPolicy("Privacy Policy") }
         settingsRow("Terms & Conditions") { showPolicy("Terms & Conditions") }
@@ -1068,12 +1057,7 @@ class MainActivity : Activity() {
                 android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             else android.view.View.SYSTEM_UI_FLAG_VISIBLE
         }
-        note("Playback quality")
-        val quality = android.widget.Spinner(this).apply {
-            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Auto", "Source quality", "Data saver"))
-        }
-        content.addView(quality, LinearLayout.LayoutParams(-1, -2))
-        note("Quality options are preferences only; alternate quality streams need server support.")
+        note("Playback uses the selected local file’s available quality. Stream-quality and data-saver controls need online media variants, so inactive quality choices are not shown.")
         val captionText = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE).getString("captions", "").orEmpty()
         val captions = android.widget.CheckBox(this).apply { text = "Show captions"; setTextColor(Color.WHITE); isChecked = captionText.isNotBlank() }
         content.addView(captions)
