@@ -6,6 +6,8 @@
         android:icon="@drawable/rticpz_logo"
         android:roundIcon="@drawable/rticpz_logo"
         android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="false"
         android:label="RTICPZ"
         android:theme="@style/AppTheme"
