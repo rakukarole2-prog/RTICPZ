@@ -72,8 +72,23 @@ class SettingsActivity : Activity() {
                 .setMessage("This removes saved video, photo and audio draft details from this phone. It does not delete any online content.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete") { _, _ ->
-                    listOf("rticpz_video_upload", "rticpz_photo_upload", "rticpz_audio_upload").forEach {
-                        getSharedPreferences(it, MODE_PRIVATE).edit().clear().apply()
+                    val draftStores = listOf(
+                        "rticpz_video_upload" to "video_uri",
+                        "rticpz_photo_upload" to "photo_uri",
+                        "rticpz_audio_upload" to "audio_uri"
+                    )
+                    draftStores.forEach { (storeName, uriKey) ->
+                        val store = getSharedPreferences(storeName, MODE_PRIVATE)
+                        val savedUri = store.getString(uriKey, null)
+                        if (!savedUri.isNullOrBlank()) {
+                            try {
+                                contentResolver.releasePersistableUriPermission(
+                                    android.net.Uri.parse(savedUri),
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                )
+                            } catch (_: Exception) { }
+                        }
+                        store.edit().clear().apply()
                     }
                     toast("Local drafts cleared.")
                 }.show()
