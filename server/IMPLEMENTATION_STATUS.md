@@ -1,20 +1,18 @@
-# RTICPZ Server Implementation Status
+# RTICPZ Server / Cloud Integration Status
 
-| Component | Status | Notes |
-|---|---|---|
-| PostgreSQL schema | Added | Migration is mounted for first-time local DB initialization; still needs a clean-volume migration test |
-| Docker Compose PostgreSQL | Added | Local-only port binding |
-| Ktor runtime API | Initial implementation | Live and DB readiness routes only |
-| API container | Added | Compose build; not yet built/tested in this environment |
-| API live health | Implemented | GET /health/live |
-| API database readiness | Implemented | GET /health/ready checks PostgreSQL SELECT 1 |
-| Supabase free cloud project | Existing project | Not yet linked/configured here; secrets must stay private |
-| Android app connection | Not implemented | No app API client or online data screens yet |
-| Auth/recovery/profile/settings sync | Not implemented | Secure real user flows required |
-| Media upload/storage/processing | Not implemented | Private storage and upload handling required |
-| Feed/search/social/privacy enforcement | Not implemented | API handlers and authorization required |
-| Reports/moderation/notifications/analytics | Schema or contract only | Runtime workflows still required |
-| Ads/gifts/rewards/payouts | Schema only; disabled | Keep out of private test phase |
-| Public deployment | Not implemented | Hosting, TLS, secrets, backups and monitoring required |
+## Implemented in repository
+- PostgreSQL schema migration 001; Supabase owner-only starter RLS 002; Supabase Auth signup bootstrap 003; private 100 MB media bucket and folder-owner policies 004.
+- Ktor local server health and database readiness endpoints; local Docker Compose.
+- Android CloudDataActivity registered and reachable from More. Supabase URL/client-key config, Auth health, email signup/login, profile/settings sync, own profile read, file picker for video/photo/audio, private Storage upload and own media list are implemented in code.
+- Cloud profile/settings calls resolve RTICPZ's internal user UUID from the Auth UUID before writing rows.
+- Android and server CI workflows are present.
 
-This is a private testing foundation, not a complete online app or production-ready service. Do not claim successful build or DB migration until CI/runtime checks confirm them.
+## Still requires real external setup and end-to-end validation
+- Owner must create/select a free Supabase project and enter its URL and publishable/anon key into the app. No cloud credentials/project have been provided to this repository, so I cannot claim a live connection yet.
+- Apply migrations 001, 002, 003, 004 in order to a fresh Supabase project. Verify migration 002's RLS policies in a real project; test one own account and cross-account denial.
+- Auth email verification may require provider configuration and checking inbox. Auth signup bootstrap runs on new Auth users.
+- Test upload to the private bucket, metadata insertion, list operation, download permission, and deletion/cleanup.
+- Session tokens are stored in app-private preferences for this owner-only test screen; not production-grade encrypted token management.
+- Media uploads are limited to 100 MB, selected MIME types, and private ownership. No transcoding, thumbnail generation, streaming CDN or public publishing.
+- Full feed/search, comments/reactions/Connect, moderation, push, analytics, account recovery/deletion/export, and Ktor business endpoints are not fully implemented. Monetization remains disabled.
+- Never claim full online service or production readiness until cloud project setup and automated/manual end-to-end tests pass.
