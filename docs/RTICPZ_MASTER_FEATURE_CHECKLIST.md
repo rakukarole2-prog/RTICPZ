@@ -2,9 +2,9 @@
 
 This is the project acceptance checklist. A feature is not considered complete because a screen or button exists; it must work end-to-end, be tested, and have the required backend, security rules, moderation and operational support.
 
-## Offline Install Build — 2026-12-23 deep audit (latest code check)
+## Offline Install Build — 2026-12-24 verified source audit
 
-Latest inspected MainActivity is 1,169 lines, ProfileHubActivity 179 lines. Latest GitHub Actions commits are queued/in-progress at the time of this audit; no final pass yet.
+The current source audit is documented in `docs/RTICPZ_COMPLETE_APP_AUDIT_2026-12-24.md`. Main navigation is Home/Create/Music/More. Current Gradle version is 0.9.0 / versionCode 9 (debug package suffix `.test`). GitHub CI success is separate from device QA and live-cloud verification.
 
 ### Screen and local behavior audit
 - [x] Home/Create/Music/More navigation exists; fake feed/results not shown.
@@ -20,7 +20,7 @@ Latest inspected MainActivity is 1,169 lines, ProfileHubActivity 179 lines. Late
 
 ### Newly found issues to fix / test before install sign-off
 - [ ] Media URI permission persistence is best-effort; some document providers may not grant durable access. Reopen saved photo/video/audio/thumbnail/subtitle after force-stop and reboot.
-- [ ] Photo and audio drafts are separate local records, while Drafts currently displays only video draft. Add a unified local draft list with edit/delete confirmation and per-type previews, or keep them clearly separate and reachable.
+- [x] Unified local Drafts list includes video/photo/audio draft types with edit/delete confirmation and per-type preview paths; provider URI durability still requires force-stop/reboot device testing.
 - [ ] Video draft media selection and edit attachments need end-to-end restoration verification; ensure stale selectedUri cannot attach a different media type.
 - [ ] Thumbnail/subtitle are stored as URI strings, but preview/apply is incomplete; show saved file details and validate SRT/VTT or image type.
 - [ ] Video Editor stores trim/crop/overlay/music/speed choices as edit plan only. No actual transformation, sticker/text overlay, audio mixing, encoding or exported file.
@@ -31,11 +31,11 @@ Latest inspected MainActivity is 1,169 lines, ProfileHubActivity 179 lines. Late
 - [ ] Creator Desk is local shortcuts only; no real creator stats. Keep that clear.
 - [ ] Photo AI-label checkbox and visibility/comment/remix controls are local metadata only; no online moderation, visibility enforcement or AI detection.
 - [ ] Policy screens are informational text, not reviewed legal/privacy documents. Before public launch, write jurisdiction-appropriate policies and make reporting/contact process real.
-- [ ] Playback lifecycle: release MediaPlayer/VideoView on pause/stop/destroy; test backgrounding, rotation, repeated play/pause, broken media and large files.
+- [x] Source-level foreground pause and destroy cleanup safeguards added; physical-device lifecycle testing remains pending.
 - [ ] Touch/accessibility and physical device QA still needed: button sizes, contrast, TalkBack labels, back navigation, scrolling, low-memory behavior, Android 13+ picker and Android 6+ compatibility.
 - [ ] Branding resources: inspect/integrate finalized logo, launcher icon and splash; current header is text RTICPZ and theme is Material Light with dark content backgrounds/red accent, so visual consistency remains.
 - [ ] No instrumentation/UI tests, unit tests, lint report or signed release configuration are present in this audit.
-- [ ] Debug build package suffix is .test; current version 0.8.0 / versionCode 8. Confirm install package and increment version for next test. Do not create release signing key or publish without secure key setup.
+- [x] Current Gradle baseline is version 0.9.0 / versionCode 9; debug package suffix `.test`. Signed release configuration and device QA remain pending.
 
 ### Install readiness definition
 Install-ready debug APK means successful clean build, APK artifact available, install/launch on physical Android phone, all local navigation and picker paths tested, draft save/reopen/delete tested, playback lifecycle tested, and no crash/ANR in basic smoke test. It is not a public production release and has no online publishing.
@@ -479,6 +479,7 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 
 ## Complete source audit — 2026-12-24
 - [x] Audited active Android entry points, settings screen, profile screen, cloud test screen, manifest and Gradle configuration.
+- [x] Updated cloud setup/status documentation to enumerate migrations 001–008 and distinguish CI-fixture tests from live Supabase deployment.
 - [x] Corrected Home/back state ordering in `MainActivity.showHome()`; `clearContent()` previously reset the Home flag immediately after it was set.
 - [x] Corrected the documented active bottom-navigation list to match source: Home, Create, Music, More.
 - [x] Corrected the documented current version to 0.9.0 / versionCode 9.
