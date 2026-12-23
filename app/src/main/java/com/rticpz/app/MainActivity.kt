@@ -631,6 +631,8 @@ class MainActivity : Activity() {
                 .putString("photo_category",category.selectedItem.toString()).putString("photo_visibility",visibility.selectedItem.toString())
                 .putBoolean("photo_rights_confirmed",rights.isChecked).putBoolean("photo_ai_label",ai.isChecked)
                 .putString("photo_uri",selectedUri?.toString() ?: "").putString("photo_name",selectedName)
+                .putString("photo_mime",selectedType).putLong("photo_size_bytes",selectedSize ?: -1L)
+                .putLong("photo_saved_at",System.currentTimeMillis())
                 .putString("photo_draft_status","Saved locally").apply()
             android.widget.Toast.makeText(this, "Photo draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
@@ -912,8 +914,27 @@ class MainActivity : Activity() {
         actionButton("Back to More") { showMore() }
     }
 
+    private fun releaseDraftUriPermission(prefs: android.content.SharedPreferences, key: String) {
+        val raw = prefs.getString(key, null) ?: return
+        try {
+            contentResolver.releasePersistableUriPermission(
+                Uri.parse(raw), Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (_: Exception) { }
+    }
+
     private fun confirmDraftDelete(type: String, prefs: android.content.SharedPreferences) {
-        val clear = { prefs.edit().clear().apply(); selectedUri = null; selectedType = ""; selectedName = ""; selectedSize = null; showDrafts() }
+        val clear = {
+            val uriKey = when (type) {
+                "video" -> "video_uri"
+                "photo" -> "photo_uri"
+                else -> "audio_uri"
+            }
+            releaseDraftUriPermission(prefs, uriKey)
+            prefs.edit().clear().apply()
+            selectedUri = null; selectedType = ""; selectedName = ""; selectedSize = null
+            showDrafts()
+        }
         android.app.AlertDialog.Builder(this)
             .setTitle("Delete $type draft?")
             .setMessage("This removes the saved $type draft details from this phone only.")
