@@ -1,5 +1,5 @@
 # RTICPZ Feature-to-Settings Integration Map
-Updated: 2026-12-22
+Updated: 2026-12-24
 Purpose: map the RTICPZ product feature plan to the existing canonical settings registry without creating duplicate screens or controls.
 
 ## Important count reconciliation
@@ -38,8 +38,8 @@ Note: names above are canonical labels or feature families already recorded in t
 
 ## Gaps to close before calling the 124 features matched
 1. Produce the authoritative numbered 1–124 feature register with a stable feature ID, feature name, screen/entry point, canonical settings key, and implementation status. The current checklist is comprehensive but is not a numbered 124-row register.
-2. Reconcile the 124 major feature IDs against the 122 unique settings groups. Some features should intentionally share a settings group; do not add two groups merely to make the counts equal. Any feature without a clear settings owner must be assigned one.
-3. Audit the actual Kotlin registry for duplicate keys, missing keys, generic fallback routes, and orphaned settings groups. The checklist records 122 unique groups in the latest audit, but build/device verification is still pending.
+2. Reconcile the 124 major feature IDs against the 124 declared settings groups; some features may intentionally share a group, and count equality alone does not prove one-to-one mapping. Some features should intentionally share a settings group; do not add two groups merely to make the counts equal. Any feature without a clear settings owner must be assigned one.
+3. Audit the actual Kotlin registry for duplicate keys, missing keys, generic fallback routes, and orphaned settings groups. The source audit records 124 declared unique groups and 1,037 setting entries; build/device verification is still pending.
 4. For every setting, record control type, default, allowed values, validation, scope (device/draft/account/server), dependency, persistence, reset behavior, and test result.
 5. Distinguish UI/local preference from real feature behavior. A local switch cannot enforce privacy, account security, age restrictions, moderation, copyright, ad delivery, analytics, or owner permissions.
 6. Complete upload reliability: resumable upload, progress, retry, failed-upload recovery, file validation, processing/transcoding status, thumbnail generation, and publish confirmation.
@@ -76,7 +76,7 @@ Do not add these as duplicate feature groups if the 124 register already contain
 - [x] "Account Settings" now contains account-level actions and verified-contact/account lifecycle items; profile presentation controls were removed from this group.
 - [x] Removed the separate global quick-toggle block from the central Settings landing page. It had stored parallel values outside the canonical feature panels.
 - [x] Removed generic fallback settings. An unconfigured feature now reports that its dedicated settings panel is not configured instead of showing unrelated placeholder toggles.
-- [ ] ProfileHubActivity still needs integration with the canonical profile settings store; its current profile editor uses a separate local preference namespace. Do not claim profile settings are fully unified until this is fixed and tested.
+- [x] Source correction: ProfileHubActivity and MainActivity both use the `rticpz_profile` SharedPreferences namespace, so the earlier note claiming a separate namespace was stale and is removed. They share the namespace, but full field-by-field parity, image URI persistence, and process-restart behavior still require device testing.
 - [ ] Audit every feature screen's settings shortcut and connect it to the matching canonical group, including small settings embedded in feature screens.
 - [ ] Replace label-based control inference with explicit setting metadata (control type, default, validation, scope, dependency and reset behavior).
 - [ ] Run build and device tests; local preference toggles are not proof of server-side enforcement.
