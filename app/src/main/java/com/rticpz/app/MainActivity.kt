@@ -316,7 +316,7 @@ class MainActivity : Activity() {
         clearContent()
         heading("Local Watch History")
         val history = getSharedPreferences("rticpz_watch_history", MODE_PRIVATE)
-        val items = (history.getString("items", "") ?: "").split("\\n").filter { it.isNotBlank() }
+        val items = (history.getString("items", "") ?: "").split("\n").filter { it.isNotBlank() }
         if (items.isEmpty()) {
             note("No videos have been played in this app yet.")
         } else {
