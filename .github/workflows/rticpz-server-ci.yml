@@ -49,7 +49,7 @@ jobs:
           PGPASSWORD: ci_only_password
         run: |
           psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f db/tests/supabase_test_fixture.sql
-          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql; do
+          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql; do
             echo "Applying $migration"
             psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f "$migration"
           done
@@ -70,6 +70,10 @@ jobs:
             IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='rticpz_auth_verification_updated' AND NOT tgisinternal) THEN RAISE EXCEPTION 'Auth verification trigger missing'; END IF;
             IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.media'::regclass) THEN RAISE EXCEPTION 'Media RLS not enabled'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='media' AND policyname='media_select_visible') THEN RAISE EXCEPTION 'Media visibility policy missing'; END IF;
+            IF has_function_privilege('anon', 'public.rticpz_current_user_id()', 'EXECUTE') THEN RAISE EXCEPTION 'anon must not execute identity helper'; END IF;
+            IF NOT has_function_privilege('authenticated', 'public.rticpz_current_user_id()', 'EXECUTE') THEN RAISE EXCEPTION 'authenticated needs identity helper for RLS'; END IF;
+            IF has_function_privilege('anon', 'public.rticpz_handle_auth_user()', 'EXECUTE') OR has_function_privilege('authenticated', 'public.rticpz_handle_auth_user()', 'EXECUTE') THEN RAISE EXCEPTION 'Auth trigger function must not be client executable'; END IF;
+            IF has_function_privilege('anon', 'public.rticpz_sync_auth_verification()', 'EXECUTE') OR has_function_privilege('authenticated', 'public.rticpz_sync_auth_verification()', 'EXECUTE') THEN RAISE EXCEPTION 'Verification trigger function must not be client executable'; END IF;
             IF (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='media' AND column_name='processing_status') NOT LIKE '%pending%' THEN RAISE EXCEPTION 'Media must default to pending review'; END IF;
           END $check$;
           SQL
