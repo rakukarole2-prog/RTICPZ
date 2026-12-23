@@ -1,44 +1,327 @@
 package com.rticpz.server
 
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import java.sql.DriverManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+
+private data class Upstream(val status: Int, val body: String)
+
+private class SupabaseGateway {
+    private val base = (System.getenv("SUPABASE_URL") ?: "").trim().trimEnd('/')
+    private val key = (System.getenv("SUPABASE_PUBLISHABLE_KEY") ?: "").trim()
+
+    fun configured(): Boolean = base.isNotBlank() && key.isNotBlank()
+
+    private fun connection(path: String, method: String, token: String?, body: String?, prefer: String?): HttpURLConnection {
+        require(configured()) { "Cloud backend is not configured." }
+        val uri = java.net.URI(base)
+        require(uri.scheme == "https" && uri.userInfo == null && uri.port == -1 &&
+            uri.rawPath.isNullOrEmpty() && uri.rawQuery == null && uri.rawFragment == null &&
+            uri.host?.matches(Regex("^[a-z0-9-]+\\.supabase\\.co$")) == true) {
+            "SUPABASE_URL must be a valid HTTPS Supabase project URL."
+        }
+        val conn = (URL(base + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 8_000
+            readTimeout = 20_000
+            instanceFollowRedirects = false
+            setRequestProperty("apikey", key)
+            setRequestProperty("Accept", "application/json")
+            if (token != null) setRequestProperty("Authorization", "Bearer $token")
+            if (body != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+            }
+            if (prefer != null) setRequestProperty("Prefer", prefer)
+        }
+        if (body != null) conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        return conn
+    }
+
+    private fun execute(path: String, method: String, token: String?, body: String? = null, prefer: String? = null): Upstream {
+        val conn = connection(path, method, token, body, prefer)
+        return try {
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText().take(12_000) } ?: ""
+            Upstream(code, text)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    fun authenticate(token: String): Pair<String?, Upstream?> {
+        if (!configured()) return null to Upstream(503, """{"error":"cloud_not_configured"}""")
+        if (token.length !in 20..8192 || token.any { it.isWhitespace() }) {
+            return null to Upstream(401, """{"error":"invalid_bearer_token"}""")
+        }
+        val auth = execute("/auth/v1/user", "GET", token)
+        if (auth.status !in 200..299) return null to Upstream(401, """{"error":"authentication_required"}""")
+        val authId = try { JSONObject(auth.body).optString("id") } catch (_: Exception) { "" }
+        if (runCatching { UUID.fromString(authId) }.isFailure) {
+            return null to Upstream(401, """{"error":"invalid_auth_subject"}""")
+        }
+        val user = execute("/rest/v1/users?select=id&auth_user_id=eq.$authId", "GET", token)
+        if (user.status !in 200..299) return null to Upstream(403, """{"error":"account_mapping_unavailable"}""")
+        val internalId = try {
+            val rows = JSONArray(user.body)
+            if (rows.length() == 1) rows.getJSONObject(0).optString("id") else ""
+        } catch (_: Exception) { "" }
+        if (runCatching { UUID.fromString(internalId) }.isFailure) {
+            return null to Upstream(403, """{"error":"active_account_required"}""")
+        }
+        return internalId to null
+    }
+
+    fun request(path: String, method: String, token: String, body: String? = null, prefer: String? = null): Upstream =
+        execute(path, method, token, body, prefer)
+}
+
+private fun ApplicationCall.bearerToken(): String? {
+    val header = request.headers[HttpHeaders.Authorization] ?: return null
+    if (!header.startsWith("Bearer ", ignoreCase = true)) return null
+    return header.substringAfter(' ').trim().takeIf { it.isNotBlank() }
+}
+
+private fun jsonObject(raw: String): JSONObject? = try { JSONObject(raw) } catch (_: Exception) { null }
+
+private fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? {
+    val out = JSONObject().put("user_id", userId)
+    if (input.has("display_name")) {
+        val value = input.optString("display_name").trim()
+        if (value.isBlank() || value.length > 80) return null
+        out.put("display_name", value)
+    }
+    if (input.has("bio")) {
+        val value = input.optString("bio")
+        if (value.length > 1000) return null
+        out.put("bio", value)
+    }
+    if (input.has("visibility")) {
+        val value = input.optString("visibility")
+        if (value !in setOf("public", "private")) return null
+        out.put("visibility", value)
+    }
+    listOf("discoverable", "creator_mode", "creator_badge_visible").forEach { key ->
+        if (input.has(key)) {
+            if (input.opt(key) !is Boolean) return null
+            out.put(key, input.getBoolean(key))
+        }
+    }
+    if (input.has("links")) {
+        val links = input.optJSONArray("links") ?: return null
+        if (links.length() > 10) return null
+        out.put("links", links)
+    }
+    return if (out.length() > 1) out else null
+}
+
+private fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject? {
+    val out = JSONObject().put("user_id", userId)
+    val stringFields = mapOf(
+        "language" to setOf("en", "hi"),
+        "theme" to setOf("system", "light", "dark")
+    )
+    stringFields.forEach { (key, allowed) ->
+        if (input.has(key)) {
+            val value = input.optString(key)
+            if (value !in allowed) return null
+            out.put(key, value)
+        }
+    }
+    val boolFields = listOf("reduce_motion", "high_contrast", "data_saver", "autoplay", "captions_default", "download_wifi_only")
+    boolFields.forEach { key ->
+        if (input.has(key)) {
+            if (input.opt(key) !is Boolean) return null
+            out.put(key, input.getBoolean(key))
+        }
+    }
+    if (input.has("text_scale")) {
+        val v = input.optDouble("text_scale", -1.0)
+        if (!v.isFinite() || v !in 0.8..1.5) return null
+        out.put("text_scale", v)
+    }
+    if (input.has("playback_speed")) {
+        val v = input.optDouble("playback_speed", -1.0)
+        if (!v.isFinite() || v !in 0.25..3.0) return null
+        out.put("playback_speed", v)
+    }
+    listOf("notification_preferences", "privacy_preferences").forEach { key ->
+        if (input.has(key)) {
+            val v = input.optJSONObject(key) ?: return null
+            if (v.length() > 40) return null
+            out.put(key, v)
+        }
+    }
+    return if (out.length() > 1) out else null
+}
 
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
+    val gateway = SupabaseGateway()
     embeddedServer(Netty, port = port) {
         routing {
             get("/health/live") {
                 call.respond(mapOf("service" to "rticpz-api", "status" to "alive"))
             }
             get("/health/ready") {
-                val jdbcUrl = System.getenv("JDBC_URL")
-                val dbUser = System.getenv("DB_USER")
-                val dbPassword = System.getenv("DB_PASSWORD")
-                if (jdbcUrl.isNullOrBlank() || dbUser.isNullOrBlank() || dbPassword == null) {
-                    call.respond(io.ktor.http.HttpStatusCode.ServiceUnavailable,
-                        mapOf("service" to "rticpz-api", "status" to "not_configured"))
-                    return@get
-                }
-                try {
-                    DriverManager.getConnection(jdbcUrl, dbUser, dbPassword).use { connection ->
-                        connection.createStatement().use { statement ->
-                            statement.executeQuery("SELECT 1").use { result ->
-                                if (result.next()) {
-                                    call.respond(mapOf("service" to "rticpz-api", "status" to "ready", "database" to "connected"))
-                                } else {
-                                    call.respond(io.ktor.http.HttpStatusCode.ServiceUnavailable,
-                                        mapOf("service" to "rticpz-api", "status" to "database_unavailable"))
-                                }
-                            }
-                        }
+                call.respond(if (gateway.configured()) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
+                    mapOf("service" to "rticpz-api", "status" to if (gateway.configured()) "cloud_configured" else "not_configured"))
+            }
+            route("/v1") {
+                suspend fun authenticated(block: suspend (String, String) -> Unit) {
+                    val token = call.bearerToken()
+                    if (token == null) {
+                        call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "bearer_token_required"))
+                        return
                     }
-                } catch (_: Exception) {
-                    call.respond(io.ktor.http.HttpStatusCode.ServiceUnavailable,
-                        mapOf("service" to "rticpz-api", "status" to "database_unavailable"))
+                    val (userId, failure) = withContext(Dispatchers.IO) { gateway.authenticate(token) }
+                    if (failure != null || userId == null) {
+                        val status = when (failure?.status) {
+                            503 -> HttpStatusCode.ServiceUnavailable
+                            403 -> HttpStatusCode.Forbidden
+                            else -> HttpStatusCode.Unauthorized
+                        }
+                        call.respond(status, mapOf("error" to (try { JSONObject(failure?.body ?: "").optString("error") } catch (_: Exception) { "authentication_failed" })))
+                        return
+                    }
+                    block(token, userId)
+                }
+
+                get("/profile/me") {
+                    authenticated { token, uid ->
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/profiles?select=user_id,display_name,bio,visibility,discoverable,creator_mode,creator_badge_visible,links,updated_at&user_id=eq.$uid", "GET", token)
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                put("/profile/me") {
+                    authenticated { token, uid ->
+                        val input = jsonObject(call.receiveText())
+                        val payload = input?.let { safeProfilePayload(it, uid) }
+                        if (payload == null) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_profile_payload"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/profiles?on_conflict=user_id", "POST", token, payload.toString(), "resolution=merge-duplicates,return=representation")
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                get("/settings/me") {
+                    authenticated { token, uid ->
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/user_settings?select=user_id,language,theme,text_scale,reduce_motion,high_contrast,data_saver,autoplay,playback_speed,captions_default,download_wifi_only,notification_preferences,privacy_preferences,updated_at&user_id=eq.$uid", "GET", token)
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                put("/settings/me") {
+                    authenticated { token, uid ->
+                        val input = jsonObject(call.receiveText())
+                        val payload = input?.let { safeSettingsPayload(it, uid) }
+                        if (payload == null) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_settings_payload"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/user_settings?on_conflict=user_id", "POST", token, payload.toString(), "resolution=merge-duplicates,return=representation")
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                get("/feed") {
+                    authenticated { token, _ ->
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/media?select=id,owner_id,media_type,title,description,thumbnail_storage_key,created_at,published_at&visibility=eq.public&processing_status=eq.ready&deleted_at=is.null&order=published_at.desc&limit=30", "GET", token)
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                get("/media/{mediaId}/comments") {
+                    authenticated { token, _ ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_media_id"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/comments?select=id,media_id,author_id,parent_id,body,created_at&media_id=eq.$mediaId&status=eq.visible&order=created_at.asc&limit=100", "GET", token)
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                post("/media/{mediaId}/comments") {
+                    authenticated { token, uid ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_media_id"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(call.receiveText())
+                        val body = input?.optString("body", "")?.trim().orEmpty()
+                        if (body.isBlank() || body.length > 4000) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "comment_must_be_1_to_4000_characters"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put("media_id", mediaId).put("author_id", uid).put("body", body)
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/comments", "POST", token, payload.toString(), "return=representation")
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                put("/media/{mediaId}/reactions") {
+                    authenticated { token, uid ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_media_id"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(call.receiveText())
+                        val reaction = input?.optString("reaction_type", "").orEmpty()
+                        if (reaction !in setOf("boom", "boomer")) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "reaction_type_must_be_boom_or_boomer"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put("user_id", uid).put("media_id", mediaId).put("reaction_type", reaction)
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/reactions?on_conflict=user_id,media_id,reaction_type", "POST", token, payload.toString(), "resolution=merge-duplicates,return=minimal")
+                        }
+                        if (r.status in 200..299) call.respond(HttpStatusCode.NoContent)
+                        else call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                delete("/media/{mediaId}/reactions/{reactionType}") {
+                    authenticated { token, _ ->
+                        val mediaId = call.parameters["mediaId"]
+                        val reaction = call.parameters["reactionType"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure || reaction !in setOf("boom", "boomer")) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_reaction_request"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/reactions?media_id=eq.$mediaId&reaction_type=eq.$reaction", "DELETE", token, null, "return=minimal")
+                        }
+                        if (r.status in 200..299) call.respond(HttpStatusCode.NoContent)
+                        else call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
                 }
             }
         }
