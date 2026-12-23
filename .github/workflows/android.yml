@@ -87,6 +87,15 @@ jobs:
           sha256sum "$APK"
           apksigner verify --verbose "$APK"
 
+
+      - name: Upload Android lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RTICPZ-Android-Lint-Report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
