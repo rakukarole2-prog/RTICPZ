@@ -181,6 +181,7 @@ class MainActivity : Activity() {
                 .putString("audio_draft_status","Saved locally").apply()
             android.widget.Toast.makeText(this,"Audio draft saved on this device. Not uploaded.",android.widget.Toast.LENGTH_SHORT).show()
         }
+        actionButton("View Drafts") { showDrafts() }
         actionButton("Back to Music") { showMusic() }
     }
 
