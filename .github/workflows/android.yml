@@ -5,10 +5,20 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - 'README_HINDI.txt'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
 
     steps:
       - name: Checkout
@@ -23,19 +33,63 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Verify source and manifest security baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANIFEST=app/src/main/AndroidManifest.xml
+          test -s "$MANIFEST"
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p='app/src/main/AndroidManifest.xml'
+          root=ET.parse(p).getroot()
+          ns={'a':'http://schemas.android.com/apk/res/android'}
+          allowed={'android.permission.INTERNET'}
+          declared={x.attrib.get('{http://schemas.android.com/apk/res/android}name') for x in root.findall('uses-permission')}
+          unexpected=declared-allowed
+          if unexpected:
+              raise SystemExit('Unexpected Android permissions require manual review: '+', '.join(sorted(unexpected)))
+          app=root.find('application')
+          if app is None: raise SystemExit('Missing application element')
+          if app.attrib.get('{http://schemas.android.com/apk/res/android}allowBackup','true').lower()!='false':
+              raise SystemExit('allowBackup must remain false')
+          if app.attrib.get('{http://schemas.android.com/apk/res/android}usesCleartextTraffic','true').lower()!='false':
+              raise SystemExit('Cleartext traffic must remain disabled')
+          print('Manifest baseline passed; permissions:', sorted(declared))
+          PY
+          if grep -RInE --include='*.kt' --include='*.java' --include='*.xml' --include='*.gradle' --include='*.gradle.kts' \
+            'DexClassLoader|PathClassLoader|Runtime\\.getRuntime|ProcessBuilder|addJavascriptInterface|BIND_ACCESSIBILITY_SERVICE|SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|RECEIVE_SMS|READ_SMS|service_role' app/src/main; then
+            echo 'Potentially sensitive API or credential pattern found; manual review required.'
+            exit 1
+          fi
+          if grep -RInE --include='*.kt' --include='*.java' 'http://' app/src/main; then
+            echo 'Plain HTTP URL found in Android source.'
+            exit 1
+          fi
+
+      - name: Run Android lint and unit tests
+        run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest
+
+      - name: Check dependency graph
+        run: gradle --no-daemon :app:dependencies --configuration debugRuntimeClasspath
+
       - name: Build APK
-        run: gradle assembleDebug
+        run: gradle --no-daemon assembleDebug
 
       - name: Verify APK archive and required Android payload
         run: |
+          set -euo pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
           unzip -t "$APK"
           unzip -l "$APK" | grep -q 'classes.dex'
           unzip -l "$APK" | grep -q 'AndroidManifest.xml'
+          sha256sum "$APK"
+          apksigner verify --verbose "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: RTICPZ-APK
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
