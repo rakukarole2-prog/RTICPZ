@@ -1,0 +1,195 @@
+openapi: 3.1.0
+info:
+  title: RTICPZ Original API Contract
+  version: 0.1.0
+  description: Planned route contract. Routes are not live until implemented and integration-tested.
+servers:
+  - url: https://api.rticpz.example/v1
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: Service health
+      responses: {'200': {description: Healthy}}
+  /auth/register:
+    post:
+      security: []
+      summary: Create account and start verification
+      responses: {'202': {description: Verification pending}, '400': {description: Invalid input}, '409': {description: Identifier unavailable}}
+  /auth/verify:
+    post:
+      security: []
+      summary: Verify email or phone challenge
+      responses: {'200': {description: Verified}, '400': {description: Invalid or expired challenge}}
+  /auth/login:
+    post:
+      security: []
+      summary: Login with rotating session tokens
+      responses: {'200': {description: Session created}, '401': {description: Invalid credentials}}
+  /auth/refresh:
+    post:
+      security: []
+      summary: Rotate refresh token
+      responses: {'200': {description: Session renewed}, '401': {description: Invalid session}}
+  /auth/logout:
+    post:
+      summary: Revoke current session
+      responses: {'204': {description: Revoked}}
+  /auth/sessions:
+    get:
+      summary: List own sessions
+      responses: {'200': {description: Session list}}
+  /auth/sessions/{sessionId}:
+    delete:
+      summary: Revoke own session
+      parameters: [{in: path, name: sessionId, required: true, schema: {type: string, format: uuid}}]
+      responses: {'204': {description: Revoked}}
+  /auth/recovery/request:
+    post:
+      security: []
+      summary: Request recovery without revealing account existence
+      responses: {'202': {description: Accepted}}
+  /auth/recovery/complete:
+    post:
+      security: []
+      summary: Complete verified recovery
+      responses: {'200': {description: Recovered}}
+  /account/export:
+    post:
+      summary: Request personal data export
+      responses: {'202': {description: Export queued}}
+  /account/deletion:
+    post:
+      summary: Request account deletion
+      responses: {'202': {description: Deletion queued}}
+  /profile/me:
+    get:
+      summary: Read own profile
+      responses: {'200': {description: Profile}}
+    put:
+      summary: Update own profile
+      responses: {'200': {description: Updated}}
+  /profile/{username}:
+    get:
+      security: []
+      summary: Read public profile after privacy and block checks
+      responses: {'200': {description: Visible profile}, '404': {description: Hidden or missing}}
+  /settings/me:
+    get:
+      summary: Read account settings
+      responses: {'200': {description: Settings}}
+    put:
+      summary: Validate and update account settings
+      responses: {'200': {description: Updated}}
+  /users/{userId}/block:
+    put:
+      summary: Block user
+      responses: {'204': {description: Blocked}}
+    delete:
+      summary: Unblock user
+      responses: {'204': {description: Unblocked}}
+  /media/uploads:
+    post:
+      summary: Initiate private resumable upload
+      responses: {'201': {description: Upload session}, '413': {description: Too large}}
+  /media/uploads/{uploadId}/complete:
+    post:
+      summary: Finalize upload and queue validation/transcoding
+      responses: {'202': {description: Processing queued}}
+  /media/{mediaId}:
+    get:
+      summary: Read media metadata after privacy and age checks
+      responses: {'200': {description: Media}, '404': {description: Hidden or missing}}
+    patch:
+      summary: Update own media metadata/privacy
+      responses: {'200': {description: Updated}}
+    delete:
+      summary: Delete own media and queue storage cleanup
+      responses: {'202': {description: Deletion queued}}
+  /media/{mediaId}/publish:
+    post:
+      summary: Publish eligible processed media
+      responses: {'200': {description: Published}, '409': {description: Policy or processing gate}}
+  /feed:
+    get:
+      security: []
+      summary: Public feed with privacy, block, moderation and age filters
+      responses: {'200': {description: Feed page}}
+  /search:
+    get:
+      security: []
+      summary: Search eligible public profiles and media
+      responses: {'200': {description: Search page}}
+  /media/{mediaId}/comments:
+    get:
+      security: []
+      summary: Read eligible comments
+      responses: {'200': {description: Comment page}}
+    post:
+      summary: Create comment with moderation and rate limits
+      responses: {'201': {description: Created}, '429': {description: Rate limited}}
+  /comments/{commentId}:
+    delete:
+      summary: Delete own comment or authorized moderation removal
+      responses: {'204': {description: Removed}}
+  /media/{mediaId}/reactions:
+    put:
+      summary: Add BOOM or BOOMER reaction idempotently
+      responses: {'200': {description: Updated}}
+    delete:
+      summary: Remove own reaction
+      responses: {'204': {description: Removed}}
+  /users/{userId}/connect:
+    put:
+      summary: Connect to account
+      responses: {'204': {description: Connected}}
+    delete:
+      summary: Disconnect
+      responses: {'204': {description: Disconnected}}
+  /reports:
+    post:
+      summary: Submit safety report
+      responses: {'201': {description: Report accepted}}
+  /reports/{reportId}/appeal:
+    post:
+      summary: Appeal moderation outcome
+      responses: {'202': {description: Appeal accepted}}
+  /notifications/preferences:
+    get:
+      summary: Read notification preferences
+      responses: {'200': {description: Preferences}}
+    put:
+      summary: Update notification preferences
+      responses: {'200': {description: Updated}}
+  /notifications:
+    get:
+      summary: Read own notification list
+      responses: {'200': {description: Notifications}}
+  /creator/analytics:
+    get:
+      summary: Return server-calculated verified metrics only
+      responses: {'200': {description: Analytics}}
+  /creator/eligibility:
+    get:
+      summary: Read creator program eligibility
+      responses: {'200': {description: Eligibility}}
+  /ads/campaigns:
+    post:
+      summary: Submit ad campaign for review
+      responses: {'202': {description: Review pending}}
+  /creator/ledger:
+    get:
+      summary: Read verified creator ledger
+      responses: {'200': {description: Ledger}}
+  /creator/payout-profile:
+    put:
+      summary: Submit payout verification via approved provider
+      responses: {'202': {description: Verification pending}}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
