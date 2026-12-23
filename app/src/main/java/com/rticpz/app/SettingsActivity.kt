@@ -58,7 +58,7 @@ class SettingsActivity : Activity() {
         switchSetting("Data saver preference", "data_saver", false, "Saved for future online media delivery; local files are not compressed.")
         spinnerSetting("Download preference", "download_preference", listOf("Ask before saving", "Wi-Fi only preference", "Allow device network"), "Ask before saving")
         switchSetting("Keep local draft media references", "keep_draft_refs", true, "Draft records stay on this phone until you delete them.")
-        button("Clear watch history") {
+        touchItem("Clear watch history") {
             AlertDialog.Builder(this).setTitle("Clear watch history?")
                 .setMessage("This permanently clears the watch history stored on this phone.")
                 .setNegativeButton("Cancel", null)
@@ -67,7 +67,7 @@ class SettingsActivity : Activity() {
                     toast("Local watch history cleared.")
                 }.show()
         }
-        button("Delete all local drafts") {
+        touchItem("Delete all local drafts") {
             AlertDialog.Builder(this).setTitle("Delete local drafts?")
                 .setMessage("This removes saved video, photo and audio draft details from this phone. It does not delete any online content.")
                 .setNegativeButton("Cancel", null)
@@ -93,19 +93,19 @@ class SettingsActivity : Activity() {
 
         section("Privacy, security & account")
         note("Profile visibility and media access are not protected by a device-only switch. The server must enforce privacy and permissions.")
-        button("Open local profile settings") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
+        touchItem("Open local profile settings") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
         note("Password change, verified account recovery, account deletion, login sessions and remote data export will be enabled only after secure account/server services are connected. They are not fake active buttons in this build.")
 
         section("About")
         note("RTICPZ app-side preferences • Offline/local build")
-        button("Reset device settings") {
+        touchItem("Reset device settings") {
             AlertDialog.Builder(this).setTitle("Reset settings?")
                 .setMessage("All RTICPZ device preferences will return to their defaults.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Reset") { _, _ -> prefs.edit().clear().apply(); render(); toast("Settings reset.") }
                 .show()
         }
-        button("Back to RTICPZ") { finish() }
+        touchItem("Back to RTICPZ") { finish() }
     }
 
     private fun spinnerSetting(label: String, key: String, options: List<String>, default: String, onSave: ((String) -> Unit)? = null) {
@@ -161,7 +161,7 @@ class SettingsActivity : Activity() {
         })
     }
 
-    private fun button(value: String, action: () -> Unit) {
+    private fun touchItem(value: String, action: () -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
