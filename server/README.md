@@ -1,22 +1,20 @@
-# RTICPZ Backend Foundation
+# RTICPZ Backend — private free-tier testing phase
 
-The server is separate from the Android app. This folder starts the original backend data model and local development database.
+This backend is for the owner's own development/testing only. No public accounts, ads, payments, gifts or payouts are enabled.
 
-## Local database
-1. Install Docker Engine/Desktop and Compose.
-2. From this folder run: `docker compose up -d postgres`
-3. Apply schema to a fresh database: `docker compose exec -T postgres psql -U rticpz -d rticpz < db/migrations/001_initial_schema.sql`
-4. Replace local environment values in `.env.example`; production secrets belong in a secret manager, never Git.
-5. Do not expose the development database publicly.
+## Local development (free)
+Requires Docker Engine and Compose on a development computer:
+1. Copy `.env.example` to `.env` and set a strong local-only `DATABASE_PASSWORD`.
+2. Run `docker compose up --build -d` from this directory.
+3. Check `http://127.0.0.1:8080/health/live` (API process) and `http://127.0.0.1:8080/health/ready` (API + PostgreSQL connection).
+4. The SQL migration is mounted into Postgres' first-run initialization folder. It runs automatically only when the database volume is created for the first time. For an existing volume, apply migrations manually; never delete a volume without a backup.
 
-## Added now
-- Initial PostgreSQL tables for accounts/sessions, profiles/settings, video/photo/audio metadata, privacy, comments, BOOM/BOOMER, Connect/block, view events, reports/moderation/appeals, notifications, creator metrics, ad campaigns, eligibility, financial ledger and payout verification.
-- Docker Compose development database and environment template.
-- OpenAPI route contract for auth, profile/settings, upload/publish, feed/search, comments/reactions/Connect, reports/appeals, notifications, Creator Desk, ads and ledger.
-- Security and release checklist.
+The API binds to localhost only, so it is not exposed to the public internet. Keep the database port private. Do not commit passwords or Supabase service-role keys.
 
-## Not yet a live service
-The SQL schema, Compose file and OpenAPI contract are foundation artifacts—not runtime API handlers or a deployed server. Authentication, authorization, object storage, resumable upload, media processing/export, feed/social, moderation workflows, push notifications, analytics, ads/payments and deployment still need implementation and tests. Do not call the app server-connected or production-ready until those gates pass.
+## Current implementation
+- PostgreSQL schema and local database container.
+- Minimal Ktor runtime API with live and database-readiness checks.
+- API container build via Docker Compose.
 
-## Safe implementation order
-Auth/session/recovery → server-enforced profile and media privacy → private storage/upload/transcoding → feed/search/social → report/block/moderation/appeals → notifications → verified Creator Desk metrics → monetization only after legal, age, fraud and payment safeguards.
+## Honest limitations
+This is an initial server runtime smoke-test, not the full RTICPZ online product. Login, user/profile CRUD, settings sync, private media upload/storage, feed, comments/reactions/Connect, privacy authorization, account recovery, push, moderation and creator analytics are still not implemented. The Android app is not connected to these endpoints yet. Do not enter real personal content or describe it as production-ready.
