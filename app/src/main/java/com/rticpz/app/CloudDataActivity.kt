@@ -30,7 +30,7 @@ class CloudDataActivity : Activity() {
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=Color.rgb(15,15,15);window.navigationBarColor=Color.rgb(15,15,15);val s=ScrollView(this);root=LinearLayout(this).apply{orientation=1;setPadding(18,18,18,24);setBackgroundColor(Color.rgb(18,18,18))};s.addView(root);setContentView(s);render()}
  private fun render(){root.removeAllViews();title("RTICPZ Cloud Data — Private Test");note("Owner-only test. Enter Supabase project URL and publishable/anon client key. Never enter database password or service-role secret.");urlField=field("Project URL (https://….supabase.co)",prefs.getString("url","")?: "");keyField=field("Publishable / anon client key",prefs.getString("anon","")?: "");emailField=field("Your test email",prefs.getString("email","")?: "");passField=field("Test password (8+ characters)","",true);status=TextView(this).apply{text="Cloud: not tested";textSize=14f;setTextColor(Color.rgb(150,220,150));setPadding(0,12,0,12)};root.addView(status)
  button("Save project configuration"){save();toast("Configuration saved on this phone.")}
- button("Test cloud connection"){save();request("GET","/auth/v1/health",null,false){c,b->status.text=if(c in 200..299)"Supabase reachable (HTTP $c). Next create/login and test database." else "HTTP $c: $b"}}
+ button("Test cloud connection"){save();request("GET","/auth/v1/settings",null,false){c,b->status.text=if(c in 200..299)"Supabase reachable (HTTP $c). Next create/login and test database." else "HTTP $c: $b"}}
  button("Create my private test account"){save();auth(true)}
  button("Log in to my test account"){save();auth(false)}
  button("Sync local profile to cloud"){save();syncProfile()}
