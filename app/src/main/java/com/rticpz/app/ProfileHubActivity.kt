@@ -115,7 +115,7 @@ class ProfileHubActivity : Activity() {
         if (resultCode != RESULT_OK || data?.data == null) return
         val uri = data.data!!
         val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        if (flags != 0) try { contentResolver.takePersistableUriPermission(uri, flags) } catch (_: Exception) {}
+        if (flags != 0) try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
         val key = if (requestCode == requestCover) "cover_photo_uri" else "profile_photo_uri"
         prefs.edit().putString(key, uri.toString()).apply()
         render()
