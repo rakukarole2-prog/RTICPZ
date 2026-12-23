@@ -477,6 +477,19 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - Source commit: 1907b62802c628feb9ecd560c782ca8e9a6b0699.
 
 
+## Media and local draft reliability batch — 2026-12-24
+- [x] Persist video/photo/audio MIME type, file size and save timestamp with the corresponding local draft metadata.
+- [x] Show saved media filename, MIME type and size in the unified Local Drafts screen.
+- [x] Reject a selected file when its MIME type does not match the active video/photo/audio picker flow.
+- [x] Clear an incompatible stale in-memory media selection before restoring the draft belonging to another media type.
+- [x] Release persisted Storage Access Framework read grants when deleting an individual draft.
+- [x] Release persisted media URI grants when clearing all local drafts from Settings.
+- [x] Add direct navigation from Audio Upload to the unified Local Drafts screen.
+- [ ] Run Android CI on the latest commits and resolve any build/test failures.
+- [ ] Verify picker MIME behavior, persisted URI access, deletion and restore after force-stop/reboot on a physical Android device.
+- [ ] Implement actual non-destructive video editing/render/export; current Editor still saves an edit plan only.
+- Code commits: `c91784149b7b95e2914cc0c5d529fc7586ed4f24`, `3fd239ff7ce8497fd450786bc096ad887d0c2dd5`, `01c6ab908945ab03e03a79924aab8a83b8481b7a`.
+
 ## Complete source audit — 2026-12-24
 - [x] Audited active Android entry points, settings screen, profile screen, cloud test screen, manifest and Gradle configuration.
 - [x] Updated cloud setup/status documentation to enumerate migrations 001–008 and distinguish CI-fixture tests from live Supabase deployment.
