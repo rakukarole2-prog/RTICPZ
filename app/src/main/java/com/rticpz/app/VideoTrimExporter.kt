@@ -41,7 +41,7 @@ internal object VideoTrimExporter {
                 targetTracks[sourceIndex] = muxer.addTrack(format)
                 if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
                     val candidate = try { format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) } catch (_: Exception) { 0 }
-                    maxInputSize = maxOf(maxInputSize, candidate.coerceAtMost(64 * 1024 * 1024))
+                    maxInputSize = maxOf(maxInputSize, candidate.coerceAtMost(32 * 1024 * 1024))
                 }
                 val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
                 if (mime.startsWith("video/") && format.containsKey(MediaFormat.KEY_ROTATION)) {
