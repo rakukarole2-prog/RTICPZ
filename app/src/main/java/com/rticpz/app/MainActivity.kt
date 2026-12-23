@@ -370,6 +370,9 @@ class MainActivity : Activity() {
         dashboardRow("Creator links", prefs.getString("creator_links", "").orEmpty().ifBlank { "Not added" })
         note("Profile data is stored on this device. It is not an online account or public creator page yet.")
         settingsRow("Edit Profile") { showSettingsSection("My profile") }
+        actionButton("Full Profile Setup — Photo, Cover & Content") {
+            startActivity(Intent(this, ProfileHubActivity::class.java))
+        }
         actionButton("Back to More") { showMore() }
     }
 
