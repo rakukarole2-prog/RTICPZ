@@ -41,10 +41,22 @@ class MainActivity : Activity() {
         showHome()
     }
 
+    override fun onPause() {
+        // Never leave local media playing after the app loses the foreground.
+        try {
+            if (activeVideo?.isPlaying == true) activeVideo?.pause()
+        } catch (_: Exception) { }
+        try {
+            if (mediaPlayer?.isPlaying == true) mediaPlayer?.pause()
+        } catch (_: Exception) { }
+        super.onPause()
+    }
+
     override fun onDestroy() {
         releaseAudio()
         activeVideo?.stopPlayback()
         activeVideo = null
+        preparedVideoPlayer = null
         super.onDestroy()
     }
 
