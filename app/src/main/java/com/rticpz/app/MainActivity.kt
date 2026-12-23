@@ -805,30 +805,51 @@ class MainActivity : Activity() {
     private fun showDrafts() {
         clearContent()
         heading("Local Drafts")
-        val prefs=getSharedPreferences("rticpz_video_upload",MODE_PRIVATE)
-        val title=prefs.getString("title",null)
-        if(title==null) {
-            note("No video draft saved on this device yet.")
-        } else {
-            dashboardRow("Video draft",title.ifBlank { "(Untitled)" })
-            dashboardRow("Description",prefs.getString("description","").orEmpty())
-            dashboardRow("Visibility",prefs.getString("visibility","Private").orEmpty())
-            dashboardRow("Category",prefs.getString("category","Not selected").orEmpty())
-            dashboardRow("Selected media",prefs.getString("video_name","No video selected").orEmpty())
-            dashboardRow("Draft status",prefs.getString("draft_status","Saved locally").orEmpty())
-            note("This is one local draft record. It is not an online post or multi-draft library.")
-            actionButton("Edit draft") { showCreate() }
-            actionButton("Delete draft") {
-                val confirm=prefs.getBoolean("confirm_draft_delete",true)
-                val clear={ prefs.edit().clear().apply(); selectedUri=null; selectedType=""; selectedName=""; selectedSize=null; showDrafts() }
-                if(confirm) android.app.AlertDialog.Builder(this).setTitle("Delete local draft?")
-                    .setMessage("This removes saved video draft details from this phone.")
-                    .setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->clear()}.show()
-                else clear()
-            }
+        note("This screen lists the latest locally saved draft record for each media type. It is not a cloud draft library.")
+        val video = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
+        val photo = getSharedPreferences("rticpz_photo_upload", MODE_PRIVATE)
+        val audio = getSharedPreferences("rticpz_audio_upload", MODE_PRIVATE)
+        var count = 0
+        val videoTitle = video.getString("title", null)
+        if (videoTitle != null || !video.getString("video_uri", "").isNullOrBlank()) {
+            count++
+            dashboardRow("Video draft", videoTitle.orEmpty().ifBlank { "(Untitled)" })
+            dashboardRow("Status", video.getString("draft_status", "Saved locally").orEmpty())
+            actionButton("Edit video draft") { selectedUri = null; selectedType = ""; selectedName = ""; showCreate() }
+            actionButton("Delete video draft") { confirmDraftDelete("video", video) }
         }
+        val photoTitle = photo.getString("photo_title", null)
+        if (photoTitle != null || !photo.getString("photo_uri", "").isNullOrBlank()) {
+            count++
+            dashboardRow("Photo draft", photoTitle.orEmpty().ifBlank { "(Untitled)" })
+            dashboardRow("Status", photo.getString("photo_draft_status", "Saved locally").orEmpty())
+            actionButton("Edit photo draft") { selectedUri = null; selectedType = ""; selectedName = ""; showPhotoUpload() }
+            actionButton("Delete photo draft") { confirmDraftDelete("photo", photo) }
+        }
+        val audioTitle = audio.getString("audio_title", null)
+        if (audioTitle != null || !audio.getString("audio_uri", "").isNullOrBlank()) {
+            count++
+            dashboardRow("Audio draft", audioTitle.orEmpty().ifBlank { "(Untitled)" })
+            dashboardRow("Artist / Creator", audio.getString("audio_creator", "").orEmpty())
+            dashboardRow("Status", audio.getString("audio_draft_status", "Saved locally").orEmpty())
+            actionButton("Edit audio draft") { selectedUri = null; selectedType = ""; selectedName = ""; showAudioUpload() }
+            actionButton("Delete audio draft") { confirmDraftDelete("audio", audio) }
+        }
+        if (count == 0) note("No video, photo or audio drafts saved on this device yet.")
         actionButton("Create video draft") { showCreate() }
+        actionButton("Create photo draft") { showPhotoUpload() }
+        actionButton("Create audio draft") { showAudioUpload() }
         actionButton("Back to More") { showMore() }
+    }
+
+    private fun confirmDraftDelete(type: String, prefs: android.content.SharedPreferences) {
+        val clear = { prefs.edit().clear().apply(); selectedUri = null; selectedType = ""; selectedName = ""; selectedSize = null; showDrafts() }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Delete $type draft?")
+            .setMessage("This removes the saved $type draft details from this phone only.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete") { _, _ -> clear() }
+            .show()
     }
 
     private fun showSettings() {
