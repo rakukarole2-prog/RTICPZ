@@ -176,6 +176,8 @@ class MainActivity : Activity() {
             if(title.text.toString().trim().isBlank() || creator.text.toString().trim().isBlank()) { showMessage("Enter audio title and creator/artist."); return@actionButton }
             if(!rights.isChecked) { showMessage("Confirm audio rights before saving the draft."); return@actionButton }
             prefs.edit().putString("audio_uri",selectedUri.toString()).putString("audio_name",selectedName)
+                .putString("audio_mime",selectedType).putLong("audio_size_bytes",selectedSize ?: -1L)
+                .putLong("audio_saved_at",System.currentTimeMillis())
                 .putString("audio_title",title.text.toString().trim()).putString("audio_creator",creator.text.toString().trim())
                 .putString("audio_description",description.text.toString().trim()).putBoolean("audio_rights_confirmed",true)
                 .putString("audio_draft_status","Saved locally").apply()
@@ -777,6 +779,9 @@ class MainActivity : Activity() {
                 .putBoolean("ai_label", aiLabel.isChecked)
                 .putString("video_uri", selectedUri?.toString() ?: "")
                 .putString("video_name", selectedName)
+                .putString("video_mime", selectedType)
+                .putLong("video_size_bytes", selectedSize ?: -1L)
+                .putLong("video_saved_at", System.currentTimeMillis())
                 .putString("draft_status", "Saved locally")
                 .apply()
             android.widget.Toast.makeText(this, "Video draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
@@ -887,6 +892,10 @@ class MainActivity : Activity() {
         if (videoTitle != null || !video.getString("video_uri", "").isNullOrBlank()) {
             count++
             dashboardRow("Video draft", videoTitle.orEmpty().ifBlank { "(Untitled)" })
+            dashboardRow("File", video.getString("video_name", "Unknown file").orEmpty())
+            dashboardRow("Type", video.getString("video_mime", "Unknown").orEmpty())
+            val videoSize = video.getLong("video_size_bytes", -1L)
+            if (videoSize >= 0) dashboardRow("Size", formatBytes(videoSize))
             dashboardRow("Status", video.getString("draft_status", "Saved locally").orEmpty())
             actionButton("Edit video draft") { selectedUri = null; selectedType = ""; selectedName = ""; showCreate() }
             actionButton("Delete video draft") { confirmDraftDelete("video", video) }
@@ -895,6 +904,10 @@ class MainActivity : Activity() {
         if (photoTitle != null || !photo.getString("photo_uri", "").isNullOrBlank()) {
             count++
             dashboardRow("Photo draft", photoTitle.orEmpty().ifBlank { "(Untitled)" })
+            dashboardRow("File", photo.getString("photo_name", "Unknown file").orEmpty())
+            dashboardRow("Type", photo.getString("photo_mime", "Unknown").orEmpty())
+            val photoSize = photo.getLong("photo_size_bytes", -1L)
+            if (photoSize >= 0) dashboardRow("Size", formatBytes(photoSize))
             dashboardRow("Status", photo.getString("photo_draft_status", "Saved locally").orEmpty())
             actionButton("Edit photo draft") { selectedUri = null; selectedType = ""; selectedName = ""; showPhotoUpload() }
             actionButton("Delete photo draft") { confirmDraftDelete("photo", photo) }
@@ -904,6 +917,10 @@ class MainActivity : Activity() {
             count++
             dashboardRow("Audio draft", audioTitle.orEmpty().ifBlank { "(Untitled)" })
             dashboardRow("Artist / Creator", audio.getString("audio_creator", "").orEmpty())
+            dashboardRow("File", audio.getString("audio_name", "Unknown file").orEmpty())
+            dashboardRow("Type", audio.getString("audio_mime", "Unknown").orEmpty())
+            val audioSize = audio.getLong("audio_size_bytes", -1L)
+            if (audioSize >= 0) dashboardRow("Size", formatBytes(audioSize))
             dashboardRow("Status", audio.getString("audio_draft_status", "Saved locally").orEmpty())
             actionButton("Edit audio draft") { selectedUri = null; selectedType = ""; selectedName = ""; showAudioUpload() }
             actionButton("Delete audio draft") { confirmDraftDelete("audio", audio) }
