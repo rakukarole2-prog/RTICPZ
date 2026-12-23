@@ -310,8 +310,8 @@ class MainActivity : Activity() {
     }
 
     private fun showHome() {
-        isHomeScreen = true
         clearContent()
+        isHomeScreen = true
         heading("RTICPZ")
         note("Video • Photo • Audio creation")
         actionButton("Create Video") { showCreate() }
