@@ -830,7 +830,7 @@ class MainActivity : Activity() {
             if (selectedUri != null && selectedType.startsWith("video/")) showVideoPreview(content, selectedUri!!)
             else showMessage("Choose a video first.")
         }
-        note("Edit plan and export. Trim export copies supported MP4 audio/video tracks without re-encoding; crop, overlays, effects and music mixing are not rendered yet.")
+        note("Trim export copies supported MP4 audio/video tracks without re-encoding. It starts video at the previous keyframe, so a short lead-in may remain. Crop, overlays, effects and music mixing are not rendered yet.")
         fun field(label: String, key: String, hint: String): android.widget.EditText {
             note(label)
             return android.widget.EditText(this).apply {
