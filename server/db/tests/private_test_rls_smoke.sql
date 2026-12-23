@@ -9,7 +9,9 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 
 DO $rticpz$
-DECLARE n integer;
+DECLARE
+  n integer;
+  affected integer;
 BEGIN
   SELECT count(*) INTO n FROM public.users;
   IF n <> 1 THEN RAISE EXCEPTION 'RLS leak: owner one sees % user rows, expected exactly 1', n; END IF;
@@ -17,15 +19,14 @@ BEGIN
   SELECT count(*) INTO n FROM public.user_settings;
   IF n <> 1 THEN RAISE EXCEPTION 'RLS leak: owner one sees % settings rows, expected exactly 1', n; END IF;
 
-  BEGIN
-    INSERT INTO public.profiles(user_id,display_name)
-    SELECT id,'Cross-account write attempt'
-    FROM public.users
-    WHERE auth_user_id='22222222-2222-4222-8222-222222222222';
-    RAISE EXCEPTION 'RLS failure: owner one inserted owner two profile';
-  EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
-  END;
+  INSERT INTO public.profiles(user_id,display_name)
+  SELECT id,'Cross-account write attempt'
+  FROM public.users
+  WHERE auth_user_id='22222222-2222-4222-8222-222222222222';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 0 THEN
+    RAISE EXCEPTION 'RLS failure: owner one inserted % owner-two profile rows', affected;
+  END IF;
 
   IF has_table_privilege(current_user,'public.audit_log','SELECT')
      OR has_table_privilege(current_user,'public.admin_roles','SELECT') THEN
