@@ -46,7 +46,7 @@ Do not label local preferences as online privacy or public posting. After instal
 
 ## Current build baseline
 - [x] Android project builds a Debug APK in GitHub Actions.
-- [x] Main navigation: Home, Subs, Music, Live, Podcasts, More.
+- [x] Main navigation currently present in source: Home, Create, Music, More. Subs, Live and Podcasts are planned areas, not active bottom-navigation destinations in this inspected build.
 - [x] Local device media picker and basic local preview (photo/video/audio).
 - [ ] Signed Release APK and release-signing process.
 - [ ] Final QA on supported Android devices.
@@ -475,3 +475,14 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - Status: source-level settings refinements committed; Debug APK build and device QA remain separate acceptance gates.
 - Audit detail: `docs/RTICPZ_SETTINGS_BATCH_04_AUDIT.md`.
 - Source commit: 1907b62802c628feb9ecd560c782ca8e9a6b0699.
+
+
+## Complete source audit — 2026-12-24
+- [x] Audited active Android entry points, settings screen, profile screen, cloud test screen, manifest and Gradle configuration.
+- [x] Corrected Home/back state ordering in `MainActivity.showHome()`; `clearContent()` previously reset the Home flag immediately after it was set.
+- [x] Corrected the documented active bottom-navigation list to match source: Home, Create, Music, More.
+- [x] Corrected the documented current version to 0.9.0 / versionCode 9.
+- [ ] Physical-device button-by-button QA, process restart/reboot tests and accessibility sweep.
+- [ ] Full feature-ID-to-screen/settings crosswalk; the 124/1,037 source-count claim is not evidence that all settings are exposed in the active SettingsActivity.
+- [ ] Live Supabase project setup, migration/RLS tests and private E2E data verification.
+- Audit report: `docs/RTICPZ_COMPLETE_APP_AUDIT_2026-12-24.md`.
