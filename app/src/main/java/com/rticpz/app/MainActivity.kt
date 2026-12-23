@@ -213,6 +213,7 @@ class MainActivity : Activity() {
         actionButton("Upload Photo") { showPhotoUpload() }
         actionButton("Upload Audio") { showAudioUpload() }
         actionButton("Video Editor — edit setup") { showVideoEditor() }
+        actionButton("Cloud Data — Private Server Test") { startActivity(Intent(this, CloudDataActivity::class.java)) }
         actionButton("Creator Desk") { showDashboard() }
         actionButton("My Profile") { showProfile() }
         actionButton("Video Drafts") { showDrafts() }
