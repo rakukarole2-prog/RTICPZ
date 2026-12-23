@@ -17,6 +17,7 @@ This is a source/repository audit. It is not a physical-device test, live Supaba
 ## Bug found and corrected in this audit
 - `showHome()` set `isHomeScreen = true` before calling `clearContent()`, but `clearContent()` immediately reset it to false. Consequently, Android Back on Home was handled as if the user were on a child screen and could not exit normally.
 - Corrected the order: clear the previous screen first, then mark Home as active. This is a source-level correction; physical-device Back behavior still needs confirmation.
+- Added an Activity onPause safeguard to pause local video/audio when RTICPZ leaves the foreground, and clears the prepared video-player reference on destroy. Device lifecycle verification remains pending.
 
 ## Local feature status
 - Video/photo/audio pickers and local preview paths exist.
@@ -71,7 +72,7 @@ This is a source/repository audit. It is not a physical-device test, live Supaba
 7. Only then begin broader real-data features, still private and owner-only until safety and release gates pass.
 
 ## Audit outcome
-- One verified source bug fixed: Home/back state ordering.
+- Two source-level lifecycle/navigation corrections committed: Home/back state ordering and pausing local media on app background.
 - Android/server CI: latest relevant runs reported success; see the Actions history for exact commit association.
 - Physical phone QA: pending.
 - Live Supabase E2E: pending.
