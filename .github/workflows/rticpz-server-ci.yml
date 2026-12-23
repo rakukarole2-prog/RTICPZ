@@ -58,5 +58,20 @@ jobs:
           PGPASSWORD: ci_only_password
         run: |
           psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -c "SELECT to_regclass('public.users'), to_regclass('public.media'), to_regclass('public.user_settings'), to_regclass('public.reports');"
+      - name: Assert private cloud security baseline
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='rticpz-private-media' AND public=false AND file_size_limit=104857600) THEN RAISE EXCEPTION 'Private media bucket missing or not private'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='rticpz_auth_user_created' AND NOT tgisinternal) THEN RAISE EXCEPTION 'Auth bootstrap trigger missing'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='rticpz_auth_verification_updated' AND NOT tgisinternal) THEN RAISE EXCEPTION 'Auth verification trigger missing'; END IF;
+            IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.media'::regclass) THEN RAISE EXCEPTION 'Media RLS not enabled'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='media' AND policyname='media_select_visible') THEN RAISE EXCEPTION 'Media visibility policy missing'; END IF;
+            IF (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='media' AND column_name='processing_status') NOT LIKE '%pending%' THEN RAISE EXCEPTION 'Media must default to pending review'; END IF;
+          END $check$;
+          SQL
       - name: Verify Compose syntax
         run: docker compose config --quiet
