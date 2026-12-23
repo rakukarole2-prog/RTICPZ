@@ -36,6 +36,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(15, 15, 15)
         window.navigationBarColor = Color.rgb(15, 15, 15)
+        videoPlaybackSpeed = getSharedPreferences("rticpz_settings", MODE_PRIVATE)
+            .getFloat("playback_speed", 1.0f).coerceIn(0.5f, 2.0f)
         buildShell()
         showHome()
     }
@@ -1126,17 +1128,25 @@ class MainActivity : Activity() {
         }
         note("Playback uses the selected local file’s available quality. Stream-quality and data-saver controls need online media variants, so inactive quality choices are not shown.")
         val captionText = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE).getString("captions", "").orEmpty()
-        val captions = android.widget.CheckBox(this).apply { text = "Show captions"; setTextColor(Color.WHITE); isChecked = captionText.isNotBlank() }
+        val captionsDefault = getSharedPreferences("rticpz_settings", MODE_PRIVATE)
+            .getBoolean("captions_default", false)
+        val captions = android.widget.CheckBox(this).apply {
+            text = "Show captions"
+            setTextColor(Color.WHITE)
+            isChecked = captionText.isNotBlank() && captionsDefault
+        }
         content.addView(captions)
         val captionView = TextView(this).apply { setTextColor(Color.WHITE); text = if (captions.isChecked) captionText else ""; setPadding(8, 8, 8, 8) }
         content.addView(captionView)
         captions.setOnCheckedChangeListener { _, checked -> captionView.text = if (checked) captionText else "" }
         note("Playback speed")
         val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(0.5f, 1.0f, 1.5f, 2.0f).forEach { speed ->
+        listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
             val label = when (speed) {
                 0.5f -> "0.5x"
+                0.75f -> "0.75x"
                 1.0f -> "1x"
+                1.25f -> "1.25x"
                 1.5f -> "1.5x"
                 else -> "2x"
             }
@@ -1152,6 +1162,8 @@ class MainActivity : Activity() {
                 contentDescription = "Playback speed $label"
                 setOnClickListener {
                     videoPlaybackSpeed = speed
+                    getSharedPreferences("rticpz_settings", MODE_PRIVATE).edit()
+                        .putFloat("playback_speed", speed).apply()
                     applyVideoPlaybackSpeed(speed)
                     android.widget.Toast.makeText(this@MainActivity, "Playback speed: $label", android.widget.Toast.LENGTH_SHORT).show()
                 }
