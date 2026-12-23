@@ -6,7 +6,7 @@
 - Ktor server source, local Docker Compose, OpenAPI contract, server build workflow and Android APK build workflow.
 - CI Android APK build and APK archive/payload validation passed on commit 51b8a8e0ea8987eea365e6fa373b6fbbeb74f0ea: https://github.com/rakukarole2-prog/RTICPZ/actions/runs/51230623434
 - Server CI previously passed for migrations 001 and server build at commit 53c4529d5d73d29eedc98ab97ea90ed89996de91: https://github.com/rakukarole2-prog/RTICPZ/actions/runs/51230589639
-- Expanded all-migration CI failed at commit 51b8a8e0ea8987eea365e6fa373b6fbbeb74f0ea due to PostgreSQL array-slice syntax in the test fixture. The expression was corrected in commit 1d32b29f050dd21fce7f302b51ca4087f2fdd5c9. Rerun is queued; do not mark it passed until the workflow result is completed successfully.
+- Expanded all-migration server CI passed after correcting PostgreSQL array-slice syntax in test fixture at commit 1d32b29f050dd21fce7f302b51ca4087f2fdd5c9 (run 51230966370), and passed again on commit 393ec99422f07070de554cce934216e91d322723 (run 51231358049). Current Android APK CI also passed on commit 563e428352e2914d1c833cda9711a90a70db9f48 (run 51419061807). These are automated compile/test checks only; they do not prove a live Supabase E2E test or physical-device QA.
 
 ## Not yet live / not complete
 - Supabase project is not provisioned or connected because the owner has not yet entered their own project URL/client key and applied migrations.
