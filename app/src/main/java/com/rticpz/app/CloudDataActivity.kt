@@ -61,8 +61,9 @@ class CloudDataActivity : Activity() {
  private fun field(h:String,v:String,secret:Boolean=false)=EditText(this).apply{hint=h;setHintTextColor(Color.GRAY);setTextColor(Color.WHITE);setPadding(12,12,12,12);setBackgroundColor(Color.rgb(45,45,45));setText(v);if(secret)inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;root.addView(this,params())}
  private fun title(v:String){root.addView(TextView(this).apply{text=v;textSize=23f;setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(0,8,0,14)})}
  private fun note(v:String){root.addView(TextView(this).apply{text=v;textSize=13f;setTextColor(Color.LTGRAY);setPadding(0,6,0,8)})}
- private fun button(v:String,a:()->Unit){root.addView(Button(this).apply{text=v;isAllCaps=false;setOnClickListener{a()}},params())}
- private fun params()=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=7}
- private fun toast(v:String)=Toast.makeText(this,v,Toast.LENGTH_LONG).show()
- override fun onDestroy(){worker.shutdown();super.onDestroy()}
-}
+ private fun button(v:String,a:()->Unit){
+  val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;isClickable=true;isFocusable=true;contentDescription=v;setBackgroundResource(android.R.drawable.list_selector_background);setPadding(14,14,12,14);minimumHeight=(58*resources.displayMetrics.density).toInt()}
+  row.addView(TextView(this).apply{text=v;textSize=16f;setTextColor(Color.WHITE)},LinearLayout.LayoutParams(0,-2,1f))
+  row.addView(TextView(this).apply{text="›";textSize=26f;setTextColor(Color.LTGRAY);gravity=Gravity.CENTER},LinearLayout.LayoutParams(28,-2))
+  row.setOnClickListener{a()};root.addView(row,params())
+ }
