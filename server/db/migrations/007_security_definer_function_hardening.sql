@@ -2,7 +2,7 @@
 -- Apply after migrations 001-006. Preserve authenticated execution for the RLS helper.
 BEGIN;
 
--- Schema-qualified helper; custom dollar delimiter is preserved in SQL source.
+-- Schema-qualify Supabase auth.uid() because the function uses a restricted search_path.
 CREATE OR REPLACE FUNCTION public.rticpz_current_user_id()
 RETURNS UUID
 LANGUAGE SQL STABLE SECURITY DEFINER
