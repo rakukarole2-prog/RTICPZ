@@ -35,6 +35,8 @@ GRANT UPDATE (language,theme,text_scale,reduce_motion,high_contrast,data_saver,a
 GRANT SELECT ON public.media TO authenticated;
 GRANT INSERT (owner_id,media_type,storage_key,original_filename,mime_type,size_bytes,title,description,category,tags,language,thumbnail_storage_key,subtitle_storage_key,visibility,audience,age_restriction,comments_enabled,sharing_enabled,remix_enabled,ai_generated_label) ON public.media TO authenticated;
 GRANT UPDATE (title,description,category,tags,language,visibility,comments_enabled,sharing_enabled,remix_enabled,ai_generated_label,updated_at,deleted_at) ON public.media TO authenticated;
+REVOKE INSERT (rights_confirmed) ON public.media FROM authenticated;
+REVOKE UPDATE (rights_confirmed,processing_status,published_at) ON public.media FROM authenticated;
 
 GRANT SELECT ON public.reactions, public.relationships, public.user_blocks, public.comments TO authenticated;
 GRANT INSERT (user_id,media_id,reaction_type) ON public.reactions TO authenticated;
