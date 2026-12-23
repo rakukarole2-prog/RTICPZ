@@ -283,7 +283,7 @@ class MainActivity : Activity() {
             contentDescription = label
             setBackgroundResource(android.R.drawable.list_selector_background)
             setPadding(if (compact) 8 else 14, if (compact) 9 else 14, 12, if (compact) 9 else 14)
-            minimumHeight = (if (compact) 48 else 58) * resources.displayMetrics.density.toInt()
+            minimumHeight = ((if (compact) 48 else 58) * resources.displayMetrics.density).toInt()
         }
         val title = TextView(this).apply {
             text = label
