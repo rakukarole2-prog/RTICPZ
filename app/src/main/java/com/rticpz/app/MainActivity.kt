@@ -1018,7 +1018,7 @@ class MainActivity : Activity() {
         val grantedFlags = (resultData.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
         if (grantedFlags != 0) {
             try {
-                contentResolver.takePersistableUriPermission(uri, grantedFlags)
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: Exception) {
                 // Temporary read access from the picker is still usable in this session.
             }
