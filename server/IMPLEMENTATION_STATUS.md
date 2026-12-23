@@ -2,18 +2,19 @@
 
 | Component | Status | Notes |
 |---|---|---|
-| PostgreSQL initial schema | Added | Not yet applied or migration-tested |
-| Docker Compose database | Added | Not run here; local development only |
-| OpenAPI API contract | Added | Planned endpoints, not live handlers |
-| Runtime API | Not implemented | Ktor service and route handlers required |
-| Authentication/recovery | Not implemented | Secure hashing, verification provider, rate limits, rotating sessions required |
-| Server privacy/access enforcement | Not implemented | Must be checked on every request |
-| Cloud media upload/storage/processing | Not implemented | Private object storage, resumable upload and worker required |
-| Feed/search/social | Not implemented | API, age/privacy filters and moderation required |
-| Reports/block/appeals | Schema only | Workflow, staff tools and audit controls required |
-| Notifications | Schema only | Push provider and device tokens required |
-| Creator analytics | Schema only | Verified event aggregation and fraud checks required |
-| Ads/gifts/rewards/payouts | Schema only, keep disabled | Legal, age, fraud, payment and reconciliation review required |
-| Production deployment | Not implemented | Hosting, TLS, secrets, backups, monitoring and restore testing required |
+| PostgreSQL schema | Added | Migration is mounted for first-time local DB initialization; still needs a clean-volume migration test |
+| Docker Compose PostgreSQL | Added | Local-only port binding |
+| Ktor runtime API | Initial implementation | Live and DB readiness routes only |
+| API container | Added | Compose build; not yet built/tested in this environment |
+| API live health | Implemented | GET /health/live |
+| API database readiness | Implemented | GET /health/ready checks PostgreSQL SELECT 1 |
+| Supabase free cloud project | Existing project | Not yet linked/configured here; secrets must stay private |
+| Android app connection | Not implemented | No app API client or online data screens yet |
+| Auth/recovery/profile/settings sync | Not implemented | Secure real user flows required |
+| Media upload/storage/processing | Not implemented | Private storage and upload handling required |
+| Feed/search/social/privacy enforcement | Not implemented | API handlers and authorization required |
+| Reports/moderation/notifications/analytics | Schema or contract only | Runtime workflows still required |
+| Ads/gifts/rewards/payouts | Schema only; disabled | Keep out of private test phase |
+| Public deployment | Not implemented | Hosting, TLS, secrets, backups and monitoring required |
 
-Do not call this production-ready, server-connected, secure or install-final until implementation and tests pass.
+This is a private testing foundation, not a complete online app or production-ready service. Do not claim successful build or DB migration until CI/runtime checks confirm them.
