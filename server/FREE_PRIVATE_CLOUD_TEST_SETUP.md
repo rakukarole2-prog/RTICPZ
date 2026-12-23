@@ -10,6 +10,7 @@ This repo now contains cloud connection and private upload code, but a live clou
    - `server/db/migrations/003_supabase_auth_user_bootstrap.sql`
    - `server/db/migrations/004_supabase_private_storage_bucket.sql`
    - `server/db/migrations/005_private_test_column_grants_and_pending_media.sql`
+   - `server/db/migrations/006_auth_verification_status.sql`
    Use a fresh project only. If any migration errors, stop and resolve it; don't continue with a partially applied schema.
 3. Supabase Auth: enable email/password for your own test account. If email confirmation is enabled, verify the message before login. Default mail sending can be rate-limited; don't disable verification just to bypass an error.
 4. Supabase project Settings → API: copy Project URL and publishable key (legacy anon key also accepted). Only these client credentials go in the Android test screen. Never use service_role, database password or JWT signing secret in the app.
@@ -22,5 +23,5 @@ This repo now contains cloud connection and private upload code, but a live clou
 - The app's token handling is simple app-private preferences, not production encrypted session management.
 - Upload is direct to a private 100 MB bucket and creates pending media metadata. No processing, transcoding, thumbnails, playback feed, CDN or publishing.
 - Migration 002/005 are starter owner-test RLS/grants and must be tested against the exact Supabase project/version. They are not a security certification.
-- The Android app resolves the RTICPZ internal user UUID using the Auth UUID; account/profile bootstrap depends on migration 003.
+- The Android app resolves the RTICPZ internal user UUID using the Auth UUID; account/profile bootstrap depends on migrations 003 and 006.
 - No passwords, OTPs, secrets or account recovery codes should be shared with the assistant.
