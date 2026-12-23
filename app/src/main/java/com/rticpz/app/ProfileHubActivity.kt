@@ -166,11 +166,29 @@ class ProfileHubActivity : Activity() {
     }
 
     private fun button(value: String, action: () -> Unit) {
-        root.addView(Button(this).apply {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            contentDescription = value
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setPadding(14, 14, 12, 14)
+            minimumHeight = (58 * resources.displayMetrics.density).toInt()
+        }
+        row.addView(TextView(this).apply {
             text = value
-            isAllCaps = false
-            setOnClickListener { action() }
-        }, params())
+            textSize = 16f
+            setTextColor(Color.WHITE)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(TextView(this).apply {
+            text = "›"
+            textSize = 26f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(28, -2))
+        row.setOnClickListener { action() }
+        root.addView(row, params())
     }
 
     private fun params() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 7 }
