@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private var videoPlaybackSpeed: Float = 1.0f
     private var lastMessage: String = ""
     private var pendingMediaScreen: String = "video"
+    private var isHomeScreen = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +46,11 @@ class MainActivity : Activity() {
         activeVideo?.stopPlayback()
         activeVideo = null
         super.onDestroy()
+    }
+
+    @Deprecated("Use Android predictive back navigation in a future navigation-component build")
+    override fun onBackPressed() {
+        if (!isHomeScreen) showHome() else super.onBackPressed()
     }
 
     private fun buildShell() {
@@ -230,6 +236,7 @@ class MainActivity : Activity() {
     }
 
     private fun clearContent() {
+        isHomeScreen = false
         activeVideo?.stopPlayback()
         activeVideo = null
         preparedVideoPlayer = null
@@ -302,6 +309,7 @@ class MainActivity : Activity() {
     }
 
     private fun showHome() {
+        isHomeScreen = true
         clearContent()
         heading("RTICPZ")
         note("Video • Photo • Audio creation")
