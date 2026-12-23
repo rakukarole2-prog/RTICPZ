@@ -53,6 +53,10 @@ jobs:
             echo "Applying $migration"
             psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f "$migration"
           done
+      - name: Run two-account RLS isolation smoke test
+        env:
+          PGPASSWORD: ci_only_password
+        run: psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f db/tests/private_test_rls_smoke.sql
       - name: Verify expected core tables exist
         env:
           PGPASSWORD: ci_only_password
