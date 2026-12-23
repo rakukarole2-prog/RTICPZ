@@ -86,3 +86,17 @@ This is a source/repository audit. It is not a physical-device test, live Supaba
 - Commit: `992209e9a83b7b61c5c97acdd7d93a7386dde57d`.
 - [ ] Rebuild and run Android CI on this exact commit; no workflow run was returned for the commit at audit time.
 - [ ] Verify picker behavior and saved URI access on a physical Android device, including force-stop/reboot and third-party document providers.
+
+
+## Follow-up media/export implementation batch
+- [x] Persisted MIME type, file size and saved timestamp for local video/photo/audio drafts; show file details in the unified Drafts view.
+- [x] Release persisted document-provider read grants when deleting a single draft or clearing all local drafts.
+- [x] Fixed the editor's source-video picker return path so it returns to the editor.
+- [x] Added a native Android MediaExtractor/MediaMuxer MP4 trim-export path with save-location picker and background execution.
+- [x] Added trim-range validation, temporary-file cleanup, encrypted-input rejection and source-sample to muxer-buffer flag mapping.
+- [x] Clarified that export is a container-level trim, may begin at the previous video keyframe, and does not render crop, text/emoji overlays, effects or background-music mixing.
+- [ ] The first exporter CI attempt failed Android lint because MediaExtractor sample flags were passed directly to MediaCodec.BufferInfo. Source correction maps supported flags and rejects encrypted input; a fresh CI pass on the corrected commit is still required.
+- [ ] Validate exported MP4 playback, audio/video sync, codec compatibility, rotation, storage destination and cancellation on physical Android devices. Do not describe export as device-verified yet.
+- [ ] Add instrumentation/unit coverage with generated sample media; current workflow has no unit test source files.
+- Code commits: `c91784149b7b95e2914cc0c5d529fc7586ed4f24`, `3fd239ff7ce8497fd450786bc096ad887d0c2dd5`, `01c6ab908945ab03e03a79924aab8a83b8481b7a`, `99c43109232b16baed80fa99701ba7fb53c43b08`, `eb3f707522c54b036fe6094d190474870aa3e494`, `d77eb6d1b2adf76d3a709dc842503bb0da0188c2`, `d5d6ce611ea02884c95bd33aaf8ad84e541baf30`, `4e9f0933a6871bea27abf301a0cae42c0fa72ef2`.
+
