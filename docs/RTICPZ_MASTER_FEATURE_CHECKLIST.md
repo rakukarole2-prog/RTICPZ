@@ -490,6 +490,18 @@ A successful GitHub Debug build alone is not a final product acceptance test.
 - [ ] Implement actual non-destructive video editing/render/export; current Editor still saves an edit plan only.
 - Code commits: `c91784149b7b95e2914cc0c5d529fc7586ed4f24`, `3fd239ff7ce8497fd450786bc096ad887d0c2dd5`, `01c6ab908945ab03e03a79924aab8a83b8481b7a`.
 
+## Video Editor and draft reliability batch — 2026-12-24
+- [x] Local video/photo/audio drafts persist media MIME type, file size and saved timestamp and expose file details in Drafts.
+- [x] Release document-provider URI read permissions when deleting an individual draft or clearing all drafts.
+- [x] Correct editor source picker navigation to return to the editor.
+- [x] Add native Android MP4 trim-export path using MediaExtractor/MediaMuxer, destination picker and background worker thread.
+- [x] Validate trim input, clean temporary exports, reject encrypted media and map sample flags to muxer flags.
+- [ ] Android CI on the corrected exporter commit must pass; the first exporter attempt failed lint on incorrect sample-flag constants and was corrected in source.
+- [ ] Test export playback, audio/video sync, keyframe lead-in, rotations, codec/device compatibility, destination handling and cancellation on physical devices.
+- [ ] Crop, text/emoji overlays, visual effects and background music mixing still require real rendering/transcoding and are not implemented by the trim exporter.
+- [ ] Add media fixture and instrumentation tests; current Android workflow reports no unit-test source files.
+- Audit details: `docs/RTICPZ_COMPLETE_APP_AUDIT_2026-12-24.md`.
+
 ## Complete source audit — 2026-12-24
 - [x] Audited active Android entry points, settings screen, profile screen, cloud test screen, manifest and Gradle configuration.
 - [x] Updated cloud setup/status documentation to enumerate migrations 001–008 and distinguish CI-fixture tests from live Supabase deployment.
