@@ -71,14 +71,36 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(18, 18, 18))
         }
-        val header = TextView(this).apply {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(16, 8, 16, 8)
+            setBackgroundColor(Color.BLACK)
+            contentDescription = "RTICPZ brand header"
+        }
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.rticpz_logo)
+            contentDescription = "RTICPZ logo"
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        header.addView(logo, LinearLayout.LayoutParams(dp(54), dp(54)))
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(12, 0, 0, 0)
+        }
+        brand.addView(TextView(this).apply {
             text = "RTICPZ"
             textSize = 21f
             setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(12, 18, 12, 18)
-            setBackgroundColor(Color.BLACK)
-        }
+            setTypeface(null, android.graphics.Typeface.BOLD_ITALIC)
+        })
+        brand.addView(TextView(this).apply {
+            text = "Create • Watch • Connect"
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+        })
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply {
