@@ -8,7 +8,7 @@ BEGIN
  uname := 'rt_' || substr(replace(NEW.id::text,'-',''),1,20);
  display := COALESCE(NULLIF(split_part(COALESCE(NEW.email,NEW.phone,'RTICPZ'),'@',1),''),'RTICPZ');
  INSERT INTO public.users(auth_user_id,email,phone_e164,username,status,email_verified_at,phone_verified_at)
- VALUES(NEW.id,NEW.email,NEW.phone,uname,'active',NEW.email_confirmed_at,NEW.phone_confirmed_at)
+ VALUES(NEW.id,NEW.email,NEW.phone,uname,CASE WHEN NEW.email_confirmed_at IS NOT NULL OR NEW.phone_confirmed_at IS NOT NULL THEN 'active' ELSE 'pending_verification' END,NEW.email_confirmed_at,NEW.phone_confirmed_at)
  ON CONFLICT(auth_user_id) DO NOTHING;
  INSERT INTO public.profiles(user_id,display_name,visibility,discoverable)
  SELECT id,left(display,80),'private',false FROM public.users WHERE auth_user_id=NEW.id
