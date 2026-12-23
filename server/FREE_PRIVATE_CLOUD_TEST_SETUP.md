@@ -11,6 +11,7 @@ This repo now contains cloud connection and private upload code, but a live clou
    - `server/db/migrations/004_supabase_private_storage_bucket.sql`
    - `server/db/migrations/005_private_test_column_grants_and_pending_media.sql`
    - `server/db/migrations/006_auth_verification_status.sql`
+   - `server/db/migrations/007_security_definer_function_hardening.sql`
    Use a fresh project only. If any migration errors, stop and resolve it; don't continue with a partially applied schema.
 3. Supabase Auth: enable email/password for your own test account. If email confirmation is enabled, verify the message before login. Default mail sending can be rate-limited; don't disable verification just to bypass an error.
 4. Supabase project Settings → API: copy Project URL and publishable key (legacy anon key also accepted). Only these client credentials go in the Android test screen. Never use service_role, database password or JWT signing secret in the app.
