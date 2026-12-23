@@ -966,7 +966,7 @@ class MainActivity : Activity() {
                 val uri = data.data!!
                 try {
                     val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, flags)
+                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 } catch (_: Exception) { }
                 val name = queryDisplayName(uri) ?: "Selected audio"
                 getSharedPreferences("rticpz_video_editor", MODE_PRIVATE).edit()
@@ -980,7 +980,7 @@ class MainActivity : Activity() {
                 val uri = data.data!!
                 try {
                     val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, flags)
+                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 } catch (_: Exception) { }
                 getSharedPreferences("rticpz_video_upload", MODE_PRIVATE).edit()
                     .putString("subtitle_uri", uri.toString()).apply()
@@ -993,7 +993,7 @@ class MainActivity : Activity() {
                 val uri = data.data!!
                 try {
                     val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, flags)
+                    if (flags != 0) contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 } catch (_: Exception) { }
                 getSharedPreferences("rticpz_video_upload", MODE_PRIVATE).edit()
                     .putString("thumbnail_uri", uri.toString()).apply()
