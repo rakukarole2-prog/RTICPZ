@@ -91,6 +91,10 @@ private class SupabaseGateway {
         execute(path, method, token, body, prefer)
 }
 
+private suspend fun ApplicationCall.respondJson(status: HttpStatusCode, value: JSONObject) {
+    respondText(value.toString(), ContentType.Application.Json, status)
+}
+
 private fun ApplicationCall.bearerToken(): String? {
     val header = request.headers[HttpHeaders.Authorization] ?: return null
     if (!header.startsWith("Bearer ", ignoreCase = true)) return null
@@ -176,17 +180,17 @@ fun main() {
     embeddedServer(Netty, port = port) {
         routing {
             get("/health/live") {
-                call.respond(mapOf("service" to "rticpz-api", "status" to "alive"))
+                call.respondJson(HttpStatusCode.OK, JSONObject().put("service", "rticpz-api").put("status", "alive"))
             }
             get("/health/ready") {
-                call.respond(if (gateway.configured()) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
-                    mapOf("service" to "rticpz-api", "status" to if (gateway.configured()) "cloud_configured" else "not_configured"))
+                call.respondJson(if (gateway.configured()) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
+                    JSONObject().put("service", "rticpz-api").put("status", if (gateway.configured()) "cloud_configured" else "not_configured"))
             }
             route("/v1") {
                 suspend fun authenticated(block: suspend (String, String) -> Unit) {
                     val token = call.bearerToken()
                     if (token == null) {
-                        call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "bearer_token_required"))
+                        call.respondJson(HttpStatusCode.Unauthorized, JSONObject().put("error", "bearer_token_required"))
                         return
                     }
                     val (userId, failure) = withContext(Dispatchers.IO) { gateway.authenticate(token) }
@@ -196,7 +200,7 @@ fun main() {
                             403 -> HttpStatusCode.Forbidden
                             else -> HttpStatusCode.Unauthorized
                         }
-                        call.respond(status, mapOf("error" to (try { JSONObject(failure?.body ?: "").optString("error") } catch (_: Exception) { "authentication_failed" })))
+                        call.respondJson(status, JSONObject().put("error", try { JSONObject(failure?.body ?: "").optString("error") } catch (_: Exception) { "authentication_failed" }))
                         return
                     }
                     block(token, userId)
@@ -215,7 +219,7 @@ fun main() {
                         val input = jsonObject(call.receiveText())
                         val payload = input?.let { safeProfilePayload(it, uid) }
                         if (payload == null) {
-                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_profile_payload"))
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_profile_payload"))
                             return@authenticated
                         }
                         val r = withContext(Dispatchers.IO) {
@@ -237,7 +241,7 @@ fun main() {
                         val input = jsonObject(call.receiveText())
                         val payload = input?.let { safeSettingsPayload(it, uid) }
                         if (payload == null) {
-                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_settings_payload"))
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_settings_payload"))
                             return@authenticated
                         }
                         val r = withContext(Dispatchers.IO) {
@@ -258,7 +262,7 @@ fun main() {
                     authenticated { token, _ ->
                         val mediaId = call.parameters["mediaId"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure) {
-                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_media_id"))
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
                         val r = withContext(Dispatchers.IO) {
@@ -271,13 +275,13 @@ fun main() {
                     authenticated { token, uid ->
                         val mediaId = call.parameters["mediaId"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure) {
-                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_media_id"))
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
                         val input = jsonObject(call.receiveText())
                         val body = input?.optString("body", "")?.trim().orEmpty()
                         if (body.isBlank() || body.length > 4000) {
-                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "comment_must_be_1_to_4000_characters"))
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "comment_must_be_1_to_4000_characters"))
                             return@authenticated
                         }
                         val payload = JSONObject().put("media_id", mediaId).put("author_id", uid).put("body", body)
@@ -291,20 +295,20 @@ fun main() {
                     authenticated { token, uid ->
                         val mediaId = call.parameters["mediaId"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure) {
-                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_media_id"))
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
                         val input = jsonObject(call.receiveText())
                         val reaction = input?.optString("reaction_type", "").orEmpty()
                         if (reaction !in setOf("boom", "boomer")) {
-                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "reaction_type_must_be_boom_or_boomer"))
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "reaction_type_must_be_boom_or_boomer"))
                             return@authenticated
                         }
                         val payload = JSONObject().put("user_id", uid).put("media_id", mediaId).put("reaction_type", reaction)
                         val r = withContext(Dispatchers.IO) {
                             gateway.request("/rest/v1/reactions?on_conflict=user_id,media_id,reaction_type", "POST", token, payload.toString(), "resolution=merge-duplicates,return=minimal")
                         }
-                        if (r.status in 200..299) call.respond(HttpStatusCode.NoContent)
+                        if (r.status in 200..299) call.respondText("", ContentType.Application.Json, HttpStatusCode.NoContent)
                         else call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
@@ -313,13 +317,13 @@ fun main() {
                         val mediaId = call.parameters["mediaId"]
                         val reaction = call.parameters["reactionType"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure || reaction !in setOf("boom", "boomer")) {
-                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_reaction_request"))
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_reaction_request"))
                             return@authenticated
                         }
                         val r = withContext(Dispatchers.IO) {
                             gateway.request("/rest/v1/reactions?media_id=eq.$mediaId&reaction_type=eq.$reaction", "DELETE", token, null, "return=minimal")
                         }
-                        if (r.status in 200..299) call.respond(HttpStatusCode.NoContent)
+                        if (r.status in 200..299) call.respondText("", ContentType.Application.Json, HttpStatusCode.NoContent)
                         else call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
