@@ -59,9 +59,32 @@ internal object VideoTrimExporter {
 
             val startUs = startMs * 1000L
             val endUs = endMs * 1000L
+
+            // Find each track's first included sample first, then use one shared
+            // presentation-time origin so audio remains synchronized with video.
+            val firstTrackPts = mutableMapOf<Int, Long>()
+            muxerTracks.forEach { (sourceTrack, _, mime) ->
+                extractor.unselectTrack(sourceTrack)
+                extractor.selectTrack(sourceTrack)
+                extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                while (true) {
+                    val size = extractor.sampleTrackIndex
+                    if (size < 0) break
+                    val pts = extractor.sampleTime
+                    if (pts < 0L || pts > endUs) break
+                    if (!mime.startsWith("audio/") || pts >= startUs) {
+                        firstTrackPts[sourceTrack] = pts
+                        break
+                    }
+                    if (!extractor.advance()) break
+                }
+            }
+            val commonBaseUs = firstTrackPts.values.minOrNull()
+                ?: throw IllegalArgumentException("No media samples were found in the selected trim range.")
             var totalSamples = 0
 
             muxerTracks.forEach { (sourceTrack, targetTrack, mime) ->
+                val firstIncluded = firstTrackPts[sourceTrack] ?: return@forEach
                 extractor.unselectTrack(sourceTrack)
                 extractor.selectTrack(sourceTrack)
                 extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
@@ -75,7 +98,6 @@ internal object VideoTrimExporter {
                 val capacity = suggested.coerceIn(256 * 1024, 32 * 1024 * 1024)
                 val buffer = ByteBuffer.allocateDirect(capacity)
                 val info = MediaCodec.BufferInfo()
-                var firstPtsUs = -1L
                 var trackSamples = 0
 
                 while (true) {
@@ -85,21 +107,22 @@ internal object VideoTrimExporter {
                     val pts = extractor.sampleTime
                     if (pts < 0L || pts > endUs) break
 
-                    // Audio starts at the requested time. Video may include the prior
-                    // keyframe, which is necessary for a clean decoder start.
                     if (mime.startsWith("audio/") && pts < startUs) {
                         if (!extractor.advance()) break
                         continue
                     }
-                    if (firstPtsUs < 0L) firstPtsUs = pts
-                    info.set(0, size, (pts - firstPtsUs).coerceAtLeast(0L), extractor.sampleFlags)
+                    if (pts < firstIncluded) {
+                        if (!extractor.advance()) break
+                        continue
+                    }
+                    info.set(0, size, (pts - commonBaseUs).coerceAtLeast(0L), extractor.sampleFlags)
                     muxer.writeSampleData(targetTrack, buffer, info)
                     trackSamples++
                     totalSamples++
                     if (!extractor.advance()) break
                 }
-                require(trackSamples > 0) { "No samples found in the selected trim range for $mime." }
             }
+            require(totalSamples > 0) { "No samples were exported from the selected trim range." }
 
             muxer.stop()
             muxerStarted = false
