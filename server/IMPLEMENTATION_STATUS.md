@@ -1,18 +1,25 @@
 # RTICPZ Server / Cloud Integration Status
 
-## Implemented in repository
-- PostgreSQL schema migration 001; Supabase owner-only starter RLS 002; Supabase Auth signup bootstrap 003; private 100 MB media bucket and folder-owner policies 004.
-- Ktor local server health and database readiness endpoints; local Docker Compose.
-- Android CloudDataActivity registered and reachable from More. Supabase URL/client-key config, Auth health, email signup/login, profile/settings sync, own profile read, file picker for video/photo/audio, private Storage upload and own media list are implemented in code.
-- Cloud profile/settings calls resolve RTICPZ's internal user UUID from the Auth UUID before writing rows.
-- Android and server CI workflows are present.
+## Code and CI foundation now in repository
+- PostgreSQL base schema (001), Supabase owner-test RLS (002), Auth user bootstrap (003), private Storage bucket (004), explicit client column grants and pending-media guard (005), Auth verification status synchronization (006).
+- Android private cloud test screen: Supabase connection test, email signup/login, internal UUID mapping, own profile/settings sync/read, file selection, private video/photo/audio upload up to 100 MB, and own-media list.
+- Ktor server source, local Docker Compose, OpenAPI contract, server build workflow and Android APK build workflow.
+- CI Android APK build and APK archive/payload validation passed on commit 51b8a8e0ea8987eea365e6fa373b6fbbeb74f0ea: https://github.com/rakukarole2-prog/RTICPZ/actions/runs/51230623434
+- Server CI previously passed for migrations 001 and server build at commit 53c4529d5d73d29eedc98ab97ea90ed89996de91: https://github.com/rakukarole2-prog/RTICPZ/actions/runs/51230589639
+- Expanded all-migration CI failed at commit 51b8a8e0ea8987eea365e6fa373b6fbbeb74f0ea due to PostgreSQL array-slice syntax in the test fixture. The expression was corrected in commit 1d32b29f050dd21fce7f302b51ca4087f2fdd5c9. Rerun is queued; do not mark it passed until the workflow result is completed successfully.
 
-## Still requires real external setup and end-to-end validation
-- Owner must create/select a free Supabase project and enter its URL and publishable/anon key into the app. No cloud credentials/project have been provided to this repository, so I cannot claim a live connection yet.
-- Apply migrations 001, 002, 003, 004 in order to a fresh Supabase project. Verify migration 002's RLS policies in a real project; test one own account and cross-account denial.
-- Auth email verification may require provider configuration and checking inbox. Auth signup bootstrap runs on new Auth users.
-- Test upload to the private bucket, metadata insertion, list operation, download permission, and deletion/cleanup.
-- Session tokens are stored in app-private preferences for this owner-only test screen; not production-grade encrypted token management.
-- Media uploads are limited to 100 MB, selected MIME types, and private ownership. No transcoding, thumbnail generation, streaming CDN or public publishing.
-- Full feed/search, comments/reactions/Connect, moderation, push, analytics, account recovery/deletion/export, and Ktor business endpoints are not fully implemented. Monetization remains disabled.
-- Never claim full online service or production readiness until cloud project setup and automated/manual end-to-end tests pass.
+## Not yet live / not complete
+- Supabase project is not provisioned or connected because the owner has not yet entered their own project URL/client key and applied migrations.
+- Full live end-to-end test (signup, email verify, login, profile/settings sync, upload, metadata, list, cross-account privacy denial) remains pending.
+- Supabase RLS and column grants are starter private-test policy, not a security audit. Test policies against a real project before relying on them.
+- App token persistence is app-private preferences, not production-grade encrypted storage. Refresh token rotation, server-side session revoke, recovery/deletion/export and rate limiting are incomplete.
+- Uploaded media is private and pending; no server-side scanning/moderation, transcoding, thumbnails, streaming, public feed/publish.
+- Online feed/search, comments, BOOM/BOOMER reactions, Connect relationships, push notifications, real creator analytics, moderation/admin runtime, advertising and creator monetization are not fully implemented.
+- The Android starter/demo app itself is not a complete RTICPZ social/video platform. APK CI passing only proves it compiles and packages; it does not mean every app feature works or that the app has been device-tested.
+- No public launch, real users, ads, payouts, or production claims until implementation, real cloud tests, security review and device QA are complete.
+
+## Owner action only when code CI is clean
+1. Create/select a Supabase Free project in owner's own account.
+2. Apply migrations 001 through 006 in order on a fresh project.
+3. Enter only project URL and publishable/anon client key in the app's Cloud Data private test screen.
+4. Run the documented private owner-only E2E test and cross-account denial check.
