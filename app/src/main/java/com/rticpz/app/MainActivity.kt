@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.Gravity
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -241,12 +240,7 @@ class MainActivity : Activity() {
 
     private fun weightParams() = LinearLayout.LayoutParams(0, -2, 1f)
 
-    private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        textSize = 12f
-        isAllCaps = false
-        setOnClickListener { action() }
-    }
+    private fun navButton(label: String, action: () -> Unit) = touchItem(label, null, action, compact = true)
 
     private fun clearContent() {
         isHomeScreen = false
@@ -277,11 +271,41 @@ class MainActivity : Activity() {
     }
 
     private fun actionButton(label: String, action: () -> Unit) {
-        content.addView(Button(this).apply {
+        content.addView(touchItem(label, null, action), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 2 })
+    }
+
+    private fun touchItem(label: String, subtitle: String? = null, action: () -> Unit, compact: Boolean = false): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            contentDescription = label
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setPadding(if (compact) 8 else 14, if (compact) 9 else 14, 12, if (compact) 9 else 14)
+            minimumHeight = (if (compact) 48 else 58) * resources.displayMetrics.density.toInt()
+        }
+        val title = TextView(this).apply {
             text = label
-            isAllCaps = false
-            setOnClickListener { action() }
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 7 })
+            textSize = if (compact) 12f else 16f
+            setTextColor(Color.WHITE)
+        }
+        val textColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        textColumn.addView(title)
+        if (!subtitle.isNullOrBlank()) textColumn.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 12f
+            setTextColor(Color.LTGRAY)
+        })
+        row.addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(TextView(this).apply {
+            text = "›"
+            textSize = if (compact) 20f else 26f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(28, -2))
+        row.setOnClickListener { action() }
+        return row
     }
 
     // Touch-first navigation row: use for entering screens, not for ON/OFF settings.
@@ -1116,9 +1140,16 @@ class MainActivity : Activity() {
                 1.5f -> "1.5x"
                 else -> "2x"
             }
-            speedRow.addView(Button(this).apply {
+            speedRow.addView(TextView(this).apply {
                 text = label
-                isAllCaps = false
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                isClickable = true
+                isFocusable = true
+                setPadding(8, 14, 8, 14)
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                contentDescription = "Playback speed $label"
                 setOnClickListener {
                     videoPlaybackSpeed = speed
                     applyVideoPlaybackSpeed(speed)
