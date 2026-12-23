@@ -856,7 +856,8 @@ class MainActivity : Activity() {
         clearContent()
         heading("RTICPZ Settings")
         note("Settings for active local features only. Server-only controls will be added when account and media services are ready.")
-        settingsRow("Profile & Creator Profile") { showSettingsSection("My profile") }
+        actionButton("Open full device Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
+        settingsRow("Profile & Creator Profile") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
         settingsRow("Video Upload Draft Defaults") { showSettingsSection("Upload") }
         settingsRow("Video Editor Preferences") { showSettingsSection("Video Editor") }
         settingsRow("Draft Management") { showSettingsSection("Drafts") }
