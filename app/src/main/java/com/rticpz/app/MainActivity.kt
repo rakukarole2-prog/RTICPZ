@@ -422,15 +422,8 @@ class MainActivity : Activity() {
                 actionButton("Open Photo Upload") { showPhotoUpload() }
             }
             "Music & Audio" -> {
-                val prefs=getSharedPreferences("rticpz_video_editor",MODE_PRIVATE)
-                val music=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("music_volume",70) }
-                note("Background music mix volume: ${music.progress}%"); content.addView(music,LinearLayout.LayoutParams(-1,-2))
-                val original=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("original_volume",100) }
-                note("Source video audio volume: ${original.progress}%"); content.addView(original,LinearLayout.LayoutParams(-1,-2))
-                actionButton("Save audio mix preferences") {
-                    prefs.edit().putInt("music_volume",music.progress).putInt("original_volume",original.progress).apply()
-                    android.widget.Toast.makeText(this,"Audio mix preferences saved locally.",android.widget.Toast.LENGTH_SHORT).show()
-                }
+                note("Audio mix levels are managed in Video Editor Preferences, so the controls are not duplicated here.")
+                actionButton("Open Video Editor Preferences") { showSettingsSection("Video Editor") }
                 actionButton("Open Audio Upload") { showAudioUpload() }
             }
             "Drafts" -> {
@@ -847,7 +840,7 @@ class MainActivity : Activity() {
         settingsRow("Profile & Creator Profile") { showSettingsSection("My profile") }
         settingsRow("Video Upload Draft Defaults") { showSettingsSection("Upload") }
         settingsRow("Video Editor Preferences") { showSettingsSection("Video Editor") }
-        settingsRow("Audio Mix Preferences") { showSettingsSection("Music & Audio") }
+        settingsRow("Audio Mix & Editor Preferences") { showSettingsSection("Video Editor") }
         settingsRow("Draft Management") { showSettingsSection("Drafts") }
         settingsRow("Privacy Policy") { showPolicy("Privacy Policy") }
         settingsRow("Terms & Conditions") { showPolicy("Terms & Conditions") }
