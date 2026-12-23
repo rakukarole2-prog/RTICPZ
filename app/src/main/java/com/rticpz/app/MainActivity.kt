@@ -820,7 +820,10 @@ class MainActivity : Activity() {
                 selectedSize = querySize(selectedUri!!)
             } catch (_: Exception) { selectedUri = null }
         }
-        actionButton("Choose source video") { chooseMedia("video/*") }
+        actionButton("Choose source video") {
+            chooseMedia("video/*")
+            pendingMediaScreen = "editor"
+        }
         if (selectedUri != null && selectedType.startsWith("video/")) showSelectedFile(content)
         else note("No source video selected yet.")
         actionButton("Preview source video") {
@@ -1188,7 +1191,7 @@ class MainActivity : Activity() {
                 "photo" -> showPhotoUpload()
                 "audio" -> showAudioUpload()
                 "podcast" -> showAudioUpload()
-                "music" -> showVideoEditor()
+                "music", "editor" -> showVideoEditor()
                 else -> showCreate()
             }
         } catch (e: Exception) {
