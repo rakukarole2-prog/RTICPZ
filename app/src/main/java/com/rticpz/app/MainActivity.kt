@@ -6,6 +6,9 @@ import android.content.Intent
 import android.graphics.Color
 import android.media.MediaPlayer
 import android.net.Uri
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.Gravity
@@ -31,6 +34,9 @@ class MainActivity : Activity() {
     private var lastMessage: String = ""
     private var pendingMediaScreen: String = "video"
     private var isHomeScreen = true
+    private var pendingTrimStartMs: Long = 0L
+    private var pendingTrimEndMs: Long = 0L
+    private var isExportingVideo: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -821,7 +827,7 @@ class MainActivity : Activity() {
             if (selectedUri != null && selectedType.startsWith("video/")) showVideoPreview(content, selectedUri!!)
             else showMessage("Choose a video first.")
         }
-        note("Edit plan — these choices are saved only; they are not applied to the video in this build.")
+        note("Edit plan and export. Trim export copies supported MP4 audio/video tracks without re-encoding; crop, overlays, effects and music mixing are not rendered yet.")
         fun field(label: String, key: String, hint: String): android.widget.EditText {
             note(label)
             return android.widget.EditText(this).apply {
@@ -861,20 +867,52 @@ class MainActivity : Activity() {
         val originalVolume=android.widget.SeekBar(this).apply { max=100; progress=prefs.getInt("original_volume",100) }
         note("Original video volume: ${originalVolume.progress}%")
         content.addView(originalVolume,LinearLayout.LayoutParams(-1,-2))
+        fun readTrimRange(): Pair<Long, Long>? {
+            val start = trimStart.text.toString().toDoubleOrNull()
+            val end = trimEnd.text.toString().toDoubleOrNull()
+            if (start == null || end == null || start < 0.0 || end <= start ||
+                start > 86_400.0 || end > 86_400.0) {
+                showMessage("Enter a valid trim range. Start must be 0 or more, end must be later, and both must be within 24 hours.")
+                return null
+            }
+            return (start * 1000.0).toLong() to (end * 1000.0).toLong()
+        }
         actionButton("Save edit plan") {
-            val a=trimStart.text.toString().toDoubleOrNull()
-            val b=trimEnd.text.toString().toDoubleOrNull()
-            if(a==null || b==null || a<0 || b<=a) {
-                showMessage("Trim times are invalid. Start must be 0 or more and end must be greater than start.")
+            if (selectedUri == null || !selectedType.startsWith("video/")) {
+                showMessage("Choose a source video before saving the edit plan.")
                 return@actionButton
             }
+            val range = readTrimRange() ?: return@actionButton
             prefs.edit().putString("overlay_text",overlay.text.toString()).putString("emoji_overlay",emoji.text.toString())
                 .putString("trim_start",trimStart.text.toString()).putString("trim_end",trimEnd.text.toString())
                 .putString("crop_ratio",crop.selectedItem.toString()).putString("editor_speed",speed.selectedItem.toString())
                 .putInt("music_volume",musicVolume.progress).putInt("original_volume",originalVolume.progress)
                 .putString("source_video_uri",selectedUri?.toString().orEmpty())
-                .putString("editor_draft_status","Edit plan saved locally — export unavailable").apply()
-            android.widget.Toast.makeText(this,"Edit plan saved. The source video has not been changed or exported.",android.widget.Toast.LENGTH_SHORT).show()
+                .putLong("trim_start_ms",range.first).putLong("trim_end_ms",range.second)
+                .putString("editor_draft_status","Edit plan saved locally — export not started").apply()
+            android.widget.Toast.makeText(this,"Edit plan saved locally.",android.widget.Toast.LENGTH_SHORT).show()
+        }
+        actionButton("Export trimmed MP4") {
+            if (isExportingVideo) {
+                showMessage("An export is already running.")
+                return@actionButton
+            }
+            val source = selectedUri
+            if (source == null || !selectedType.startsWith("video/")) {
+                showMessage("Choose a source video before exporting.")
+                return@actionButton
+            }
+            val range = readTrimRange() ?: return@actionButton
+            pendingTrimStartMs = range.first
+            pendingTrimEndMs = range.second
+            val create = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "video/mp4"
+                putExtra(Intent.EXTRA_TITLE, "RTICPZ_edited_video.mp4")
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+            try { startActivityForResult(create, REQUEST_EXPORT_VIDEO) }
+            catch (_: Exception) { showMessage("Could not open the save location picker.") }
         }
         settingsRow("Editor preferences") { showSettingsSection("Video Editor") }
         actionButton("Back to Video Upload") { showCreate() }
@@ -1009,6 +1047,52 @@ class MainActivity : Activity() {
     @Deprecated("Compatible with the current simple Activity project")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_EXPORT_VIDEO) {
+            if (resultCode != RESULT_OK || data?.data == null) {
+                showMessage("Video export was cancelled. The source file is unchanged.")
+                return
+            }
+            val destination = data.data!!
+            val source = selectedUri
+            if (source == null || !selectedType.startsWith("video/")) {
+                showMessage("The source video is no longer selected. Choose it again and retry export.")
+                return
+            }
+            if (isExportingVideo) return
+            isExportingVideo = true
+            android.widget.Toast.makeText(this, "Preparing MP4 export…", android.widget.Toast.LENGTH_SHORT).show()
+            Thread {
+                val temporary = File(cacheDir, "rticpz_export_${System.currentTimeMillis()}.mp4")
+                try {
+                    val samples = VideoTrimExporter.export(
+                        this, source, pendingTrimStartMs, pendingTrimEndMs, temporary
+                    )
+                    contentResolver.openOutputStream(destination, "w")?.use { output ->
+                        FileInputStream(temporary).use { input -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("Could not open the selected save location.")
+                    runOnUiThread {
+                        android.widget.Toast.makeText(
+                            this, "MP4 export saved successfully ($samples samples).", android.widget.Toast.LENGTH_LONG
+                        ).show()
+                        getSharedPreferences("rticpz_video_editor", MODE_PRIVATE).edit()
+                            .putString("editor_draft_status", "Trimmed MP4 exported")
+                            .putString("last_export_uri", destination.toString())
+                            .apply()
+                    }
+                } catch (error: Exception) {
+                    runOnUiThread {
+                        android.widget.Toast.makeText(
+                            this, "Export failed: ${error.localizedMessage ?: "Unsupported video format or range"}",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } finally {
+                    temporary.delete()
+                    isExportingVideo = false
+                }
+            }.start()
+            return
+        }
         if (requestCode == REQUEST_EDITOR_MUSIC) {
             if (resultCode == RESULT_OK && data?.data != null) {
                 val uri = data.data!!
@@ -1322,5 +1406,6 @@ class MainActivity : Activity() {
         private const val REQUEST_THUMBNAIL = 101
         private const val REQUEST_SUBTITLE = 102
         private const val REQUEST_EDITOR_MUSIC = 103
+        private const val REQUEST_EXPORT_VIDEO = 104
     }
 }
