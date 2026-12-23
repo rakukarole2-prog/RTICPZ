@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: rticpz-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rticpz
+      POSTGRES_USER: rticpz
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-local_only_change_me}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - rticpz_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rticpz -d rticpz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+volumes:
+  rticpz_pgdata:
