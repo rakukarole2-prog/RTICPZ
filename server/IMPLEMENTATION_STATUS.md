@@ -4,7 +4,7 @@
 - Project ref: `yoetvqnwgyzrbmhrsuen`; status reported `ACTIVE_HEALTHY`; region `ap-southeast-2`.
 - The live project URL and publishable key match the Android `SupabaseConfig` source. Only a publishable client key is present in the Android app; never embed a service-role or secret key.
 - The live migration history initially contained 15 entries through migration 015. During this batch, an additional private media owner-insert grant and additive migration `016_private_media_upload_rights_gate` were applied; the current ledger therefore contains 19 entries. The original live migration definitions 010–015 are still missing from the repository.
-- The Git repository currently tracks source SQL only through migration 009. The definitions for live migrations 010–015 are not present in the repository tree. This is migration-source drift and must be reconciled before treating Git as the reproducible source of truth. The new 016 migration is additive and recorded in Git; it does not reconstruct 010–015.
+- The Git repository currently tracks source SQL only through migration 009. The definitions for live migrations 010–015 are not present in the repository tree. This is migration-source drift and must be reconciled before treating Git as the reproducible source of truth. The new 016 migration is additive and recorded in Git; it does not reconstruct 010–015. The new 016 migration is additive and recorded in Git; it does not reconstruct 010–015.
 - The live public schema includes the canonical RTICPZ tables and preserved legacy tables. The preserved legacy tables currently report zero rows.
 - Supabase issue checks reported no warning-or-higher security or performance findings at the time of this check.
 - Informational RLS findings report six tables with RLS enabled and no policies: `ad_campaigns`, `admin_roles`, `appeals`, `audit_log`, `moderation_actions`, and `user_sessions`. This is fail-closed (clients cannot access them), but it also means those workflows are intentionally unavailable until narrow owner/role policies or server-only access paths are implemented. Do not add broad authenticated policies.
@@ -18,6 +18,7 @@
 
 ## Not yet verified / not complete
 - The repository does not yet contain source SQL for live migrations 010–015. Recover the exact definitions from a trusted migration source or reconstruct and review them from live schema before committing; do not invent migration contents.
+- Live upload-rights migration 016 is applied and its permissions/policy were queried after deployment. The Android client source sends the attestation field; the current Android CI run for that exact source change passed.
 - Live upload-rights migration 016 is applied and its permissions/policy were queried after deployment. The Android client source sends the attestation field; the current Android CI run for that exact commit passed.
 - Full live end-to-end test (signup, email verification, login, profile/settings sync, upload, metadata, list, and cross-account read/write/storage denial) remains pending evidence.
 - Supabase RLS and column grants are a starter private-test policy, not an independent security audit.
