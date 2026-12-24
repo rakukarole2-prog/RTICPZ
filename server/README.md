@@ -4,9 +4,9 @@ This backend is for the owner's private development/testing only. No public acco
 
 ## Database migrations
 
-The canonical, CI-tested Supabase migration sequence is in `server/db/migrations/`. Apply files `001_initial_schema.sql` through `008_private_test_default_deny.sql` in numeric order to a fresh Supabase project. Stop on the first error. The similarly named top-level `supabase/migrations/` directory is not the canonical eight-step deployment sequence; do not use it as a substitute.
+The canonical, CI-tested Supabase migration sequence is in `server/db/migrations/`. Apply files `001_initial_schema.sql` through `009_users_identity_column_grant.sql` in numeric order to a fresh Supabase project. Stop on the first error. The similarly named top-level `supabase/migrations/` directory is not the canonical eight-step deployment sequence; do not use it as a substitute.
 
-GitHub Actions applies all eight canonical migrations to an isolated PostgreSQL CI fixture and runs a two-account RLS isolation smoke test. This is not a deployment to the owner's live Supabase project and is not a security certification.
+GitHub Actions applies all nine canonical migrations to an isolated PostgreSQL CI fixture and runs a two-account RLS isolation smoke test. This is not a deployment to the owner's live Supabase project and is not a security certification.
 
 ## Local development
 
