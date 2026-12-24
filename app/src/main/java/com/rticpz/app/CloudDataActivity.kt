@@ -127,6 +127,8 @@ class CloudDataActivity : Activity() {
       val boom=Button(this).apply{text="BOOM";setOnClickListener{toggleReaction("boom",id)}}
       val boomer=Button(this).apply{text="BOOMER";setOnClickListener{toggleReaction("boomer",id)}}
       row.addView(boom,LinearLayout.LayoutParams(0,-2,1f));row.addView(boomer,LinearLayout.LayoutParams(0,-2,1f));card.addView(row)
+      val counts=TextView(this).apply{text="Loading BOOM / BOOMER counts…";setTextColor(Color.LTGRAY);textSize=12f};card.addView(counts)
+      request("GET","/rest/v1/reactions?select=reaction_type&media_id=eq.$id",null,true){rc,rb->if(rc in 200..299){try{val arr=org.json.JSONArray(rb);var bc=0;var brc=0;for(j in 0 until arr.length()){when(arr.getJSONObject(j).optString("reaction_type")){"boom"->bc++;"boomer"->brc++}};counts.text="BOOM $bc   •   BOOMER $brc"}catch(_:Exception){counts.text="Reaction counts unavailable"}}else counts.text="Reaction counts unavailable (HTTP $rc)"}
       panel.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=12})
      }
      status.text=if(rows.length()==0)"No private media uploaded yet." else "Showing ${rows.length()} of your private uploads. BOOM/BOOMER actions apply to your own media only."
