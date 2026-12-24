@@ -187,10 +187,10 @@ fun main() {
                     JSONObject().put("service", "rticpz-api").put("status", if (gateway.configured()) "cloud_configured" else "not_configured"))
             }
             route("/v1") {
-                suspend fun authenticated(block: suspend (String, String) -> Unit) {
-                    val token = call.bearerToken()
+                suspend fun authenticated(routeCall: ApplicationCall, block: suspend (String, String) -> Unit) {
+                    val token = routeCall.bearerToken()
                     if (token == null) {
-                        call.respondJson(HttpStatusCode.Unauthorized, JSONObject().put("error", "bearer_token_required"))
+                        routeCall.respondJson(HttpStatusCode.Unauthorized, JSONObject().put("error", "bearer_token_required"))
                         return
                     }
                     val (userId, failure) = withContext(Dispatchers.IO) { gateway.authenticate(token) }
@@ -200,14 +200,14 @@ fun main() {
                             403 -> HttpStatusCode.Forbidden
                             else -> HttpStatusCode.Unauthorized
                         }
-                        call.respondJson(status, JSONObject().put("error", try { JSONObject(failure?.body ?: "").optString("error") } catch (_: Exception) { "authentication_failed" }))
+                        routeCall.respondJson(status, JSONObject().put("error", try { JSONObject(failure?.body ?: "").optString("error") } catch (_: Exception) { "authentication_failed" }))
                         return
                     }
                     block(token, userId)
                 }
 
                 get("/profile/me") {
-                    authenticated { token, uid ->
+                    authenticated(call) { token, uid ->
                         val r = withContext(Dispatchers.IO) {
                             gateway.request("/rest/v1/profiles?select=user_id,display_name,bio,visibility,discoverable,creator_mode,creator_badge_visible,links,updated_at&user_id=eq.$uid", "GET", token)
                         }
@@ -215,7 +215,7 @@ fun main() {
                     }
                 }
                 put("/profile/me") {
-                    authenticated { token, uid ->
+                    authenticated(call) { token, uid ->
                         val input = jsonObject(call.receiveText())
                         val payload = input?.let { safeProfilePayload(it, uid) }
                         if (payload == null) {
@@ -229,7 +229,7 @@ fun main() {
                     }
                 }
                 get("/settings/me") {
-                    authenticated { token, uid ->
+                    authenticated(call) { token, uid ->
                         val r = withContext(Dispatchers.IO) {
                             gateway.request("/rest/v1/user_settings?select=user_id,language,theme,text_scale,reduce_motion,high_contrast,data_saver,autoplay,playback_speed,captions_default,download_wifi_only,notification_preferences,privacy_preferences,updated_at&user_id=eq.$uid", "GET", token)
                         }
@@ -237,7 +237,7 @@ fun main() {
                     }
                 }
                 put("/settings/me") {
-                    authenticated { token, uid ->
+                    authenticated(call) { token, uid ->
                         val input = jsonObject(call.receiveText())
                         val payload = input?.let { safeSettingsPayload(it, uid) }
                         if (payload == null) {
@@ -251,7 +251,7 @@ fun main() {
                     }
                 }
                 get("/feed") {
-                    authenticated { token, _ ->
+                    authenticated(call) { token, _ ->
                         val r = withContext(Dispatchers.IO) {
                             gateway.request("/rest/v1/media?select=id,owner_id,media_type,title,description,thumbnail_storage_key,created_at,published_at&visibility=eq.public&processing_status=eq.ready&deleted_at=is.null&order=published_at.desc&limit=30", "GET", token)
                         }
@@ -259,7 +259,7 @@ fun main() {
                     }
                 }
                 get("/media/{mediaId}/comments") {
-                    authenticated { token, _ ->
+                    authenticated(call) { token, _ ->
                         val mediaId = call.parameters["mediaId"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
@@ -272,7 +272,7 @@ fun main() {
                     }
                 }
                 post("/media/{mediaId}/comments") {
-                    authenticated { token, uid ->
+                    authenticated(call) { token, uid ->
                         val mediaId = call.parameters["mediaId"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
@@ -292,7 +292,7 @@ fun main() {
                     }
                 }
                 put("/media/{mediaId}/reactions") {
-                    authenticated { token, uid ->
+                    authenticated(call) { token, uid ->
                         val mediaId = call.parameters["mediaId"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
@@ -313,7 +313,7 @@ fun main() {
                     }
                 }
                 delete("/media/{mediaId}/reactions/{reactionType}") {
-                    authenticated { token, _ ->
+                    authenticated(call) { token, _ ->
                         val mediaId = call.parameters["mediaId"]
                         val reaction = call.parameters["reactionType"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure || reaction !in setOf("boom", "boomer")) {
