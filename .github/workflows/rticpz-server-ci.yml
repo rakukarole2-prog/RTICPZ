@@ -49,10 +49,21 @@ jobs:
           PGPASSWORD: ci_only_password
         run: |
           psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f db/tests/supabase_test_fixture.sql
-          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql db/migrations/008_private_test_default_deny.sql; do
+          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql db/migrations/008_private_test_default_deny.sql db/migrations/009_users_identity_column_grant.sql; do
             echo "Applying $migration"
             psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f "$migration"
           done
+      - name: Verify client user-column grants are least privilege
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          BEGIN
+            IF has_column_privilege('authenticated','public.users','email','SELECT') THEN RAISE EXCEPTION 'Client must not read user email through public.users'; END IF;
+            IF NOT has_column_privilege('authenticated','public.users','id','SELECT') OR NOT has_column_privilege('authenticated','public.users','auth_user_id','SELECT') THEN RAISE EXCEPTION 'Client needs only identity mapping columns'; END IF;
+          END $check$;
+          SQL
       - name: Run two-account RLS isolation smoke test
         env:
           PGPASSWORD: ci_only_password
