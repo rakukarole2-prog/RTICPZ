@@ -57,7 +57,11 @@ private class SupabaseGateway {
         return try {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText().take(12_000) } ?: ""
+            val text = stream?.use { input ->
+                // Limit upstream reads to 12 KB instead of loading arbitrarily large responses.
+                val bytes = input.readNBytes(12_001)
+                String(bytes.copyOf(if (bytes.size > 12_000) 12_000 else bytes.size), Charsets.UTF_8)
+            } ?: ""
             Upstream(code, text)
         } finally {
             conn.disconnect()
