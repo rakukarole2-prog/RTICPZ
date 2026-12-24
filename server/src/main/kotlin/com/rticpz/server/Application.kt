@@ -313,7 +313,7 @@ fun main() {
                     }
                 }
                 delete("/media/{mediaId}/reactions/{reactionType}") {
-                    authenticated(call) { token, _ ->
+                    authenticated(call) { token, uid ->
                         val mediaId = call.parameters["mediaId"]
                         val reaction = call.parameters["reactionType"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure || reaction !in setOf("boom", "boomer")) {
@@ -321,7 +321,7 @@ fun main() {
                             return@authenticated
                         }
                         val r = withContext(Dispatchers.IO) {
-                            gateway.request("/rest/v1/reactions?media_id=eq.$mediaId&reaction_type=eq.$reaction", "DELETE", token, null, "return=minimal")
+                            gateway.request("/rest/v1/reactions?user_id=eq.$uid&media_id=eq.$mediaId&reaction_type=eq.$reaction", "DELETE", token, null, "return=minimal")
                         }
                         if (r.status in 200..299) call.respondText("", ContentType.Application.Json, HttpStatusCode.NoContent)
                         else call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
