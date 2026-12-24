@@ -445,6 +445,7 @@ class MainActivity : Activity() {
         actionButton("Edit Video") { showVideoEditor() }
         actionButton("My Profile") { showProfile() }
         actionButton("Drafts") { showDrafts() }
+        actionButton("Open Cloud Creator Analytics") { startActivity(Intent(this, CloudDataActivity::class.java).putExtra("show_creator_analytics", true)) }
         note("Views, retention, subscribers, BOOM/BOOMER totals, tasks, gifts, revenue and analytics are not shown as demo figures. They will be connected to verified server data in the next phase.")
         actionButton("Back to More") { showMore() }
     }
