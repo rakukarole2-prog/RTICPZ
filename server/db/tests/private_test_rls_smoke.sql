@@ -36,6 +36,37 @@ BEGIN
      OR has_table_privilege(current_user,'public.admin_roles','SELECT') THEN
     RAISE EXCEPTION 'RLS failure: client can read admin/audit data';
   END IF;
+
+  -- Rights confirmation is required for owner-only private media inserts.
+  BEGIN
+    INSERT INTO public.media(
+      owner_id, media_type, storage_key, mime_type, size_bytes, title,
+      visibility, rights_confirmed
+    ) VALUES (
+      (SELECT id FROM public.users WHERE auth_user_id='11111111-1111-4111-8111-111111111111'),
+      'video', '11111111-1111-4111-8111-111111111111/ci-no-rights.mp4',
+      'video/mp4', 1024, 'CI media without rights', 'private', false
+    );
+    RAISE EXCEPTION 'Rights gate failure: upload without rights confirmation was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL; -- Expected: RLS rejects unconfirmed media.
+  END;
+
+  INSERT INTO public.media(
+    owner_id, media_type, storage_key, mime_type, size_bytes, title,
+    visibility, rights_confirmed
+  ) VALUES (
+    (SELECT id FROM public.users WHERE auth_user_id='11111111-1111-4111-8111-111111111111'),
+    'video', '11111111-1111-4111-8111-111111111111/ci-rights-confirmed.mp4',
+    'video/mp4', 1024, 'CI confirmed private media', 'private', true
+  );
+
+  SELECT count(*) INTO n FROM public.media
+  WHERE storage_key='11111111-1111-4111-8111-111111111111/ci-rights-confirmed.mp4';
+  IF n <> 1 THEN
+    RAISE EXCEPTION 'Rights gate failure: confirmed private media row was not inserted';
+  END IF;
+
 END
 $rticpz$;
 
