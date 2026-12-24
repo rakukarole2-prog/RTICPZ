@@ -15,7 +15,7 @@ DECLARE
   n integer;
   affected integer;
 BEGIN
-  SELECT count(*) INTO n FROM public.users;
+  SELECT count(id) INTO n FROM public.users;
   IF n <> 1 THEN RAISE EXCEPTION 'RLS leak: owner one sees % user rows, expected exactly 1', n; END IF;
 
   SELECT count(*) INTO n FROM public.user_settings;
