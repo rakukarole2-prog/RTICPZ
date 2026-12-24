@@ -13,7 +13,9 @@ This repo contains cloud connection and private upload code, but a live cloud ac
    - `server/db/migrations/006_auth_verification_status.sql`
    - `server/db/migrations/007_security_definer_function_hardening.sql`
    - `server/db/migrations/008_private_test_default_deny.sql`
-   Stop if any migration errors; do not continue with a partially applied schema. The CI fixture applies and tests 001–008, but that does not deploy them to your project.
+   - `server/db/migrations/009_restrict_client_user_columns.sql`
+   - `server/db/migrations/010_media_client_publish_guard.sql`
+   Stop if any migration errors; do not continue with a partially applied schema. The CI fixture applies and tests 001–010 against a disposable PostgreSQL fixture; this does not deploy them to your project.
 3. Supabase Auth: enable email/password for your own test account. If email confirmation is enabled, verify the message before login. Default mail sending can be rate-limit; do not disable verification just to bypass an error.
 4. Supabase project Settings → API: copy Project URL and publishable key (legacy anon key also accepted). Only these client credentials go in the Android test screen. Never use service_role, database password or JWT signing secret in the app.
 5. Build/install RTICPZ Android APK from a successful GitHub Actions artifact. In app More → Cloud Data — Private Server Test, enter URL + publishable/anon key and save.
