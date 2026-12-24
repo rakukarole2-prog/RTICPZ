@@ -23,6 +23,7 @@ class CloudDataActivity : Activity() {
  private lateinit var passField:EditText
  private lateinit var status:TextView
  private lateinit var rightsConfirm:CheckBox
+ private lateinit var reactionMediaId:EditText
  private var pickedUri:Uri?=null
  private var pickedName=""
  private var pickedMime=""
@@ -53,6 +54,11 @@ class CloudDataActivity : Activity() {
  touchItem("Sync local profile to cloud"){save();syncProfile()}
  touchItem("Sync device settings to cloud"){save();syncSettings()}
  touchItem("Read my cloud profile"){save();readProfile()}
+ note("Private reaction testing — enter a media ID from your own cloud media list. These actions write only your own BOOM / BOOMER reaction.")
+ reactionMediaId=field("Media ID for BOOM / BOOMER","")
+ touchItem("BOOM — add or remove my BOOM"){save();toggleReaction("boom")}
+ touchItem("BOOMER — add or remove my BOOMER"){save();toggleReaction("boomer")}
+
  touchItem("Choose a video, photo or audio file"){save();chooseCloudMedia()}
  rightsConfirm=CheckBox(this).apply{text="I confirm I have permission to upload this file for this private cloud.";setTextColor(Color.WHITE);isChecked=false;setPadding(4,10,4,10)};root.addView(rightsConfirm)
  touchItem("Upload selected file privately to cloud"){save();uploadPrivateMedia()}
@@ -70,6 +76,20 @@ class CloudDataActivity : Activity() {
   if(uri?.scheme=="https" && !uri.host.isNullOrBlank()) links.put(link.take(500))
  }
  val body=JSONObject().put("user_id",uid).put("display_name",displayName.take(80)).put("bio",p.getString("bio","")?:"").put("visibility",if(p.getString("visibility","Public")=="Public")"public" else "private").put("creator_mode",p.getBoolean("creator_profile",false)).put("links",links);status.text="Syncing profile…";request("POST","/rest/v1/profiles?on_conflict=user_id",body,true,"resolution=merge-duplicates,return=representation"){c,b->if(c in 200..299){val username=(p.getString("username","")?:"").trim();if(username.isNotBlank()){val patch=JSONObject().put("username",username);request("PATCH","/rest/v1/users?auth_user_id=eq.${prefs.getString("auth_user_id","")}",patch,true,"return=minimal"){uc,ub->status.text=if(uc in 200..299)"Cloud profile and username synced. (HTTP $c/$uc)" else "Profile synced, but username update failed HTTP $uc: $ub"}}else status.text="Cloud profile synced (HTTP $c). Username not set on this phone."}else status.text="Profile sync HTTP $c: $b. Check account verification and migrations."}}}
+
+ private fun toggleReaction(kind:String){
+  val mediaId=reactionMediaId.text.toString().trim()
+  if(!mediaId.matches(Regex("[0-9a-fA-F-]{36}"))){status.text="Enter a valid media UUID from your own cloud media list.";return}
+  if(prefs.getString("auth_user_id","").isNullOrBlank()){status.text="Log in first.";return}
+  resolveInternalUserId{uid->
+   if(uid==null){status.text="Could not resolve your RTICPZ user ID.";return@resolveInternalUserId}
+   status.text="Updating your $kind reaction…"
+   request("POST","/rest/v1/reactions?on_conflict=user_id,media_id,reaction_type",JSONObject().put("user_id",uid).put("media_id",mediaId).put("reaction_type",kind),true,"resolution=merge-duplicates,return=minimal"){code,body->
+    if(code in 200..299){status.text="Your $kind reaction is active for this media."}
+    else status.text="Could not save $kind (HTTP $code): $body"
+   }
+  }
+ }
  private fun syncSettings(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ database user ID. Apply migrations 001–003.";return@resolveInternalUserId};val p=getSharedPreferences("rticpz_settings",MODE_PRIVATE);val body=JSONObject().put("user_id",uid).put("language",if(p.getString("language","English")=="Hindi")"hi" else "en").put("theme",when(p.getString("appearance","Dark")){"Light"->"light";"Use device setting"->"system";else->"dark"}).put("text_scale",when(p.getString("text_size","Standard")){"Small"->0.9;"Large"->1.15;"Extra large"->1.3;else->1.0}).put("reduce_motion",p.getBoolean("reduce_motion",false)).put("high_contrast",p.getBoolean("high_contrast",false)).put("data_saver",p.getBoolean("data_saver",false)).put("playback_speed",p.getFloat("playback_speed",1f).toDouble()).put("captions_default",p.getBoolean("captions_default",false)).put("download_wifi_only",p.getString("download_preference","Ask before saving")=="Wi-Fi only preference").put("notification_preferences",JSONObject().put("creator_activity",p.getBoolean("notify_creator_activity",true)).put("replies",p.getBoolean("notify_replies",true)).put("safety",p.getBoolean("notify_safety",true)));status.text="Syncing settings…";request("POST","/rest/v1/user_settings?on_conflict=user_id",body,true,"resolution=merge-duplicates,return=representation"){c,b->status.text=if(c in 200..299)"Settings synced (HTTP $c)." else "Settings sync HTTP $c: $b"}}}
  private fun readProfile(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ user ID. Apply migrations 001–003.";return@resolveInternalUserId};status.text="Reading own profile…";request("GET","/rest/v1/profiles?select=user_id,display_name,bio,visibility,creator_mode&user_id=eq.$uid",null,true){c,b->status.text=if(c in 200..299)"Cloud profile HTTP $c: $b" else "Read HTTP $c: $b"}}}
 
