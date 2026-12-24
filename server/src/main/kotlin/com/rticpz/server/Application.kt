@@ -234,7 +234,8 @@ fun main() {
                 }
                 put("/profile/me") {
                     authenticated(call) { token, uid ->
-                        val input = jsonObject(call.receiveText())
+                        val raw = call.receiveBoundedText(16 * 1024) ?: return@authenticated
+                        val input = jsonObject(raw)
                         val payload = input?.let { safeProfilePayload(it, uid) }
                         if (payload == null) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_profile_payload"))
@@ -256,7 +257,8 @@ fun main() {
                 }
                 put("/settings/me") {
                     authenticated(call) { token, uid ->
-                        val input = jsonObject(call.receiveText())
+                        val raw = call.receiveBoundedText(16 * 1024) ?: return@authenticated
+                        val input = jsonObject(raw)
                         val payload = input?.let { safeSettingsPayload(it, uid) }
                         if (payload == null) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_settings_payload"))
@@ -296,7 +298,8 @@ fun main() {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
-                        val input = jsonObject(call.receiveText())
+                        val raw = call.receiveBoundedText(8 * 1024) ?: return@authenticated
+                        val input = jsonObject(raw)
                         val body = input?.optString("body", "")?.trim().orEmpty()
                         if (body.isBlank() || body.length > 4000) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "comment_must_be_1_to_4000_characters"))
@@ -316,7 +319,8 @@ fun main() {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
-                        val input = jsonObject(call.receiveText())
+                        val raw = call.receiveBoundedText(2 * 1024) ?: return@authenticated
+                        val input = jsonObject(raw)
                         val reaction = input?.optString("reaction_type", "").orEmpty()
                         if (reaction !in setOf("boom", "boomer")) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "reaction_type_must_be_boom_or_boomer"))
