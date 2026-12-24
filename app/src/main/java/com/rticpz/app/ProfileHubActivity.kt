@@ -83,6 +83,10 @@ class ProfileHubActivity : Activity() {
             }
         }
 
+        button("Connect account and sync profile") {
+            startActivity(Intent(this, CloudDataActivity::class.java).putExtra("sync_profile_after_login", true))
+        }
+
         line("Your content")
         button("8. Videos") { showContentTab("Videos") }
         button("9. Photos") { showContentTab("Photos") }
