@@ -99,6 +99,20 @@ private suspend fun ApplicationCall.respondJson(status: HttpStatusCode, value: J
     respondText(value.toString(), ContentType.Application.Json, status)
 }
 
+private suspend fun ApplicationCall.receiveBoundedText(maxBytes: Int = 64 * 1024): String? {
+    val declared = request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+    if (declared != null && declared > maxBytes) {
+        respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+        return null
+    }
+    val raw = receiveText()
+    if (raw.toByteArray(Charsets.UTF_8).size > maxBytes) {
+        respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+        return null
+    }
+    return raw
+}
+
 private fun ApplicationCall.bearerToken(): String? {
     val header = request.headers[HttpHeaders.Authorization] ?: return null
     if (!header.startsWith("Bearer ", ignoreCase = true)) return null
