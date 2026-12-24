@@ -24,12 +24,14 @@ class CloudDataActivity : Activity() {
  private lateinit var status:TextView
  private lateinit var rightsConfirm:CheckBox
  private lateinit var reactionMediaId:EditText
+ private var mediaPanel:LinearLayout?=null
  private var pickedUri:Uri?=null
  private var pickedName=""
  private var pickedMime=""
  private var pickedSize=0L
  private val pickMediaRequest=731
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=Color.rgb(15,15,15);window.navigationBarColor=Color.rgb(15,15,15);val s=ScrollView(this);root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(18,18,18,24);setBackgroundColor(Color.rgb(18,18,18))};s.addView(root);setContentView(s);render();loadIncomingMediaIntent()}
+ override fun onDestroy(){worker.shutdownNow();super.onDestroy()}
  private fun loadIncomingMediaIntent(){
   val uri=intent?.data?:return
   pickedUri=uri
@@ -51,9 +53,12 @@ class CloudDataActivity : Activity() {
  touchItem("Test cloud connection"){save();request("GET","/auth/v1/settings",null,false){c,b->status.text=if(c in 200..299)"Supabase reachable (HTTP $c). Next create/login and test database." else "HTTP $c: $b"}}
  touchItem("Create my account"){save();auth(true)}
  touchItem("Log in"){save();auth(false)}
+ touchItem("Refresh login session"){save();refreshSession()}
+ touchItem("Send password reset email"){save();sendPasswordReset()}
  touchItem("Sync local profile to cloud"){save();syncProfile()}
  touchItem("Sync device settings to cloud"){save();syncSettings()}
  touchItem("Read my cloud profile"){save();readProfile()}
+ touchItem("Read my cloud settings"){save();readSettings()}
  note("Private reaction testing — enter a media ID from your own cloud media list. These actions write only your own BOOM / BOOMER reaction.")
  reactionMediaId=field("Media ID for BOOM / BOOMER","")
  touchItem("BOOM — add or remove my BOOM"){save();toggleReaction("boom")}
@@ -69,7 +74,9 @@ class CloudDataActivity : Activity() {
  }
  private fun save(){prefs.edit().putString("url",urlField.text.toString().trim().trimEnd('/')).putString("anon",keyField.text.toString().trim()).putString("email",emailField.text.toString().trim()).apply()}
  private fun token()=prefs.getString("access_token","")?.takeIf{it.isNotBlank()}?:throw IllegalStateException("Log in first. Verify email first if Supabase requires it.")
- private fun auth(signup:Boolean){val mail=emailField.text.toString().trim();val pass=passField.text.toString();if(!mail.contains("@")||pass.length<8){toast("Enter email and password of 8+ characters.");return};status.text=if(signup)"Creating account…" else "Logging in…";request("POST",if(signup)"/auth/v1/signup" else "/auth/v1/token?grant_type=password",JSONObject().put("email",mail).put("password",pass),false){c,b->try{val j=JSONObject(b);val access=j.optString("access_token");if(c in 200..299&&access.isNotBlank()){prefs.edit().putString("access_token",access).putString("refresh_token",j.optString("refresh_token")).putString("auth_user_id",j.optJSONObject("user")?.optString("id","")?:"").apply();status.text="Login successful. Auth user saved.";if(intent.getBooleanExtra("sync_profile_after_login",false))syncProfile()}else if(c in 200..299)status.text="Signup accepted. Verify email if required, then log in." else status.text="Auth failed HTTP $c: $b"}catch(e:Exception){status.text="Auth HTTP $c: $b"}}}
+ private fun sendPasswordReset(){val mail=emailField.text.toString().trim();if(!mail.contains("@")){status.text="Enter the account email first.";return};status.text="Sending password reset email…";request("POST","/auth/v1/recover",JSONObject().put("email",mail),false){c,b->status.text=if(c in 200..299)"Password reset request accepted. Check the email inbox and spam folder." else "Password reset request failed HTTP $c: $b"}}
+ private fun refreshSession(){val refresh=prefs.getString("refresh_token","")?: "";if(refresh.isBlank()){status.text="No refresh token saved. Log in again.";return};status.text="Refreshing secure session…";request("POST","/auth/v1/token?grant_type=refresh_token",JSONObject().put("refresh_token",refresh),false){c,b->try{val j=JSONObject(b);val access=j.optString("access_token");if(c in 200..299&&access.isNotBlank()){prefs.edit().putString("access_token",access).putString("refresh_token",j.optString("refresh_token",refresh)).putString("auth_user_id",j.optJSONObject("user")?.optString("id",prefs.getString("auth_user_id","")?:"")?:"").apply();status.text="Login session refreshed successfully."}else status.text="Session refresh failed HTTP $c: $b"}catch(e:Exception){status.text="Session refresh response error HTTP $c: $b"}}}
+ private fun auth(signup:Boolean){val mail=emailField.text.toString().trim();val pass=passField.text.toString();if(!mail.contains("@")||pass.length<8){toast("Enter email and password of 8+ characters.");return};status.text=if(signup)"Creating account…" else "Logging in…";request("POST",if(signup)"/auth/v1/signup" else "/auth/v1/token?grant_type=password",JSONObject().put("email",mail).put("password",pass),false){c,b->try{val j=JSONObject(b);val access=j.optString("access_token");if(c in 200..299&&access.isNotBlank()){prefs.edit().putString("access_token",access).putString("refresh_token",j.optString("refresh_token")).putString("auth_user_id",j.optJSONObject("user")?.optString("id","")?:"").apply();passField.setText("");status.text="Login successful. Auth user saved.";if(intent.getBooleanExtra("sync_profile_after_login",false))syncProfile()}else if(c in 200..299)status.text="Signup accepted. Verify email if required, then log in." else status.text="Auth failed HTTP $c: $b"}catch(e:Exception){status.text="Auth HTTP $c: $b"}}}
  private fun syncProfile(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ database user ID. Apply migrations 001–003 and log in again.";return@resolveInternalUserId};val p=getSharedPreferences("rticpz_profile",MODE_PRIVATE);val displayName=(p.getString("name","")?:"").trim();if(displayName.isBlank()){status.text="Enter your real display name in Profile before syncing.";return@resolveInternalUserId};val links=org.json.JSONArray()
  (p.getString("creator_links","")?:"").lineSequence().map{it.trim()}.filter{it.isNotBlank()}.take(10).forEach{link->
   val uri=runCatching{java.net.URI(link)}.getOrNull()
@@ -101,7 +108,9 @@ class CloudDataActivity : Activity() {
   }
  }
  private fun syncSettings(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ database user ID. Apply migrations 001–003.";return@resolveInternalUserId};val p=getSharedPreferences("rticpz_settings",MODE_PRIVATE);val body=JSONObject().put("user_id",uid).put("language",if(p.getString("language","English")=="Hindi")"hi" else "en").put("theme",when(p.getString("appearance","Dark")){"Light"->"light";"Use device setting"->"system";else->"dark"}).put("text_scale",when(p.getString("text_size","Standard")){"Small"->0.9;"Large"->1.15;"Extra large"->1.3;else->1.0}).put("reduce_motion",p.getBoolean("reduce_motion",false)).put("high_contrast",p.getBoolean("high_contrast",false)).put("data_saver",p.getBoolean("data_saver",false)).put("playback_speed",p.getFloat("playback_speed",1f).toDouble()).put("captions_default",p.getBoolean("captions_default",false)).put("download_wifi_only",p.getString("download_preference","Ask before saving")=="Wi-Fi only preference").put("notification_preferences",JSONObject().put("creator_activity",p.getBoolean("notify_creator_activity",true)).put("replies",p.getBoolean("notify_replies",true)).put("safety",p.getBoolean("notify_safety",true)));status.text="Syncing settings…";request("POST","/rest/v1/user_settings?on_conflict=user_id",body,true,"resolution=merge-duplicates,return=representation"){c,b->status.text=if(c in 200..299)"Settings synced (HTTP $c)." else "Settings sync HTTP $c: $b"}}}
- private fun readProfile(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ user ID. Apply migrations 001–003.";return@resolveInternalUserId};status.text="Reading own profile…";request("GET","/rest/v1/profiles?select=user_id,display_name,bio,visibility,creator_mode&user_id=eq.$uid",null,true){c,b->status.text=if(c in 200..299)"Cloud profile HTTP $c: $b" else "Read HTTP $c: $b"}}}
+ private fun readSettings(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ user ID.";return@resolveInternalUserId};status.text="Reading your cloud settings…";request("GET","/rest/v1/user_settings?select=language,theme,text_scale,reduce_motion,high_contrast,data_saver,playback_speed,captions_default,download_wifi_only,updated_at&user_id=eq.$uid",null,true){c,b->if(c in 200..299){try{val a=org.json.JSONArray(b);if(a.length()==0){status.text="No cloud settings saved yet. Sync device settings first.";return@request};val p=a.getJSONObject(0);status.text="Cloud settings loaded\\nLanguage: ${p.optString("language")}\\nTheme: ${p.optString("theme")}\\nText scale: ${p.optDouble("text_scale")}\\nData saver: ${p.optBoolean("data_saver")}\\nPlayback: ${p.optDouble("playback_speed")}x\\nUpdated: ${p.optString("updated_at")}"}catch(e:Exception){status.text="Settings response could not be read: ${e.message}"}}else status.text="Read settings HTTP $c: $b"}}}
+
+ private fun readProfile(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ user ID. Apply migrations 001–003.";return@resolveInternalUserId};status.text="Reading own profile…";request("GET","/rest/v1/profiles?select=user_id,display_name,bio,visibility,creator_mode,links,updated_at&user_id=eq.$uid",null,true){c,b->if(c in 200..299){try{val a=org.json.JSONArray(b);if(a.length()==0){status.text="No cloud profile saved yet. Save Profile details and sync.";return@request};val p=a.getJSONObject(0);status.text="Cloud profile loaded\\nName: ${p.optString("display_name")}\\nBio: ${p.optString("bio")}\\nVisibility: ${p.optString("visibility")}\\nCreator mode: ${p.optBoolean("creator_mode")}\\nUpdated: ${p.optString("updated_at")}"}catch(e:Exception){status.text="Profile response could not be read: ${e.message}"}}else status.text="Read profile HTTP $c: $b"}}}
 
  private fun resolveInternalUserId(done:(String?)->Unit){val authId=prefs.getString("auth_user_id","")?:"";if(authId.isBlank()){done(null);return};request("GET","/rest/v1/users?select=id&auth_user_id=eq.$authId",null,true){code,body->try{val arr=org.json.JSONArray(body);done(if(code in 200..299&&arr.length()>0)arr.getJSONObject(0).optString("id").takeIf{it.isNotBlank()}else null)}catch(e:Exception){done(null)}}}
  private fun chooseCloudMedia(){val i=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="*/*";putExtra(Intent.EXTRA_MIME_TYPES,arrayOf("video/*","image/*","audio/*"));addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)};startActivityForResult(i,pickMediaRequest)}
@@ -116,7 +125,9 @@ class CloudDataActivity : Activity() {
     if(c !in 200..299){status.text="Media list HTTP $c: $b";return@request}
     try{
      val rows=org.json.JSONArray(b)
+     mediaPanel?.let{root.removeView(it)}
      val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(0,8,0,8)}
+     mediaPanel=panel
      root.addView(panel,root.indexOfChild(status)+1,LinearLayout.LayoutParams(-1,-2))
      for(i in 0 until rows.length()){
       val item=rows.getJSONObject(i);val id=item.optString("id");val title=item.optString("title","Untitled media")
