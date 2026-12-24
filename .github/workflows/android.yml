@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - rticpz-new-batch-12-chapters
     paths-ignore:
       - 'docs/**'
       - '*.md'
