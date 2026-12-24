@@ -189,6 +189,7 @@ class MainActivity : Activity() {
                 .putString("audio_draft_status","Saved locally").apply()
             android.widget.Toast.makeText(this,"Audio draft saved on this device. Not uploaded.",android.widget.Toast.LENGTH_SHORT).show()
         }
+        actionButton("Upload this audio to my private cloud") { openPrivateCloudUpload() }
         actionButton("View Drafts") { showDrafts() }
         actionButton("Back to Music") { showMusic() }
     }
@@ -381,6 +382,24 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, 1))
     }
 
+    private fun openPrivateCloudUpload() {
+        val uri = selectedUri
+        if (uri == null) {
+            android.widget.Toast.makeText(this, "Choose a video, photo or audio file first.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val mime = selectedType.ifBlank { contentResolver.getType(uri) ?: "application/octet-stream" }
+        if (!(mime.startsWith("video/") || mime.startsWith("image/") || mime.startsWith("audio/"))) {
+            showMessage("Only video, photo and audio files can be sent to the private cloud.")
+            return
+        }
+        val intent = Intent(this, CloudDataActivity::class.java).apply {
+            setDataAndType(uri, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(intent)
+    }
+
     private fun showHome() {
         clearContent()
         isHomeScreen = true
@@ -389,6 +408,7 @@ class MainActivity : Activity() {
         actionButton("Create Video") { showCreate() }
         actionButton("Upload Photo") { showPhotoUpload() }
         actionButton("Upload Audio") { showAudioUpload() }
+        actionButton("My Private Cloud") { startActivity(Intent(this, CloudDataActivity::class.java)) }
         actionButton("Open Creator Desk") { showDashboard() }
         note("Your online feed will appear after RTICPZ server and account setup. This app build contains no sample posts or demo feed.")
     }
@@ -645,6 +665,7 @@ class MainActivity : Activity() {
                 .putString("photo_draft_status","Saved locally").apply()
             android.widget.Toast.makeText(this, "Photo draft saved on this device.", android.widget.Toast.LENGTH_SHORT).show()
         }
+        actionButton("Upload this photo to my private cloud") { openPrivateCloudUpload() }
         actionButton("View Drafts") { showDrafts() }
         actionButton("Back to More") { showMore() }
     }
@@ -763,6 +784,7 @@ class MainActivity : Activity() {
         settingsRow("Upload & publishing settings") { showSettingsSection("Upload") }
         actionButton("Open Video Editor") { showVideoEditor() }
 
+        actionButton("Upload this video to my private cloud") { openPrivateCloudUpload() }
         actionButton("Save video draft") {
             if (selectedUri == null || !selectedType.startsWith("video/")) { showMessage("Choose a video file first."); return@actionButton }
             if (title.text.toString().trim().isBlank()) { showMessage("Enter a video title."); return@actionButton }

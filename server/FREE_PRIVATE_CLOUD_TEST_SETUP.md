@@ -13,7 +13,8 @@ This repo contains cloud connection and private upload code, but a live cloud ac
    - `server/db/migrations/006_auth_verification_status.sql`
    - `server/db/migrations/007_security_definer_function_hardening.sql`
    - `server/db/migrations/008_private_test_default_deny.sql`
-   Stop if any migration errors; do not continue with a partially applied schema. The CI fixture applies and tests 001–008, but that does not deploy them to your project.
+   - `server/db/migrations/009_users_identity_column_grant.sql`
+   Stop if any migration errors; do not continue with a partially applied schema. The CI fixture applies and tests 001–009, but that does not deploy them to your project.
 3. Supabase Auth: enable email/password for your own test account. If email confirmation is enabled, verify the message before login. Default mail sending can be rate-limit; do not disable verification just to bypass an error.
 4. Supabase project Settings → API: copy Project URL and publishable key (legacy anon key also accepted). Only these client credentials go in the Android test screen. Never use service_role, database password or JWT signing secret in the app.
 5. Build/install RTICPZ Android APK from a successful GitHub Actions artifact. In app More → Cloud Data — Private Server Test, enter URL + publishable/anon key and save.
@@ -24,6 +25,6 @@ This repo contains cloud connection and private upload code, but a live cloud ac
 ## Test-only caveats
 - The app's token handling is simple app-private preferences, not production encrypted session management.
 - Upload is direct to a private 100 MB bucket and creates pending media metadata. No processing, transcoding, thumbnails, playback feed, CDN or publishing.
-- Migrations 002, 005, 007 and 008 form a starter owner-test security baseline. CI smoke tests are not a security certification; test policies against the exact live project and review them before relying on them.
+- Migrations 002, 005, 007, 008 and 009 form a starter owner-test security baseline. CI smoke tests are not a security certification; test policies against the exact live project and review them before relying on them.
 - The Android app resolves the RTICPZ internal user UUID using the Auth UUID; account/profile bootstrap depends on migrations 003 and 006.
 - No passwords, OTPs, service-role keys, database passwords, signing secrets or account recovery codes should be shared with the assistant.
