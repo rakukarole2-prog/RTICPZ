@@ -1,25 +1,33 @@
 # RTICPZ Server / Cloud Integration Status
 
-## Code and CI foundation in repository
-- PostgreSQL schema and private-test security migrations 001–008 are present: base schema, owner-test RLS, Auth bootstrap, private Storage bucket, explicit client column grants/pending-media guard, Auth verification sync, security-definer function hardening, and default-deny grants/policies.
-- Android private cloud test screen: connection test, email signup/login, internal UUID mapping, own-profile/settings sync/read, file selection, private video/photo/audio upload up to 100 MB, and own-media list.
-- Ktor server source, local Docker Compose, OpenAPI contract, server build workflow and Android APK build workflow.
-- Latest verified server CI run: 51447777199, job `build-server`, completed successfully. It compiled/packaged the server, applied migrations 001–008 to a CI database fixture, ran a two-account RLS isolation smoke test, checked core tables/security baseline and validated Compose syntax. This is CI-fixture evidence only; it does not deploy migrations or prove a live Supabase project works.
-- Android CI has previously built and validated a Debug APK artifact. Check the latest Android Actions run before using an APK; an earlier successful run is not proof of the current source build.
+## Verified against the connected Supabase project
+- Project ref: `yoetvqnwgyzrbmhrsuen`; status reported `ACTIVE_HEALTHY`; region `ap-southeast-2`.
+- The live project URL and publishable key match the Android `SupabaseConfig` source. Only a publishable client key is present in the Android app; never embed a service-role or secret key.
+- The live migration history contains 15 applied entries: the initial legacy hardening/archive entries, canonical schema migrations 001–009, and live migrations 010–015.
+- The Git repository currently tracks source SQL only through migration 009. The definitions for live migrations 010–015 are not present in the repository tree. This is migration-source drift and must be reconciled before treating Git as the reproducible source of truth.
+- The live public schema includes the canonical RTICPZ tables and preserved legacy tables. The preserved legacy tables currently report zero rows.
+- Supabase issue checks reported no warning-or-higher security or performance findings at the time of this check.
+- Informational RLS findings report six tables with RLS enabled and no policies: `ad_campaigns`, `admin_roles`, `appeals`, `audit_log`, `moderation_actions`, and `user_sessions`. This is fail-closed (clients cannot access them), but it also means those workflows are intentionally unavailable until narrow owner/role policies or server-only access paths are implemented. Do not add broad authenticated policies.
+- The Android private cloud screen uses encrypted Android preferences for session/configuration storage and supports owner-only auth, profile/settings sync, private media upload/list, Connect/Disconnect, and private BOOM/BOOMER testing. These are limited owner-test functions, not a public platform.
+- The private Storage bucket is not public. The Android upload path writes private objects and then inserts private metadata; orphan cleanup remains manual if metadata insertion fails.
+
+## Current Android build evidence
+- A previous Android CI attempt failed at Kotlin compilation because two `SupabaseConfig` declarations existed.
+- The duplicate file at `app/src/main/java/com/rticpz/app/SupabaseConfig.kt` has been removed; the canonical declaration remains at `app/src/main/java/com/rticpz/SupabaseConfig.kt` with package `com.rticpz.app`.
+- A new Android workflow run is in progress after that correction. Do not call the APK build successful until the run finishes with all lint, unit-test, build, APK archive and signature-verification steps passing.
 
 ## Not yet verified / not complete
-- The repository does not prove that the owner's actual Supabase project has been provisioned, configured or migrated. Treat live setup as unverified until confirmed in the owner's dashboard and through the app.
+- The repository does not yet contain source SQL for live migrations 010–015. Recover the exact definitions from a trusted migration source or reconstruct and review them from live schema before committing; do not invent migration contents.
 - Full live end-to-end test (signup, email verification, login, profile/settings sync, upload, metadata, list, and cross-account read/write/storage denial) remains pending evidence.
-- Supabase RLS and column grants are a starter private-test policy, not a security audit. CI tests do not replace live policy review.
-- App token persistence is app-private preferences, not production-grade encrypted storage. Refresh-token rotation, server-side session revocation, recovery/deletion/export and rate limiting are incomplete.
-- Uploaded media is private and pending; no server-side scanning/moderation, transcoding, thumbnails, streaming or public feed/publishing.
-- Online feed/search, comments, BOOM/BOOMER reactions, Connect relationships, push notifications, real creator analytics, moderation/admin runtime, advertising and creator monetization are not fully implemented.
+- Supabase RLS and column grants are a starter private-test policy, not an independent security audit.
+- Refresh-token rotation, server-side session revocation guarantees, account recovery/deletion/export, rate limiting, media scanning/moderation, transcoding, thumbnails, streaming and public feed/publishing remain incomplete.
+- Online feed/search, public comments, public BOOM/BOOMER, public Connect discovery, push notifications, real creator analytics, moderation/admin runtime, advertising and creator monetization are not fully implemented.
 - The Android app is not a complete RTICPZ social/video platform. APK CI passing proves only the checks configured in that workflow; it does not prove every feature works or that the app has been device-tested.
 - No public launch, real users, ads, payouts or production claims until implementation, live tests, security review and device QA are complete.
 
-## Owner-only verification sequence
-1. Confirm/create the Supabase Free project in the owner's account.
-2. On a fresh project, apply migrations 001–008 in order, stopping on any SQL error.
-3. Enter only project URL and publishable/anon client key in the app's Cloud Data private test screen.
-4. Run the documented owner-only E2E test and cross-account read/write/storage denial checks.
-5. Do not paste passwords, OTPs, service-role keys or database secrets into chat or source control.
+## Safe next steps
+1. Recover and check in the exact source for live migrations 010–015; do not replay them on the live database.
+2. Keep the six no-policy tables fail-closed until their intended access model is implemented and tested.
+3. Finish Android CI and inspect every failure before distributing an APK.
+4. Run owner-only E2E and second-account isolation tests before enabling any public feature.
+5. Never paste passwords, OTPs, service-role keys or database secrets into chat or source control.
