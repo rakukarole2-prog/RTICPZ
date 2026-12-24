@@ -109,7 +109,8 @@ class SettingsActivity : Activity() {
         section("Privacy, security & account")
         note("Profile visibility and media access are not protected by a device-only switch. The server must enforce privacy and permissions.")
         touchItem("Open local profile settings") { startActivity(Intent(this, ProfileHubActivity::class.java)) }
-        note("Password change, verified account recovery, account deletion, login sessions and remote data export will be enabled only after secure account/server services are connected. They are not fake active buttons in this build.")
+        note("Account recovery, login session refresh and secure sign-out are available in the connected account screen. Account deletion and verified data export remain disabled until their server-side workflows and verification are implemented.")
+        touchItem("Open Login, Account & Cloud") { startActivity(Intent(this, CloudDataActivity::class.java)) }
 
         section("About")
         note("RTICPZ app-side preferences • Offline/local build")
