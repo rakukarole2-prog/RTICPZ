@@ -60,6 +60,7 @@ class CloudDataActivity : Activity() {
  touchItem("Sync device settings to cloud"){save();syncSettings()}
  touchItem("Read my cloud profile"){save();readProfile()}
  touchItem("Read my cloud settings"){save();readSettings()}
+ touchItem("Read my Creator Desk analytics"){save();loadCreatorAnalytics()}
  note("Connect another RTICPZ account using its verified profile ID. This is Connect, not Follow.")
  connectTargetId=field("RTICPZ user ID to Connect / Disconnect","")
  touchItem("Connect account"){save();changeConnection(true)}
@@ -115,6 +116,23 @@ class CloudDataActivity : Activity() {
   }
  }
  private fun syncSettings(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ database user ID. Apply migrations 001–003.";return@resolveInternalUserId};val p=getSharedPreferences("rticpz_settings",MODE_PRIVATE);val body=JSONObject().put("user_id",uid).put("language",if(p.getString("language","English")=="Hindi")"hi" else "en").put("theme",when(p.getString("appearance","Dark")){"Light"->"light";"Use device setting"->"system";else->"dark"}).put("text_scale",when(p.getString("text_size","Standard")){"Small"->0.9;"Large"->1.15;"Extra large"->1.3;else->1.0}).put("reduce_motion",p.getBoolean("reduce_motion",false)).put("high_contrast",p.getBoolean("high_contrast",false)).put("data_saver",p.getBoolean("data_saver",false)).put("playback_speed",p.getFloat("playback_speed",1f).toDouble()).put("captions_default",p.getBoolean("captions_default",false)).put("download_wifi_only",p.getString("download_preference","Ask before saving")=="Wi-Fi only preference").put("notification_preferences",JSONObject().put("creator_activity",p.getBoolean("notify_creator_activity",true)).put("replies",p.getBoolean("notify_replies",true)).put("safety",p.getBoolean("notify_safety",true)));status.text="Syncing settings…";request("POST","/rest/v1/user_settings?on_conflict=user_id",body,true,"resolution=merge-duplicates,return=representation"){c,b->status.text=if(c in 200..299)"Settings synced (HTTP $c)." else "Settings sync HTTP $c: $b"}}}
+ private fun loadCreatorAnalytics(){
+  resolveInternalUserId{uid->
+   if(uid==null){status.text="Log in first.";return@resolveInternalUserId}
+   status.text="Loading verified Creator Desk metrics…"
+   request("GET","/rest/v1/creator_daily_metrics?select=metric_date,views,watch_seconds,completions,booms,boomers,comments&creator_id=eq.$uid&order=metric_date.desc&limit=90",null,true){code,body->
+    if(code !in 200..299){status.text="Creator analytics unavailable (HTTP $code): $body";return@request}
+    try{
+     val rows=org.json.JSONArray(body)
+     var views=0L;var watch=0L;var completions=0L;var booms=0L;var boomers=0L;var comments=0L
+     for(i in 0 until rows.length()){
+      val row=rows.getJSONObject(i);views+=row.optLong("views");watch+=row.optLong("watch_seconds");completions+=row.optLong("completions");booms+=row.optLong("booms");boomers+=row.optLong("boomers");comments+=row.optLong("comments")
+     }
+     status.text="Creator Desk • last ${rows.length()} metric days\\nViews: $views\\nWatch time: $watch seconds\\nCompletions: $completions\\nBOOM: $booms\\nBOOMER: $boomers\\nComments: $comments\\nOnly server-recorded metrics are shown. Empty data is not replaced with demo figures."
+    }catch(e:Exception){status.text="Could not read creator metrics: ${e.message}"}
+   }
+  }
+ }
  private fun readSettings(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ user ID.";return@resolveInternalUserId};status.text="Reading your cloud settings…";request("GET","/rest/v1/user_settings?select=language,theme,text_scale,reduce_motion,high_contrast,data_saver,playback_speed,captions_default,download_wifi_only,updated_at&user_id=eq.$uid",null,true){c,b->if(c in 200..299){try{val a=org.json.JSONArray(b);if(a.length()==0){status.text="No cloud settings saved yet. Sync device settings first.";return@request};val p=a.getJSONObject(0);status.text="Cloud settings loaded\\nLanguage: ${p.optString("language")}\\nTheme: ${p.optString("theme")}\\nText scale: ${p.optDouble("text_scale")}\\nData saver: ${p.optBoolean("data_saver")}\\nPlayback: ${p.optDouble("playback_speed")}x\\nUpdated: ${p.optString("updated_at")}"}catch(e:Exception){status.text="Settings response could not be read: ${e.message}"}}else status.text="Read settings HTTP $c: $b"}}}
 
  private fun readProfile(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ user ID. Apply migrations 001–003.";return@resolveInternalUserId};status.text="Reading own profile…";request("GET","/rest/v1/profiles?select=user_id,display_name,bio,visibility,creator_mode,links,updated_at&user_id=eq.$uid",null,true){c,b->if(c in 200..299){try{val a=org.json.JSONArray(b);if(a.length()==0){status.text="No cloud profile saved yet. Save Profile details and sync.";return@request};val p=a.getJSONObject(0);status.text="Cloud profile loaded\\nName: ${p.optString("display_name")}\\nBio: ${p.optString("bio")}\\nVisibility: ${p.optString("visibility")}\\nCreator mode: ${p.optBoolean("creator_mode")}\\nUpdated: ${p.optString("updated_at")}"}catch(e:Exception){status.text="Profile response could not be read: ${e.message}"}}else status.text="Read profile HTTP $c: $b"}}}
