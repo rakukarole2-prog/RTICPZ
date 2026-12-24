@@ -258,6 +258,58 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                post("/media/{mediaId}/reports") {
+                    authenticated(call) { token, uid ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(call.receiveText())
+                        val reason = input?.optString("reason", "")?.trim().orEmpty()
+                        val details = input?.optString("details", "")?.trim().orEmpty()
+                        val allowedReasons = setOf("spam", "harassment", "dangerous_content", "child_safety", "copyright", "misinformation", "other")
+                        if (reason !in allowedReasons || details.length > 2000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_report_payload"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put("reporter_id", uid).put("media_id", mediaId)
+                            .put("reason", reason).put("details", details)
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/reports", "POST", token, payload.toString(), "return=representation")
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                put("/users/{targetUserId}/connect") {
+                    authenticated(call) { token, uid ->
+                        val targetId = call.parameters["targetUserId"]
+                        if (runCatching { UUID.fromString(targetId) }.isFailure || targetId == uid) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_connection_target"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put("actor_id", uid).put("target_id", targetId).put("relationship_type", "connect")
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/relationships?on_conflict=actor_id,target_id,relationship_type", "POST", token, payload.toString(), "resolution=ignore-duplicates,return=minimal")
+                        }
+                        if (r.status in 200..299) call.respondText("", ContentType.Application.Json, HttpStatusCode.NoContent)
+                        else call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                delete("/users/{targetUserId}/connect") {
+                    authenticated(call) { token, uid ->
+                        val targetId = call.parameters["targetUserId"]
+                        if (runCatching { UUID.fromString(targetId) }.isFailure || targetId == uid) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_connection_target"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/relationships?actor_id=eq.$uid&target_id=eq.$targetId&relationship_type=eq.connect", "DELETE", token, null, "return=minimal")
+                        }
+                        if (r.status in 200..299) call.respondText("", ContentType.Application.Json, HttpStatusCode.NoContent)
+                        else call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
                 get("/media/{mediaId}/comments") {
                     authenticated(call) { token, _ ->
                         val mediaId = call.parameters["mediaId"]
