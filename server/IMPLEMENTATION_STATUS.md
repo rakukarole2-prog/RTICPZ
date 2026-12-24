@@ -1,11 +1,12 @@
 # RTICPZ Server / Cloud Integration Status
 
 ## Code and CI foundation in repository
-- PostgreSQL schema and private-test security migrations 001–008 are present: base schema, owner-test RLS, Auth bootstrap, private Storage bucket, explicit client column grants/pending-media guard, Auth verification sync, security-definer function hardening, and default-deny grants/policies.
+- PostgreSQL schema and private-test security migrations 001–010 are present: base schema, owner-test RLS, Auth bootstrap, private Storage bucket, explicit client column grants/pending-media guard, Auth verification sync, security-definer function hardening, and default-deny grants/policies.
+- Ktor API now rejects oversized profile/settings/comment/reaction JSON request bodies before parsing (16 KiB, 16 KiB, 8 KiB and 2 KiB limits respectively).
 - Android private cloud test screen: connection test, email signup/login, internal UUID mapping, own-profile/settings sync/read, file selection, private video/photo/audio upload up to 100 MB, and own-media list.
 - Ktor server source, local Docker Compose, OpenAPI contract, server build workflow and Android APK build workflow.
-- Latest verified server CI run: 51447777199, job `build-server`, completed successfully. It compiled/packaged the server, applied migrations 001–008 to a CI database fixture, ran a two-account RLS isolation smoke test, checked core tables/security baseline and validated Compose syntax. This is CI-fixture evidence only; it does not deploy migrations or prove a live Supabase project works.
-- Android CI has previously built and validated a Debug APK artifact. Check the latest Android Actions run before using an APK; an earlier successful run is not proof of the current source build.
+- Latest verified server CI run before this update: 51473784201, job `build-server`, completed successfully. It compiled/packaged the server, applied migrations 001–010 to a CI database fixture, ran a two-account RLS isolation smoke test, checked core tables/security baseline and validated Compose syntax. This is CI-fixture evidence only; it does not deploy migrations or prove a live Supabase project works.
+- Android CI has previously built and validated a Debug APK artifact. Latest Android Actions run before this update: 51474166554 completed successfully; re-check after this server change before using a new APK. An earlier successful run is not proof of the current source build.
 
 ## Not yet verified / not complete
 - The repository does not prove that the owner's actual Supabase project has been provisioned, configured or migrated. Treat live setup as unverified until confirmed in the owner's dashboard and through the app.
@@ -19,7 +20,7 @@
 
 ## Owner-only verification sequence
 1. Confirm/create the Supabase Free project in the owner's account.
-2. On a fresh project, apply migrations 001–008 in order, stopping on any SQL error.
+2. On a fresh project, apply migrations 001–010 in order, stopping on any SQL error.
 3. Enter only project URL and publishable/anon client key in the app's Cloud Data private test screen.
 4. Run the documented owner-only E2E test and cross-account read/write/storage denial checks.
 5. Do not paste passwords, OTPs, service-role keys or database secrets into chat or source control.
