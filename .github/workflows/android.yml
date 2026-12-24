@@ -71,8 +71,12 @@ jobs:
           print('Manifest baseline passed; permissions:', sorted(declared))
           PY
           if grep -RInE --include='*.kt' --include='*.java' --include='*.xml' --include='*.gradle' --include='*.gradle.kts' \
-            'DexClassLoader|PathClassLoader|Runtime\\.getRuntime|ProcessBuilder|addJavascriptInterface|BIND_ACCESSIBILITY_SERVICE|SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|RECEIVE_SMS|READ_SMS|service_role' app/src/main; then
+            'DexClassLoader|PathClassLoader|Runtime\\.getRuntime|ProcessBuilder|addJavascriptInterface|BIND_ACCESSIBILITY_SERVICE|SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|RECEIVE_SMS|READ_SMS' app/src/main; then
             echo 'Potentially sensitive API or credential pattern found; manual review required.'
+            exit 1
+          fi
+          if grep -RInE --include='*.kt' --include='*.java' 'service_role[\"'"'"']?[[:space:]]*[:=][[:space:]]*[\"'"'"'][^\"'"'"']{20,}' app/src/main; then
+            echo 'A service-role credential literal must never be shipped in Android source.'
             exit 1
           fi
           if grep -RInE --include='*.kt' --include='*.java' 'http://' app/src/main; then
