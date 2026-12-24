@@ -28,7 +28,23 @@ class CloudDataActivity : Activity() {
  private var pickedMime=""
  private var pickedSize=0L
  private val pickMediaRequest=731
- override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=Color.rgb(15,15,15);window.navigationBarColor=Color.rgb(15,15,15);val s=ScrollView(this);root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(18,18,18,24);setBackgroundColor(Color.rgb(18,18,18))};s.addView(root);setContentView(s);render()}
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=Color.rgb(15,15,15);window.navigationBarColor=Color.rgb(15,15,15);val s=ScrollView(this);root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(18,18,18,24);setBackgroundColor(Color.rgb(18,18,18))};s.addView(root);setContentView(s);render();loadIncomingMediaIntent()}
+ private fun loadIncomingMediaIntent(){
+  val uri=intent?.data?:return
+  pickedUri=uri
+  pickedMime=contentResolver.getType(uri)?:intent.type?:"application/octet-stream"
+  pickedName="selected_media"
+  pickedSize=0L
+  contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE),null,null,null)?.use{cursor->
+   if(cursor.moveToFirst()){
+    val n=cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+    val z=cursor.getColumnIndex(OpenableColumns.SIZE)
+    if(n>=0)pickedName=cursor.getString(n)?:pickedName
+    if(z>=0)pickedSize=cursor.getLong(z)
+   }
+  }
+  status.text="Selected from RTICPZ: ${pickedName} (${pickedSize/1024} KB). Confirm upload rights below, then choose Upload selected file privately to cloud."
+ }
  private fun render(){root.removeAllViews();title("RTICPZ Private Cloud");note("Your private RTICPZ cloud. Connect your Supabase project with its Project URL and publishable/anon key. Never enter a database password or service-role secret.");urlField=field("Project URL (https://….supabase.co)",prefs.getString("url",SupabaseConfig.SUPABASE_URL)?:SupabaseConfig.SUPABASE_URL);keyField=field("Publishable / anon client key",prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY);emailField=field("Account email",prefs.getString("email","")?: "");passField=field("Account password (8+ characters)","",true);status=TextView(this).apply{text="Cloud: not tested";textSize=14f;setTextColor(Color.rgb(150,220,150));setPadding(0,12,0,12)};root.addView(status)
  touchItem("Save project configuration"){save();toast("Configuration saved on this phone.")}
  touchItem("Test cloud connection"){save();request("GET","/auth/v1/settings",null,false){c,b->status.text=if(c in 200..299)"Supabase reachable (HTTP $c). Next create/login and test database." else "HTTP $c: $b"}}
