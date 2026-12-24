@@ -24,6 +24,7 @@ class CloudDataActivity : Activity() {
  private lateinit var status:TextView
  private lateinit var rightsConfirm:CheckBox
  private lateinit var reactionMediaId:EditText
+ private lateinit var connectTargetId:EditText
  private var mediaPanel:LinearLayout?=null
  private var pickedUri:Uri?=null
  private var pickedName=""
@@ -59,6 +60,10 @@ class CloudDataActivity : Activity() {
  touchItem("Sync device settings to cloud"){save();syncSettings()}
  touchItem("Read my cloud profile"){save();readProfile()}
  touchItem("Read my cloud settings"){save();readSettings()}
+ note("Connect another RTICPZ account using its verified profile ID. This is Connect, not Follow.")
+ connectTargetId=field("RTICPZ user ID to Connect / Disconnect","")
+ touchItem("Connect account"){save();changeConnection(true)}
+ touchItem("Disconnect account"){save();changeConnection(false)}
  note("Private reaction testing — enter a media ID from your own cloud media list. These actions write only your own BOOM / BOOMER reaction.")
  reactionMediaId=field("Media ID for BOOM / BOOMER","")
  touchItem("BOOM — add or remove my BOOM"){save();toggleReaction("boom")}
@@ -68,12 +73,14 @@ class CloudDataActivity : Activity() {
  rightsConfirm=CheckBox(this).apply{text="I confirm I have permission to upload this file for this private cloud.";setTextColor(Color.WHITE);isChecked=false;setPadding(4,10,4,10)};root.addView(rightsConfirm)
  touchItem("Upload selected file privately to cloud"){save();uploadPrivateMedia()}
  touchItem("List my uploaded cloud media"){save();listCloudMedia()}
- touchItem("Log out"){prefs.edit().remove("access_token").remove("refresh_token").remove("auth_user_id").commit();status.text="Signed out on this device. If refresh-token revocation is enabled, revoke the session from your Supabase account dashboard too."}
+ touchItem("Log out"){val access=prefs.getString("access_token","")?: "";if(access.isBlank()){clearSession();return@touchItem};status.text="Signing out securely…";request("POST","/auth/v1/logout",null,true){c,b->clearSession();status.text=if(c in 200..299)"Signed out and server session revoked." else "Signed out on this device. Server revocation response HTTP $c: $b"}}
  touchItem("Back to RTICPZ"){finish()}
  note("Owner-only private cloud access. Session tokens and project settings are stored using Android encrypted preferences on this device. Public launch still requires server-side session revocation, recovery controls, rate limits, media scanning and independent security review.")
  }
  private fun save(){prefs.edit().putString("url",urlField.text.toString().trim().trimEnd('/')).putString("anon",keyField.text.toString().trim()).putString("email",emailField.text.toString().trim()).apply()}
  private fun token()=prefs.getString("access_token","")?.takeIf{it.isNotBlank()}?:throw IllegalStateException("Log in first. Verify email first if Supabase requires it.")
+ private fun clearSession(){prefs.edit().remove("access_token").remove("refresh_token").remove("auth_user_id").commit()}
+ private fun changeConnection(connect:Boolean){val target=connectTargetId.text.toString().trim();if(!target.matches(Regex("[0-9a-fA-F-]{36}"))){status.text="Enter a valid RTICPZ user UUID.";return};resolveInternalUserId{actor->if(actor==null){status.text="Log in first.";return@resolveInternalUserId};if(actor.equals(target,true)){status.text="You cannot Connect to your own account.";return@resolveInternalUserId};val payload=JSONObject().put("actor_id",actor).put("target_id",target).put("relationship_type","connect");if(connect){status.text="Connecting…";request("POST","/rest/v1/relationships?on_conflict=actor_id,target_id,relationship_type",payload,true,"resolution=ignore-duplicates,return=minimal"){c,b->status.text=if(c in 200..299)"Connected successfully." else "Connect failed HTTP $c: $b"}}else{status.text="Disconnecting…";request("DELETE","/rest/v1/relationships?actor_id=eq.$actor&target_id=eq.$target&relationship_type=eq.connect",null,true,"return=minimal"){c,b->status.text=if(c in 200..299)"Disconnected successfully." else "Disconnect failed HTTP $c: $b"}}}}
  private fun sendPasswordReset(){val mail=emailField.text.toString().trim();if(!mail.contains("@")){status.text="Enter the account email first.";return};status.text="Sending password reset email…";request("POST","/auth/v1/recover",JSONObject().put("email",mail),false){c,b->status.text=if(c in 200..299)"Password reset request accepted. Check the email inbox and spam folder." else "Password reset request failed HTTP $c: $b"}}
  private fun refreshSession(){val refresh=prefs.getString("refresh_token","")?: "";if(refresh.isBlank()){status.text="No refresh token saved. Log in again.";return};status.text="Refreshing secure session…";request("POST","/auth/v1/token?grant_type=refresh_token",JSONObject().put("refresh_token",refresh),false){c,b->try{val j=JSONObject(b);val access=j.optString("access_token");if(c in 200..299&&access.isNotBlank()){prefs.edit().putString("access_token",access).putString("refresh_token",j.optString("refresh_token",refresh)).putString("auth_user_id",j.optJSONObject("user")?.optString("id",prefs.getString("auth_user_id","")?:"")?:"").apply();status.text="Login session refreshed successfully."}else status.text="Session refresh failed HTTP $c: $b"}catch(e:Exception){status.text="Session refresh response error HTTP $c: $b"}}}
  private fun auth(signup:Boolean){val mail=emailField.text.toString().trim();val pass=passField.text.toString();if(!mail.contains("@")||pass.length<8){toast("Enter email and password of 8+ characters.");return};status.text=if(signup)"Creating account…" else "Logging in…";request("POST",if(signup)"/auth/v1/signup" else "/auth/v1/token?grant_type=password",JSONObject().put("email",mail).put("password",pass),false){c,b->try{val j=JSONObject(b);val access=j.optString("access_token");if(c in 200..299&&access.isNotBlank()){prefs.edit().putString("access_token",access).putString("refresh_token",j.optString("refresh_token")).putString("auth_user_id",j.optJSONObject("user")?.optString("id","")?:"").apply();passField.setText("");status.text="Login successful. Auth user saved.";if(intent.getBooleanExtra("sync_profile_after_login",false))syncProfile()}else if(c in 200..299)status.text="Signup accepted. Verify email if required, then log in." else status.text="Auth failed HTTP $c: $b"}catch(e:Exception){status.text="Auth HTTP $c: $b"}}}
