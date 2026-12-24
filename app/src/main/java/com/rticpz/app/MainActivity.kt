@@ -390,7 +390,10 @@ class MainActivity : Activity() {
         actionButton("Upload Photo") { showPhotoUpload() }
         actionButton("Upload Audio") { showAudioUpload() }
         actionButton("Open Creator Desk") { showDashboard() }
-        note("Your online feed will appear after RTICPZ server and account setup. This app build contains no sample posts or demo feed.")
+        actionButton("Connect RTICPZ Private Cloud — Login & Sync") {
+            startActivity(Intent(this, CloudDataActivity::class.java))
+        }
+        note("Private cloud connection, account login, own profile/settings sync and private media upload are available in the Cloud Data workspace. Public feed and creator analytics still require server-side product features.")
     }
 
     private fun showWatchHistory() {
@@ -425,7 +428,10 @@ class MainActivity : Activity() {
         actionButton("Edit Video") { showVideoEditor() }
         actionButton("My Profile") { showProfile() }
         actionButton("Drafts") { showDrafts() }
-        note("Views, retention, subscribers, BOOM/BOOMER totals, tasks, gifts, revenue and analytics are not shown as demo figures. They will be connected to verified server data in the next phase.")
+        actionButton("Private Cloud — Account, Profile Sync & Media Upload") {
+            startActivity(Intent(this, CloudDataActivity::class.java))
+        }
+        note("Cloud workspace can authenticate and test own-account Supabase operations. Creator views, retention, subscriber metrics, tasks, gifts and revenue are not invented; they require real server-side product APIs.")
         actionButton("Back to More") { showMore() }
     }
 
