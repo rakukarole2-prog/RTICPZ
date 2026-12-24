@@ -83,10 +83,20 @@ class CloudDataActivity : Activity() {
   if(prefs.getString("auth_user_id","").isNullOrBlank()){status.text="Log in first.";return}
   resolveInternalUserId{uid->
    if(uid==null){status.text="Could not resolve your RTICPZ user ID.";return@resolveInternalUserId}
-   status.text="Updating your $kind reaction…"
-   request("POST","/rest/v1/reactions?on_conflict=user_id,media_id,reaction_type",JSONObject().put("user_id",uid).put("media_id",mediaId).put("reaction_type",kind),true,"resolution=merge-duplicates,return=minimal"){code,body->
-    if(code in 200..299){status.text="Your $kind reaction is active for this media."}
-    else status.text="Could not save $kind (HTTP $code): $body"
+   status.text="Checking your existing $kind reaction…"
+   val filter="user_id=eq.$uid&media_id=eq.$mediaId&reaction_type=eq.$kind"
+   request("GET","/rest/v1/reactions?select=user_id&$filter",null,true){checkCode,checkBody->
+    if(checkCode !in 200..299){status.text="Could not check $kind (HTTP $checkCode): $checkBody";return@request}
+    val active=try{org.json.JSONArray(checkBody).length()>0}catch(_:Exception){false}
+    if(active){
+     request("DELETE","/rest/v1/reactions?$filter",null,true,"return=minimal"){code,body->
+      status.text=if(code in 200..299)"Your $kind reaction removed." else "Could not remove $kind (HTTP $code): $body"
+     }
+    }else{
+     request("POST","/rest/v1/reactions",JSONObject().put("user_id",uid).put("media_id",mediaId).put("reaction_type",kind),true,"return=minimal"){code,body->
+      status.text=if(code in 200..299)"Your $kind reaction added." else "Could not add $kind (HTTP $code): $body"
+     }
+    }
    }
   }
  }
