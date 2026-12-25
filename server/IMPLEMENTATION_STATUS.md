@@ -23,6 +23,7 @@
 - Matching migration files 018 and 019 are committed under `server/db/migrations/`. Migration 017 is already present in that directory as `017_private_storage_mime_allowlist.sql`; note that it predates the live 017 version number and is not the same migration. This filename/version collision needs reconciliation before fresh-install replay.
 - Latest security lint returned one informational finding only: `public.user_sessions` has RLS enabled and no client policy. This is intentional because session hashes and revocation are server-managed.
 - Auth triggers exist for user creation and verification updates. The project still has zero Auth users, so no live signup/login/profile-bootstrap flow has been exercised.
+- Supabase Edge Function inventory returned an empty list; no Edge Functions are currently deployed. A previous SQL routine count is not an Edge Function inventory.
 
 ## Not yet verified / not complete
 - The repository does not yet contain source SQL for live migrations 010–015. Recover exact definitions from a trusted migration source or reconstruct and review them from live schema before committing; do not invent migration contents. The repository's existing `017_private_storage_mime_allowlist.sql` also collides by number with live migration 017; reconcile its filename/content history safely.
@@ -40,3 +41,9 @@
 3. Keep the passing debug CI artifact for controlled installation testing only; perform device install, Play Protect observation, and owner-only end-to-end checks before any wider distribution.
 4. Run owner-only E2E and second-account isolation tests before enabling any public feature.
 5. Never paste passwords, OTPs, service-role keys or database secrets into chat or source control.
+
+
+## Latest batch verification (2026-12-26)
+- GitHub Server CI run #105 completed successfully. It compiled and packaged the Kotlin server, applied the configured migration set to the PostgreSQL test fixture, passed least-privilege user-column grant checks, passed the two-account RLS smoke test, passed private-cloud security baseline assertions, and validated Docker Compose syntax.
+- This is a fixture-based CI test, not a live Supabase Auth/Storage E2E test. The live project still has zero Auth users and no deployed Edge Functions.
+- A 50-item backend completion register is tracked in `server/BACKEND_50_ITEM_COMPLETION_REGISTER.md`. It separates verified CI items from tasks requiring live account testing or new backend implementation.
