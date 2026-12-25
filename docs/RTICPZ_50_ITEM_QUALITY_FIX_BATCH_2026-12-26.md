@@ -132,3 +132,73 @@ This batch records the next 30 release-gate tasks. A checked source change is no
 - Android CI must validate the final source commit. Profile images remain device-local until private cloud media upload is separately completed.
 
 - Profile UI follow-up commit: `0cdf309cbfbe9d5b977bc20f3a80c270c7fe12d5` adds confirmed avatar/cover removal and reads app-private image files directly for preview. Physical reboot/restore testing remains pending.
+
+
+## Next exact 50-work batch — 2026-12-26
+
+Rules: this batch contains exactly 50 numbered tasks. A task is checked only after source change or a verifiable test result; planned and live-device checks remain unchecked.
+
+### Profile image reliability
+1. [x] Delete partially copied profile image when copy, size, or validation fails.
+2. [x] Reject files that do not decode as a valid raster image or exceed 40 megapixels.
+3. [x] Downsample app-private profile image previews to a bounded decode size.
+4. [ ] Verify image replacement preserves the previous image if the new image fails validation.
+5. [ ] Verify profile image cleanup after account reset.
+6. [ ] Verify profile image behavior after process death.
+7. [ ] Verify profile image behavior after device reboot.
+8. [ ] Verify corrupt stored image produces a recoverable UI state.
+9. [ ] Verify storage directory creation failure is shown safely.
+10. [ ] Add automated tests for profile image validation and file cleanup.
+
+### Profile/account server integration
+11. [ ] Confirm canonical live profile table and exact column names from migration history.
+12. [ ] Recover missing migration SQL sources 006–016 into repository.
+13. [ ] Recover owner-grant patch SQL and execution order.
+14. [ ] Compare repository migrations against live migration history.
+15. [ ] Verify Auth UID to internal user ID mapping.
+16. [ ] Verify profile bootstrap is idempotent.
+17. [ ] Implement authenticated profile read using the canonical schema.
+18. [ ] Implement authenticated profile update using allowlisted fields.
+19. [ ] Ensure client cannot set privileged profile flags.
+20. [ ] Handle username uniqueness conflicts without overwriting another profile.
+
+### Private media upload safety
+21. [ ] Confirm the actual live private bucket name and settings.
+22. [ ] Ensure Android uses only publishable/anon credentials.
+23. [ ] Verify Storage insert policy binds object owner to authenticated UID.
+24. [ ] Verify Storage read policy prevents cross-account private reads.
+25. [ ] Verify Storage delete policy permits only owner-scoped deletes.
+26. [ ] Enforce server-side MIME allowlist for all upload paths.
+27. [ ] Enforce server-side size limit for all upload paths.
+28. [ ] Verify MIME spoofing is rejected.
+29. [ ] Verify empty and truncated uploads are rejected.
+30. [ ] Verify interrupted upload cleanup and retry behavior.
+
+### Media metadata and publishing truthfulness
+31. [ ] Ensure media metadata owner matches authenticated user.
+32. [ ] Ensure uploaded objects remain private until explicit publication.
+33. [ ] Ensure pending/failed media is excluded from public discovery.
+34. [ ] Ensure media listing returns only authorized rows.
+35. [ ] Ensure metadata insert failure does not leave an untracked object.
+36. [ ] Ensure object delete failure is reported without false success.
+37. [ ] Add upload progress reporting.
+38. [ ] Add upload cancellation with safe cleanup.
+39. [ ] Persist draft state safely across activity recreation.
+40. [ ] Keep public publishing disabled until moderation and policy gates are implemented.
+
+### Social, creator, release validation
+41. [ ] Verify Connect/Disconnect database uniqueness and idempotency.
+42. [ ] Prevent self-connect and blocked-account relationships.
+43. [ ] Verify comment author-only edit/delete enforcement.
+44. [ ] Verify BOOM uniqueness under concurrent requests.
+45. [ ] Verify BOOMER state transitions and duplicate prevention.
+46. [ ] Ensure reaction totals exclude inaccessible private media.
+47. [ ] Ensure creator analytics use real event records only.
+48. [ ] Ensure moderation and owner endpoints require server-verified roles.
+49. [ ] Run final Android build, lint, unit tests, artifact and signing checks after code changes.
+50. [ ] Perform physical-device account, private upload, cross-account denial and logout smoke tests.
+
+### Work completed in this batch so far
+- Commit `a960649fba9d32cf1f1baa2778dcba5d6c0bf9e8`: failed/oversized/invalid profile image copies are cleaned up; image dimensions are validated before saving; preview decoding is downsampled.
+- Android CI result for this commit must be checked before treating the change as build-verified.
+- This batch does not claim live Supabase profile sync, public publishing, or physical-device validation.
