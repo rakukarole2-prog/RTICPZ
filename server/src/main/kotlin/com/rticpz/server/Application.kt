@@ -341,7 +341,16 @@ fun main() {
                         val signedJson = jsonObject(signed.body)
                         val relativeUrl = signedJson?.optString("url", "").orEmpty()
                         val uploadUrl = gateway.absoluteStorageUrl(relativeUrl)
-                        val uploadToken = signedJson?.optString("token", "").orEmpty()
+                        val uploadToken = signedJson?.optString("token", "").orEmpty().ifBlank {
+                            runCatching {
+                                java.net.URI(relativeUrl).rawQuery
+                                    ?.split("&")
+                                    ?.firstOrNull { it.startsWith("token=") }
+                                    ?.substringAfter("token=")
+                                    ?.let { java.net.URLDecoder.decode(it, Charsets.UTF_8.name()) }
+                                    .orEmpty()
+                            }.getOrDefault("")
+                        }
                         if (uploadUrl == null || uploadToken.isBlank()) {
                             call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "storage_signed_upload_response_invalid"))
                             return@authenticatedIdentity
