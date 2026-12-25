@@ -47,3 +47,10 @@
 - GitHub Server CI run #105 completed successfully. It compiled and packaged the Kotlin server, applied the configured migration set to the PostgreSQL test fixture, passed least-privilege user-column grant checks, passed the two-account RLS smoke test, passed private-cloud security baseline assertions, and validated Docker Compose syntax.
 - This is a fixture-based CI test, not a live Supabase Auth/Storage E2E test. The live project still has zero Auth users and no deployed Edge Functions.
 - A 50-item backend completion register is tracked in `server/BACKEND_50_ITEM_COMPLETION_REGISTER.md`. It separates verified CI items from tasks requiring live account testing or new backend implementation.
+
+
+## API pagination batch (2026-12-26)
+- Updated `GET /v1/feed` to accept bounded `limit=1..50` and `offset=0..10000`, with deterministic `published_at DESC, id DESC` ordering.
+- Updated `GET /v1/media/{mediaId}/comments` to accept bounded `limit=1..100` and `offset=0..10000`, with deterministic `created_at ASC, id ASC` ordering.
+- Invalid pagination values return HTTP 400. Source was re-read from GitHub after commit and both route markers were verified.
+- Automated workflow run for this commit has not yet appeared in GitHub Actions; compile/CI verification is pending.
