@@ -1,0 +1,69 @@
+# RTICPZ — Next Exact 50 Work Batch — 2026-12-26
+
+Rule: exactly 50 numbered tasks in this batch. Do not count documentation items as implementation completion. A task is checked only when the source change is committed or a verifiable test passes.
+
+## Android private cloud client hardening
+1. [x] Validate Connect target as a canonical UUID before sending a request.
+2. [x] Validate reaction media IDs as canonical UUIDs before sending a request.
+3. [x] Scope displayed reaction counts to the signed-in user's own reactions; do not label community totals as personal totals.
+4. [x] Restrict selected upload MIME category to video, image, or audio before upload.
+5. [x] Count actual streamed upload bytes and stop streams above 100 MiB.
+6. [x] Reject upload if actual streamed byte count differs from the selected-file size metadata.
+7. [ ] Ensure upload stream is closed and HTTP connection disconnected on every exception path.
+8. [ ] Ensure a failed/partial Storage upload never proceeds to metadata insertion.
+9. [ ] Ensure the exact object path is retained for cleanup after an ambiguous network response.
+10. [ ] Add upload cancellation without leaving an orphan object.
+11. [ ] Add upload progress reporting from streamed byte counts.
+12. [ ] Re-read MIME type and display name immediately before upload.
+13. [ ] Verify actual file signature against declared MIME type.
+14. [ ] Handle providers that report unknown file size without silently accepting it.
+15. [ ] Add bounded retry only for safe transient failures; never blindly retry object creation.
+16. [ ] Ensure retry cannot create duplicate media metadata rows.
+17. [ ] Verify media metadata uses actual transferred byte count.
+18. [ ] Verify unsupported MIME types fail before opening a network connection.
+19. [ ] Verify empty files are rejected even when provider metadata claims a positive size.
+20. [ ] Verify over-limit streams are terminated and partial objects are cleaned.
+
+## Authentication and session handling
+21. [ ] Verify signup response with and without email confirmation.
+22. [ ] Verify login failure does not retain stale access/refresh tokens.
+23. [ ] Verify refresh failure clears invalid session material safely.
+24. [ ] Verify refresh-token rotation is persisted atomically.
+25. [ ] Verify logout clears local session even when server is unreachable.
+26. [ ] Verify logout server revocation against a real test account.
+27. [ ] Ensure password fields are cleared after every auth outcome.
+28. [ ] Prevent multiple concurrent auth actions from racing the session store.
+29. [ ] Verify account identity returned by Auth matches stored internal user mapping.
+30. [ ] Add user-facing recovery state for expired or revoked sessions.
+
+## Database and authorization correctness
+31. [ ] Recover exact live migration SQL sources 006–016.
+32. [ ] Recover exact owner-grant patch SQL and timestamps.
+33. [ ] Compare repo migration history with live Supabase migration history.
+34. [ ] Confirm canonical profile schema before changing profile sync payload.
+35. [ ] Confirm live private bucket name and exact bucket configuration.
+36. [ ] Verify RLS enabled on every exposed application table.
+37. [ ] Verify no client role can read owner-only or admin-only records.
+38. [ ] Verify Storage object policies enforce authenticated owner paths.
+39. [ ] Verify metadata owner_id is server-derived or constrained to authenticated identity.
+40. [ ] Verify private media cannot be fetched by a second account.
+
+## Social and release readiness
+41. [ ] Verify Connect idempotency with two independent test accounts.
+42. [ ] Verify Disconnect only removes the caller's relationship.
+43. [ ] Verify blocked accounts cannot be connected or surfaced in search.
+44. [ ] Verify BOOM uniqueness under concurrent requests.
+45. [ ] Verify BOOMER state transitions and authorization.
+46. [ ] Verify community reaction counts separately from own-reaction state.
+47. [ ] Verify creator analytics are sourced only from recorded server events.
+48. [ ] Verify owner/moderator endpoints require server-verified roles.
+49. [ ] Run Android lint, unit tests, APK packaging, archive checks and signing checks on final source.
+50. [ ] Run physical-device two-account private-upload, access-denial, logout and session-refresh tests.
+
+## Source changes in this batch
+- Commit `458a7b8f9b7f082b9c49506a3e2ebdab28b86b29`: canonical UUID validation for Connect/reaction IDs and reaction count filtering by current internal user ID.
+- Commit `823a0af815800a42996f67907e5668851d8a3a64`: private upload category guard, streamed-byte 100 MiB cap, and streamed-size consistency check.
+- Android Build #351 for the previous profile-image validation commit passed.
+- Android Build #352 was observed running after commit 458a7b8; its result must be checked.
+- Android CI for commit 823a0af must be checked separately.
+- No live Supabase or physical-device verification is claimed by these source changes.
