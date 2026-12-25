@@ -8,7 +8,6 @@ This backend is for private owner development and controlled testing only. Publi
 - Git currently contains canonical migration files `001`–`009` and `016`–`019`. Exact source SQL for live migrations `010`–`015` is still missing from the repository; this remains migration-source drift. Do not treat this folder as a complete fresh-project installation sequence, and do not invent or replay the missing migrations.
 - The server CI fixture applies `001`–`009` plus `016`–`019` to a disposable PostgreSQL database. It does not reproduce the missing `010`–`015` history and does not deploy to the live Supabase project.
 - The top-level `supabase/migrations/` directory is an older, separate feature set; it is not a substitute for the canonical private-cloud migration history.
-- The top-level `supabase/migrations/` directory is an older, separate feature set; it is not a substitute for the canonical private-cloud migration history.
 
 ## Local development
 
@@ -18,7 +17,7 @@ Requires Docker Engine and Compose on a development computer:
 3. Check `/health/live` (API process) and `/health/ready` (API plus configured Supabase gateway).
 4. Never delete a database volume without a verified backup.
 
-The API binds to localhost by default; it is not configured here as a public production deployment. Do not commit passwords or Supabase service-role keys.
+The API binds to localhost by default; it is not configured here as a public production deployment. There is no verified public API base URL for the Android client yet, so do not point the app at a placeholder endpoint. Do not commit passwords or Supabase service-role keys.
 
 ## Current implementation
 
@@ -26,7 +25,7 @@ The API binds to localhost by default; it is not configured here as a public pro
 - Authenticated starter API routes for own-profile/settings, private feed query, comments, BOOM/BOOMER reactions, Connect/Disconnect, comment deletion and signed private-media upload initialization (`POST /v1/media/uploads`).
 - Android private-test client path for Supabase Auth, own-profile/settings sync, direct private Storage upload and own-media listing. The current Android upload path still talks directly to Supabase Storage/PostgREST; it does not yet call the Ktor signed-upload route.
 - Android cloud session and project settings use AndroidX EncryptedSharedPreferences backed by Android Keystore. This improves at-rest protection but does not replace a complete production session lifecycle.
-- GitHub Server CI run #123 completed successfully on 2026-12-26: server compile/package, tracked migration fixture application (`001`–`009`, `016`–`019`), least-privilege grants, two-account RLS smoke test, private-cloud baseline and Compose syntax all passed. This is fixture evidence, not live Auth/Storage E2E or production deployment.
+- GitHub Server CI runs #123 and #126 completed successfully: server compile/package, tracked migration fixture application (`001`–`009`, `016`–`019`), least-privilege grants, two-account RLS smoke test, private-cloud baseline and Compose syntax all passed. Run #127 additionally adds source-contract checks that upload initialization does not create metadata before the object exists and completion verifies the private object first; its result is pending. This is fixture evidence, not live Auth/Storage E2E or production deployment.
 - Android CI runs lint/unit tests, dependency checks, APK assembly, archive checks and APK signature verification.
 
 ## Release limitations — not yet complete
