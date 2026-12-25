@@ -28,7 +28,7 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 21. [ ] Verify signup response with and without email confirmation.
 22. [x] Verify login failure does not retain stale access/refresh tokens.
 23. [x] Verify refresh failure clears invalid session material safely.
-24. [ ] Verify refresh-token rotation is persisted atomically.
+24. [x] Verify refresh-token rotation is persisted atomically.
 25. [ ] Verify logout clears local session even when server is unreachable.
 26. [ ] Verify logout server revocation against a real test account.
 27. [x] Ensure password fields are cleared after every auth outcome.
@@ -73,3 +73,9 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 - Commit `85244512c35973477941d938ff3464c361f8f00b`: upload worker now disconnects the HTTP connection in a finally block and attempts authenticated cleanup of the exact owner-scoped object path after an interrupted/failed stream. This is client-side best effort; a network timeout can still make cleanup outcome uncertain.
 - Commit `0efb1a1f2a20d52047fa1fe67878817f3267ea7a`: failed password login clears stale local session values, invalid refresh responses (HTTP 400/401) clear local session values, and password input is cleared after auth completion.
 - Android CI for these commits must pass before these changes are considered build-verified. No live backend or device tests are implied.
+
+
+## Further authentication hardening
+- Commit `43e4368071c3e3eefcbcca51588404538f230e28`: refresh response now requires a valid access token, rotated refresh token and UUID user identity; account identity must match the stored identity; token rotation is committed synchronously as one encrypted-preferences edit, and local session is cleared if the save fails.
+- Commit `120de8544cd9feb5e97385553d474d2b6408f5bd`: login now validates the returned Auth user UUID and requires both access and refresh tokens before saving the session; the complete session is committed synchronously, and a failed save clears partial session state.
+- These are source-level safeguards. They still require CI and live Supabase Auth/device verification.
