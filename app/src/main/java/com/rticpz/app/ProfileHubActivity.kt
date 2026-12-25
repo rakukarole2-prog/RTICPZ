@@ -126,7 +126,7 @@ class ProfileHubActivity : Activity() {
         try {
             val directory = java.io.File(filesDir, "profile_media")
             if (!directory.exists() && !directory.mkdirs()) throw java.io.IOException("Could not create profile image storage.")
-            val fileName = if (requestCode == requestCover) "cover_\${System.currentTimeMillis()}.img" else "avatar_\${System.currentTimeMillis()}.img"
+            val fileName = if (requestCode == requestCover) "cover_${System.currentTimeMillis()}.img" else "avatar_${System.currentTimeMillis()}.img"
             val destination = java.io.File(directory, fileName)
             var totalBytes = 0L
             contentResolver.openInputStream(sourceUri)?.use { input ->
