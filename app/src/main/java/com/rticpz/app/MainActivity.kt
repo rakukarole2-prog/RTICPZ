@@ -256,8 +256,8 @@ class MainActivity : Activity() {
     private fun showMore() {
         clearContent()
         heading("More")
-        note("RTICPZ — local tools available in this install")
-        actionButton("Create Video / Upload") { showCreate() }
+        note("RTICPZ — local creator tools plus private Supabase upload test. Public feed and publishing are not live in this build.")
+        actionButton("Create Video / Save Draft") { showCreate() }
         actionButton("Upload Photo") { showPhotoUpload() }
         actionButton("Upload Audio") { showAudioUpload() }
         actionButton("Video Editor — edit setup") { showVideoEditor() }
@@ -677,8 +677,8 @@ class MainActivity : Activity() {
 
     private fun showCreate() {
         clearContent()
-        heading("Video Upload & Publishing")
-        note("Choose a video, enter its details and save a local draft. This build prepares files on your phone; online publishing is not included.")
+        heading("Video Create & Local Draft")
+        note("Choose a video, enter details and save a local draft. You can transfer the selected file to your private Supabase cloud after login; public posting and feed publishing are not enabled yet.")
         note("Publish only videos or films you created, own, or have permission to distribute. Movie streaming and offline downloads will require rights checks and server support.")
         val prefs = getSharedPreferences("rticpz_video_upload", MODE_PRIVATE)
         if (selectedUri != null && !selectedType.startsWith("video/")) { selectedUri = null; selectedType = ""; selectedName = ""; selectedSize = null }
