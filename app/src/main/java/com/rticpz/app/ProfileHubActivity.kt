@@ -39,9 +39,11 @@ class ProfileHubActivity : Activity() {
         if (coverUri != null) imagePreview(coverUri, 150, "Cover photo")
         else line("2. Cover photo: not selected")
         button("2. Choose cover photo") { chooseImage(requestCover) }
+        if (coverUri != null) button("Remove cover photo") { confirmRemoveImage("cover_photo_uri", "cover photo") }
         if (photoUri != null) imagePreview(photoUri, 120, "Profile photo")
         else line("1. Profile photo: not selected")
         button("1. Choose profile photo") { chooseImage(requestPhoto) }
+        if (photoUri != null) button("Remove profile photo") { confirmRemoveImage("profile_photo_uri", "profile photo") }
 
         val name = edit("3. Display name", "name")
         val username = edit("4. Username", "username")
@@ -169,11 +171,36 @@ class ProfileHubActivity : Activity() {
         }
     }
 
+    private fun confirmRemoveImage(key: String, label: String) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Remove $label?")
+            .setMessage("This removes the saved $label from this device.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Remove") { _, _ ->
+                val oldPath = prefs.getString(key, null)
+                prefs.edit().remove(key).apply()
+                if (!oldPath.isNullOrBlank()) {
+                    val directory = java.io.File(filesDir, "profile_media")
+                    if (oldPath.startsWith(directory.absolutePath + java.io.File.separator)) {
+                        runCatching { java.io.File(oldPath).delete() }
+                    }
+                }
+                render()
+                toast("$label removed.")
+            }
+            .show()
+    }
+
     private fun imagePreview(value: String, height: Int, label: String) {
         line(label)
         try {
             val view = ImageView(this).apply {
-                setImageURI(Uri.parse(value))
+                val file = java.io.File(value)
+                if (file.isAbsolute && file.exists()) {
+                    setImageBitmap(android.graphics.BitmapFactory.decodeFile(file.absolutePath))
+                } else {
+                    setImageURI(Uri.parse(value))
+                }
                 scaleType = ImageView.ScaleType.CENTER_CROP
             }
             root.addView(view, LinearLayout.LayoutParams(-1, height))
