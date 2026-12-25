@@ -3,11 +3,11 @@
 ## Verified against the connected Supabase project
 - Project ref: `yoetvqnwgyzrbmhrsuen`; status reported `ACTIVE_HEALTHY`; region `ap-southeast-2`.
 - The live project URL and publishable key match the Android `SupabaseConfig` source. Only a publishable client key is present in the Android app; never embed a service-role or secret key.
-- The live migration history initially contained 15 entries through migration 015. During this batch, an additional private media owner-insert grant and additive migration `016_private_media_upload_rights_gate` were applied; the current ledger therefore contains 19 entries. The original live migration definitions 010–015 are still missing from the repository.
-- The Git repository currently tracks source SQL only through migration 009. The definitions for live migrations 010–015 are not present in the repository tree. This is migration-source drift and must be reconciled before treating Git as the reproducible source of truth. The new 016 migration is additive and recorded in Git; it does not reconstruct 010–015.
+- The live migration ledger currently contains 22 entries, including legacy setup, canonical migrations 001–016, the private media insert grant, and later additive changes 017–019. Live migration definitions 010–015 are still missing from the repository source tree.
+- The canonical Git migration directory currently contains 001–009 and 016–019. The definitions for live migrations 010–015 are not present in the repository tree. This remains migration-source drift and must be reconciled before treating Git as the reproducible source of truth; never invent or replay missing migrations.
 - The live public schema includes the canonical RTICPZ tables and preserved legacy tables. The preserved legacy tables currently report zero rows.
 - Supabase issue checks reported no warning-or-higher security or performance findings at the time of this check.
-- Informational RLS findings report six tables with RLS enabled and no policies: `ad_campaigns`, `admin_roles`, `appeals`, `audit_log`, `moderation_actions`, and `user_sessions`. This is fail-closed (clients cannot access them), but it also means those workflows are intentionally unavailable until narrow owner/role policies or server-only access paths are implemented. Do not add broad authenticated policies.
+- Additive migration 017 added narrow self/role read policies for `ad_campaigns`, `admin_roles`, `appeals`, `audit_log`, and `moderation_actions`; only `user_sessions` remains without a client policy by design (server-controlled refresh-token/session data). The latest security check reports one informational no-policy finding for `user_sessions` only. The new policies still require authenticated integration tests before those workflows are considered fully validated.
 - The Android private cloud screen uses encrypted Android preferences for session/configuration storage and supports owner-only auth, profile/settings sync, private media upload/list, Connect/Disconnect, and private BOOM/BOOMER testing. The app upload code and migration 004 both currently target the same private bucket ID `rticpz-private-media`; do not rename the bucket without a reviewed migration. The upload client now sends `rights_confirmed=true` only after the user checks the upload-rights confirmation. Live migration 016 restores column-scoped insert permission and requires `owner_id` to match the authenticated owner, `visibility='private'`, and `rights_confirmed=true`. This is still a private owner-test path, not a public platform.
 - The private Storage bucket is not public. The Android upload path writes private objects and then inserts private metadata; orphan cleanup remains manual if metadata insertion fails.
 
@@ -16,8 +16,16 @@
 - The duplicate file at `app/src/main/java/com/rticpz/app/SupabaseConfig.kt` has been removed; the canonical declaration remains at `app/src/main/java/com/rticpz/SupabaseConfig.kt` with package `com.rticpz.app`.
 - Android workflow run `51679389146` completed successfully for the commit containing the rights-confirmation metadata fix: source/manifest baseline, Android lint, unit tests, dependency graph, APK build, APK archive validation, APK signature verification, and artifact upload all passed. Its uploaded `RTICPZ-APK` artifact is present (1,830,993 bytes). This is the configured **debug** build; `app/build.gradle.kts` adds application ID suffix `.test` and version suffix `-test`, so it is a test-install package, not a production release. No physical-device installation, Play Protect clearance, or end-to-end Supabase upload test is implied.
 
+## Latest server/database batch (2026-12-26)
+- Live migration 017 `017_complete_missing_safe_read_policies` applied; role/owner read policies were added for ad campaigns, admin roles, appeals, audit log and moderation actions. `user_sessions` intentionally remains fail-closed.
+- Live migration 018 `018_storage_owner_delete_policy` applied; authenticated users can delete objects only in their own UID folder in the two private RTICPZ buckets. The exact policy was queried after deployment.
+- Live migration 019 `019_storage_mime_allowlist_both_private_buckets` applied; both existing RTICPZ buckets are constrained to a reviewed video/image/audio MIME allowlist and remain private. The migration asserts that both buckets exist and remain private.
+- Matching migration files 018 and 019 are committed under `server/db/migrations/`. Migration 017 is already present in that directory as `017_private_storage_mime_allowlist.sql`; note that it predates the live 017 version number and is not the same migration. This filename/version collision needs reconciliation before fresh-install replay.
+- Latest security lint returned one informational finding only: `public.user_sessions` has RLS enabled and no client policy. This is intentional because session hashes and revocation are server-managed.
+- Auth triggers exist for user creation and verification updates. The project still has zero Auth users, so no live signup/login/profile-bootstrap flow has been exercised.
+
 ## Not yet verified / not complete
-- The repository does not yet contain source SQL for live migrations 010–015. Recover the exact definitions from a trusted migration source or reconstruct and review them from live schema before committing; do not invent migration contents.
+- The repository does not yet contain source SQL for live migrations 010–015. Recover exact definitions from a trusted migration source or reconstruct and review them from live schema before committing; do not invent migration contents. The repository's existing `017_private_storage_mime_allowlist.sql` also collides by number with live migration 017; reconcile its filename/content history safely.
 - Live upload-rights migration 016 is applied and its permissions/policy were queried after deployment. A two-account CI smoke test now checks that an upload without rights confirmation is rejected and a confirmed private upload is accepted.
 - Full live end-to-end test (signup, email verification, login, profile/settings sync, upload, metadata, list, and cross-account read/write/storage denial) remains pending evidence.
 - Supabase RLS and column grants are a starter private-test policy, not an independent security audit.
@@ -28,7 +36,7 @@
 
 ## Safe next steps
 1. Recover and check in the exact source for live migrations 010–015; do not replay them on the live database.
-2. Keep the six no-policy tables fail-closed until their intended access model is implemented and tested.
+2. Keep `user_sessions` fail-closed; do not add client access to refresh-token/session hashes.
 3. Keep the passing debug CI artifact for controlled installation testing only; perform device install, Play Protect observation, and owner-only end-to-end checks before any wider distribution.
 4. Run owner-only E2E and second-account isolation tests before enabling any public feature.
 5. Never paste passwords, OTPs, service-role keys or database secrets into chat or source control.
