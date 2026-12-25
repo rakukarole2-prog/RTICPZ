@@ -113,7 +113,40 @@ class CloudDataActivity : Activity() {
    }
   }
  }
- private fun auth(signup:Boolean){val mail=emailField.text.toString().trim();val pass=passField.text.toString();if(!mail.contains("@")||pass.length<8){toast("Enter email and password of 8+ characters.");return};status.text=if(signup)"Creating account…" else "Logging in…";request("POST",if(signup)"/auth/v1/signup" else "/auth/v1/token?grant_type=password",JSONObject().put("email",mail).put("password",pass),false){c,b->try{val j=JSONObject(b);val access=j.optString("access_token");if(c in 200..299&&access.isNotBlank()){prefs.edit().putString("access_token",access).putString("refresh_token",j.optString("refresh_token")).putString("auth_user_id",j.optJSONObject("user")?.optString("id","")?:"").apply();passField.setText("");status.text="Login successful. Auth user saved.";if(intent.getBooleanExtra("sync_profile_after_login",false))syncProfile()}else if(c in 200..299){if(signup)status.text="Signup accepted. Verify email if required, then log in." else{clearSession();status.text="Login failed HTTP $c: $b"}}else{if(!signup)clearSession();status.text="Auth failed HTTP $c: $b"}}catch(e:Exception){if(!signup)clearSession();status.text="Auth HTTP $c: $b"}finally{passField.setText("")}}}
+ private fun auth(signup:Boolean){
+  val mail=emailField.text.toString().trim()
+  val pass=passField.text.toString()
+  if(!mail.contains("@")||pass.length<8){toast("Enter email and password of 8+ characters.");return}
+  status.text=if(signup)"Creating account…" else "Logging in…"
+  request("POST",if(signup)"/auth/v1/signup" else "/auth/v1/token?grant_type=password",JSONObject().put("email",mail).put("password",pass),false){code,body->
+   try{
+    val response=JSONObject(body)
+    val access=response.optString("access_token")
+    val refresh=response.optString("refresh_token")
+    val userId=response.optJSONObject("user")?.optString("id","")?:""
+    if(code in 200..299 && access.isNotBlank() && refresh.isNotBlank() && isUuid(userId)){
+     val saved=prefs.edit().putString("access_token",access)
+      .putString("refresh_token",refresh).putString("auth_user_id",userId).commit()
+     if(saved){
+      status.text="Login successful. Auth user saved."
+      if(intent.getBooleanExtra("sync_profile_after_login",false))syncProfile()
+     }else{
+      clearSession()
+      status.text="Login succeeded, but secure session storage failed. Please log in again."
+     }
+    }else if(code in 200..299){
+     if(signup)status.text="Signup accepted. Verify email if required, then log in."
+     else{clearSession();status.text="Login response was incomplete or invalid. Please try again."}
+    }else{
+     if(!signup)clearSession()
+     status.text="Auth failed HTTP $code: $body"
+    }
+   }catch(e:Exception){
+    if(!signup)clearSession()
+    status.text="Auth response could not be validated. Please try again."
+   }finally{passField.setText("")}
+  }
+ }
  private fun syncProfile(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ database user ID. Apply migrations 001–003 and log in again.";return@resolveInternalUserId};val p=getSharedPreferences("rticpz_profile",MODE_PRIVATE);val displayName=(p.getString("name","")?:"").trim();if(displayName.isBlank()){status.text="Enter your real display name in Profile before syncing.";return@resolveInternalUserId};val links=org.json.JSONArray()
  (p.getString("creator_links","")?:"").lineSequence().map{it.trim()}.filter{it.isNotBlank()}.take(10).forEach{link->
   val uri=runCatching{java.net.URI(link)}.getOrNull()
