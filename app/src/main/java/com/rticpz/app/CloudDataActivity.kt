@@ -240,7 +240,38 @@ class CloudDataActivity : Activity() {
   }
  }
 
- private fun request(method:String,path:String,body:JSONObject?,auth:Boolean,prefer:String?=null,result:(Int,String)->Unit){val clientKey=prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY;worker.execute{var code=0;var text="";try{val base=projectBase();require(clientKey.isNotBlank()){"Missing client key"};val conn=(URL(base+path).openConnection() as HttpURLConnection).apply{instanceFollowRedirects=false;requestMethod=method;connectTimeout=15000;readTimeout=20000;setRequestProperty("apikey",clientKey);setRequestProperty("Authorization","Bearer "+if(auth)token() else clientKey);setRequestProperty("Accept","application/json");if(body!=null){doOutput=true;setRequestProperty("Content-Type","application/json")};if(prefer!=null)setRequestProperty("Prefer",prefer)};if(body!=null)conn.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))};code=conn.responseCode;text=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(4000)}?:"";conn.disconnect();if(auth&&code==401){clearSession();text="Session expired or revoked. Log in again."}}catch(e:Exception){text=e.message?:"Network error"};runOnUiThread{result(code,text)}}}
+ private fun request(method:String,path:String,body:JSONObject?,auth:Boolean,prefer:String?=null,result:(Int,String)->Unit){
+  val clientKey=prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY
+  worker.execute{
+   var code=0
+   var responseText=""
+   var connection:HttpURLConnection?=null
+   try{
+    val base=projectBase()
+    require(clientKey.isNotBlank()){"Missing client key"}
+    connection=(URL(base+path).openConnection() as HttpURLConnection).apply{
+     instanceFollowRedirects=false
+     requestMethod=method
+     connectTimeout=15000
+     readTimeout=20000
+     setRequestProperty("apikey",clientKey)
+     setRequestProperty("Authorization","Bearer "+if(auth)token() else clientKey)
+     setRequestProperty("Accept","application/json")
+     if(body!=null){doOutput=true;setRequestProperty("Content-Type","application/json")}
+     if(prefer!=null)setRequestProperty("Prefer",prefer)
+    }
+    if(body!=null)connection!!.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
+    code=connection!!.responseCode
+    responseText=(if(code in 200..299)connection!!.inputStream else connection!!.errorStream)?.bufferedReader()?.use{it.readText().take(4000)}?:""
+    if(auth&&code==401){clearSession();responseText="Session expired or revoked. Log in again."}
+   }catch(e:Exception){
+    responseText=e.message?:"Network error"
+   }finally{
+    connection?.disconnect()
+   }
+   runOnUiThread{result(code,responseText)}
+  }
+ }
  private fun projectBase():String {
   val raw=(prefs.getString("url",SupabaseConfig.SUPABASE_URL)?:SupabaseConfig.SUPABASE_URL).trim().trimEnd('/')
   val uri=java.net.URI(raw)
