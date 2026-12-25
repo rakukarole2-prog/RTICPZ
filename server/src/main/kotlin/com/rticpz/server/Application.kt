@@ -106,16 +106,19 @@ private fun jsonObject(raw: String): JSONObject? = try { JSONObject(raw) } catch
 internal fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? {
     val out = JSONObject().put("user_id", userId)
     if (input.has("display_name")) {
+        if (input.opt("display_name") !is String) return null
         val value = input.optString("display_name").trim()
         if (value.isBlank() || value.length > 80) return null
         out.put("display_name", value)
     }
     if (input.has("bio")) {
+        if (input.opt("bio") !is String) return null
         val value = input.optString("bio")
         if (value.length > 1000) return null
         out.put("bio", value)
     }
     if (input.has("visibility")) {
+        if (input.opt("visibility") !is String) return null
         val value = input.optString("visibility")
         if (value !in setOf("public", "private")) return null
         out.put("visibility", value)
@@ -129,6 +132,10 @@ internal fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? 
     if (input.has("links")) {
         val links = input.optJSONArray("links") ?: return null
         if (links.length() > 10) return null
+        for (index in 0 until links.length()) {
+            if (links.opt(index) !is String) return null
+            if (links.getString(index).isBlank() || links.getString(index).length > 2048) return null
+        }
         out.put("links", links)
     }
     return if (out.length() > 1) out else null
@@ -142,6 +149,7 @@ internal fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject?
     )
     stringFields.forEach { (key, allowed) ->
         if (input.has(key)) {
+            if (input.opt(key) !is String) return null
             val value = input.optString(key)
             if (value !in allowed) return null
             out.put(key, value)
