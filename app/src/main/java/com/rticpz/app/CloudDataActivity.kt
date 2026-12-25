@@ -220,15 +220,15 @@ class CloudDataActivity : Activity() {
   }?:return false
   if(meta.second<=0L||meta.second!=pickedSize)return false
   if(!meta.first.isNullOrBlank()&&meta.first!=pickedName)return false
-  val header=contentResolver.openInputStream(uri)?.use{it.readNBytes(16)}?:return false
-  fun starts(vararg bytes:Int)=header.size>=bytes.size&&bytes.indices.all{(header[it].toInt() and 0xff)==bytes[it]}
+  val header=ByteArray(16);val headerLength=contentResolver.openInputStream(uri)?.use{it.read(header)}?:return false
+  fun starts(vararg bytes:Int)=headerLength>=bytes.size&&bytes.indices.all{(header[it].toInt() and 0xff)==bytes[it]}
   return when(actualMime){
    "image/jpeg"->starts(0xff,0xd8,0xff)
    "image/png"->starts(0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a)
-   "image/webp"->header.size>=12&&String(header,0,4,Charsets.US_ASCII)=="RIFF"&&String(header,8,4,Charsets.US_ASCII)=="WEBP"
-   "video/mp4","video/quicktime","video/3gpp","audio/mp4"->header.size>=12&&String(header,4,4,Charsets.US_ASCII)=="ftyp"
+   "image/webp"->headerLength>=12&&String(header,0,4,Charsets.US_ASCII)=="RIFF"&&String(header,8,4,Charsets.US_ASCII)=="WEBP"
+   "video/mp4","video/quicktime","video/3gpp","audio/mp4"->headerLength>=12&&String(header,4,4,Charsets.US_ASCII)=="ftyp"
    "video/webm"->starts(0x1a,0x45,0xdf,0xa3)
-   "audio/mpeg"->starts(0x49,0x44,0x33)||(header.size>=2&&(header[0].toInt() and 0xff)==0xff&&(header[1].toInt() and 0xe0)==0xe0)
+   "audio/mpeg"->starts(0x49,0x44,0x33)||(headerLength>=2&&(header[0].toInt() and 0xff)==0xff&&(header[1].toInt() and 0xe0)==0xe0)
    "audio/aac"->header.size>=2&&(header[0].toInt() and 0xff)==0xff&&(header[1].toInt() and 0xf6)==0xf0
    "audio/wav","audio/x-wav"->header.size>=12&&String(header,0,4,Charsets.US_ASCII)=="RIFF"&&String(header,8,4,Charsets.US_ASCII)=="WAVE"
    "audio/ogg"->starts(0x4f,0x67,0x67,0x53)
