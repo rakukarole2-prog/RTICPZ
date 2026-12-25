@@ -14,13 +14,13 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 9. [x] Ensure the exact object path is retained for cleanup after an ambiguous network response.
 10. [ ] Add upload cancellation without leaving an orphan object.
 11. [ ] Add upload progress reporting from streamed byte counts.
-12. [ ] Re-read MIME type and display name immediately before upload.
-13. [ ] Verify actual file signature against declared MIME type.
+12. [x] Re-read MIME type and display name immediately before upload.
+13. [x] Verify actual file signature against declared MIME type.
 14. [ ] Handle providers that report unknown file size without silently accepting it.
 15. [ ] Add bounded retry only for safe transient failures; never blindly retry object creation.
 16. [ ] Ensure retry cannot create duplicate media metadata rows.
 17. [ ] Verify media metadata uses actual transferred byte count.
-18. [ ] Verify unsupported MIME types fail before opening a network connection.
+18. [x] Verify unsupported MIME types fail before opening a network connection.
 19. [ ] Verify empty files are rejected even when provider metadata claims a positive size.
 20. [ ] Verify over-limit streams are terminated and partial objects are cleaned.
 
@@ -86,3 +86,9 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 - Commit `1444741fec2539089036ea4bf0c7599ca3916794`: central REST request helper now disconnects its HTTP connection in a finally block on success and exceptions; authenticated 401 responses clear the local session.
 - Local logout clears the session after the server request callback, including server/network failure responses. Real server revocation still needs a test account.
 - CI results for commits `77ff94a` and `1444741` must be checked. No live Supabase or physical-device validation is claimed.
+
+
+## Selected-file verification follow-up
+- Commit `96a3af637990ce17c4c20db60325b1a9d33b9c83`: before upload, re-query the selected document's MIME type, display name and size, then compare supported media types with file-signature headers (JPEG, PNG, WebP, MP4/QuickTime/3GP, WebM, MP3, AAC, WAV, OGG, FLAC).
+- Commit `0c6316ab0fb9be0adf7a0196dca9fa7ddd1b5769`: use an Android-compatible bounded header read rather than a newer InputStream convenience method.
+- Signature validation is a lightweight header check, not full malware scanning or complete media decoding. CI and device verification are still required.
