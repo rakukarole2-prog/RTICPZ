@@ -86,6 +86,9 @@ jobs:
             IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='rticpz_auth_user_created' AND NOT tgisinternal) THEN RAISE EXCEPTION 'Auth bootstrap trigger missing'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='rticpz_auth_verification_updated' AND NOT tgisinternal) THEN RAISE EXCEPTION 'Auth verification trigger missing'; END IF;
             IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.media'::regclass) THEN RAISE EXCEPTION 'Media RLS not enabled'; END IF;
+            IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.user_sessions'::regclass) THEN RAISE EXCEPTION 'Session table RLS must be enabled'; END IF;
+            IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='user_sessions') THEN RAISE EXCEPTION 'Session table must remain default-deny for clients'; END IF;
+            IF has_table_privilege('anon','public.user_sessions','SELECT') OR has_table_privilege('authenticated','public.user_sessions','SELECT') OR has_table_privilege('authenticated','public.user_sessions','INSERT') OR has_table_privilege('authenticated','public.user_sessions','UPDATE') OR has_table_privilege('authenticated','public.user_sessions','DELETE') THEN RAISE EXCEPTION 'Refresh-token session table must be server-only'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='media' AND policyname='media_select_visible') THEN RAISE EXCEPTION 'Media visibility policy missing'; END IF;
             IF has_function_privilege('anon', 'public.rticpz_current_user_id()', 'EXECUTE') THEN RAISE EXCEPTION 'anon must not execute identity helper'; END IF;
             IF NOT has_function_privilege('authenticated', 'public.rticpz_current_user_id()', 'EXECUTE') THEN RAISE EXCEPTION 'authenticated needs identity helper for RLS'; END IF;
