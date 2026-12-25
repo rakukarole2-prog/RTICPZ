@@ -26,6 +26,8 @@ services:
       JDBC_URL: jdbc:postgresql://postgres:5432/rticpz
       DB_USER: rticpz
       DB_PASSWORD: ${DATABASE_PASSWORD:-local_only_change_me}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
