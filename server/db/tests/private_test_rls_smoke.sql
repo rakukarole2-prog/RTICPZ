@@ -67,12 +67,24 @@ BEGIN
     RAISE EXCEPTION 'Rights gate failure: confirmed private media row was not inserted';
   END IF;
 
-  -- Move the owner's test media to the public/ready state required by
-  -- the comments insert policy before creating the owner-only comment.
-  UPDATE public.media
-  SET visibility='public', processing_status='ready'
-  WHERE storage_key='11111111-1111-4111-8111-111111111111/ci-rights-confirmed.mp4';
+END
+$rticpz$;
 
+-- Simulate the trusted media-processing worker. The authenticated client must
+-- not receive UPDATE permission on media merely to change processing state.
+RESET ROLE;
+UPDATE public.media
+SET visibility='public', processing_status='ready'
+WHERE storage_key='11111111-1111-4111-8111-111111111111/ci-rights-confirmed.mp4';
+
+-- Re-enter the authenticated client role to verify comment ownership policies.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+
+DO $rticpz$
+DECLARE
+  n integer;
+BEGIN
   -- Owner one creates a comment on their own media.
   INSERT INTO public.comments(media_id,author_id,body)
   SELECT m.id, u.id, 'CI owner-only comment'
@@ -95,7 +107,6 @@ BEGIN
   IF n <> 0 THEN
     RAISE EXCEPTION 'RLS failure: comment author could not delete own comment';
   END IF;
-
 END
 $rticpz$;
 
