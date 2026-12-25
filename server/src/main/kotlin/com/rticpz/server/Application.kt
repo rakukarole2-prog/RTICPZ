@@ -19,6 +19,7 @@ import java.net.URL
 import java.util.UUID
 
 private data class Upstream(val status: Int, val body: String)
+private data class AuthIdentity(val internalId: String, val authUserId: String)
 
 private class SupabaseGateway {
     private val base = (System.getenv("SUPABASE_URL") ?: "").trim().trimEnd('/')
@@ -65,6 +66,11 @@ private class SupabaseGateway {
     }
 
     fun authenticate(token: String): Pair<String?, Upstream?> {
+        val (identity, failure) = authenticateIdentity(token)
+        return identity?.internalId to failure
+    }
+
+    fun authenticateIdentity(token: String): Pair<AuthIdentity?, Upstream?> {
         if (!configured()) return null to Upstream(503, """{"error":"cloud_not_configured"}""")
         if (token.length !in 20..8192 || token.any { it.isWhitespace() }) {
             return null to Upstream(401, """{"error":"invalid_bearer_token"}""")
@@ -84,7 +90,12 @@ private class SupabaseGateway {
         if (runCatching { UUID.fromString(internalId) }.isFailure) {
             return null to Upstream(403, """{"error":"active_account_required"}""")
         }
-        return internalId to null
+        return AuthIdentity(internalId, authId) to null
+    }
+
+    fun absoluteStorageUrl(relative: String): String? {
+        if (!relative.startsWith("/object/upload/sign/") || relative.contains("..") || relative.contains("\\")) return null
+        return "$base/storage/v1$relative"
     }
 
     fun request(path: String, method: String, token: String, body: String? = null, prefer: String? = null): Upstream =
@@ -206,6 +217,25 @@ fun main() {
                     block(token, userId)
                 }
 
+                suspend fun authenticatedIdentity(routeCall: ApplicationCall, block: suspend (String, AuthIdentity) -> Unit) {
+                    val token = routeCall.bearerToken()
+                    if (token == null) {
+                        routeCall.respondJson(HttpStatusCode.Unauthorized, JSONObject().put("error", "bearer_token_required"))
+                        return
+                    }
+                    val (identity, failure) = withContext(Dispatchers.IO) { gateway.authenticateIdentity(token) }
+                    if (failure != null || identity == null) {
+                        val status = when (failure?.status) {
+                            503 -> HttpStatusCode.ServiceUnavailable
+                            403 -> HttpStatusCode.Forbidden
+                            else -> HttpStatusCode.Unauthorized
+                        }
+                        routeCall.respondJson(status, JSONObject().put("error", try { JSONObject(failure?.body ?: "").optString("error") } catch (_: Exception) { "authentication_failed" }))
+                        return
+                    }
+                    block(token, identity)
+                }
+
                 get("/profile/me") {
                     authenticated(call) { token, uid ->
                         val r = withContext(Dispatchers.IO) {
@@ -267,6 +297,85 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                post("/media/uploads") {
+                    authenticatedIdentity(call) { token, identity ->
+                        val input = jsonObject(call.receiveText())
+                        if (input == null) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_upload_payload"))
+                            return@authenticatedIdentity
+                        }
+                        val mediaType = input.optString("media_type", "")
+                        val mimeType = input.optString("mime_type", "").lowercase()
+                        val allowedExtensions = mapOf(
+                            "video/mp4" to "mp4", "video/webm" to "webm", "video/quicktime" to "mov", "video/3gpp" to "3gp",
+                            "image/jpeg" to "jpg", "image/png" to "png", "image/webp" to "webp", "image/heic" to "heic", "image/heif" to "heif",
+                            "audio/mpeg" to "mp3", "audio/mp4" to "m4a", "audio/aac" to "aac", "audio/wav" to "wav",
+                            "audio/x-wav" to "wav", "audio/ogg" to "ogg", "audio/flac" to "flac"
+                        )
+                        val expectedType = when {
+                            mimeType.startsWith("video/") -> "video"
+                            mimeType.startsWith("image/") -> "photo"
+                            mimeType.startsWith("audio/") -> "audio"
+                            else -> ""
+                        }
+                        val sizeBytes = input.optLong("size_bytes", -1L)
+                        val title = input.optString("title", "").trim()
+                        val description = input.optString("description", "").trim()
+                        val originalName = input.optString("original_filename", "").substringAfterLast('/').substringAfterLast('\\').filter { it.isLetterOrDigit() || it in "._- " }.take(120)
+                        if (mediaType != expectedType || mediaType !in setOf("video", "photo", "audio") ||
+                            mimeType !in allowedExtensions || sizeBytes !in 1L..104857600L ||
+                            title.isBlank() || title.length > 120 || description.length > 5000 ||
+                            input.opt("rights_confirmed") != true) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "upload_metadata_invalid_or_unsupported"))
+                            return@authenticatedIdentity
+                        }
+                        val mediaId = UUID.randomUUID().toString()
+                        val storageKey = "${identity.authUserId}/$mediaId.${allowedExtensions.getValue(mimeType)}"
+                        val signed = withContext(Dispatchers.IO) {
+                            gateway.request("/storage/v1/object/upload/sign/rticpz-media/$storageKey", "POST", token, "{}")
+                        }
+                        if (signed.status !in 200..299) {
+                            call.respondText(signed.body, ContentType.Application.Json, HttpStatusCode.fromValue(signed.status))
+                            return@authenticatedIdentity
+                        }
+                        val signedJson = jsonObject(signed.body)
+                        val relativeUrl = signedJson?.optString("url", "").orEmpty()
+                        val uploadUrl = gateway.absoluteStorageUrl(relativeUrl)
+                        val uploadToken = signedJson?.optString("token", "").orEmpty()
+                        if (uploadUrl == null || uploadToken.isBlank()) {
+                            call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "storage_signed_upload_response_invalid"))
+                            return@authenticatedIdentity
+                        }
+                        val payload = JSONObject()
+                            .put("id", mediaId)
+                            .put("owner_id", identity.internalId)
+                            .put("media_type", mediaType)
+                            .put("storage_key", storageKey)
+                            .put("original_filename", originalName)
+                            .put("mime_type", mimeType)
+                            .put("size_bytes", sizeBytes)
+                            .put("title", title)
+                            .put("description", description)
+                            .put("visibility", "private")
+                            .put("rights_confirmed", true)
+                        val created = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/media", "POST", token, payload.toString(), "return=representation")
+                        }
+                        if (created.status !in 200..299) {
+                            call.respondText(created.body, ContentType.Application.Json, HttpStatusCode.fromValue(created.status))
+                            return@authenticatedIdentity
+                        }
+                        call.respondJson(HttpStatusCode.Created, JSONObject()
+                            .put("media_id", mediaId)
+                            .put("bucket", "rticpz-media")
+                            .put("storage_key", storageKey)
+                            .put("upload_url", uploadUrl)
+                            .put("upload_token", uploadToken)
+                            .put("expires_in_seconds", 7200)
+                            .put("processing_status", "pending"))
+                    }
+                }
+
                 post("/media/{mediaId}/reports") {
                     authenticated(call) { token, uid ->
                         val mediaId = call.parameters["mediaId"]
