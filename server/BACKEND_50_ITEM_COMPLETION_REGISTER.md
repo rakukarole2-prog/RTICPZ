@@ -12,7 +12,7 @@ Rule: a task is complete only with source change plus an appropriate automated o
 4. Recover exact live migration source 013 — OPEN
 5. Recover exact live migration source 014 — OPEN
 6. Recover exact live migration source 015 — OPEN
-7. Reconcile live migration 017 name/version collision with repository migration 017 — OPEN
+7. Reconcile live migration 017 name/version collision with repository migration 017 — COMPLETE (misnumbered duplicate removed; canonical live 017 source retained)
 8. Add migration-ledger drift detection to CI — OPEN
 9. Add schema snapshot comparison for production vs Git migrations — OPEN
 10. Verify foreign-key/index coverage and query plans — OPEN
@@ -35,32 +35,32 @@ Rule: a task is complete only with source change plus an appropriate automated o
 23. Test owner B cannot read owner A object — OPEN
 24. Test owner A can delete own object — OPEN
 25. Test owner B cannot delete owner A object — OPEN
-26. Verify storage MIME and file-size enforcement — CI PASS; LIVE E2E OPEN
+26. Verify storage MIME and file-size enforcement — PARTIAL (live private-bucket MIME allowlist applied; CI contract checks pass; live upload-size E2E pending)
 27. Verify metadata insert is atomic/recoverable after upload — OPEN
 28. Add orphan-object cleanup job — OPEN
 29. Add media scan/moderation processing — OPEN
 30. Add transcoding, thumbnail and streaming pipeline — OPEN
 
 ### Core social APIs (31–40)
-31. Implement authenticated media create/update API — OPEN
+31. Implement authenticated media create/update API — PARTIAL (authenticated signed-upload initialization and completion routes exist; general media update API pending)
 32. Implement publish/unpublish workflow — OPEN
-33. Implement visibility-aware feed query and pagination — OPEN
+33. Implement visibility-aware feed query and pagination — PARTIAL (bounded deterministic pagination exists; full visibility-aware public feed validation pending)
 34. Implement media search and filtering — OPEN
-35. Implement comment create/read/update/delete APIs — OPEN
-36. Implement Like/reaction API with idempotency — OPEN
-37. Implement BOOM/BOOMER API and count consistency — OPEN
-38. Implement Connect/Disconnect API and block checks — OPEN
+35. Implement comment create/read/update/delete APIs — PARTIAL (create/read/delete routes exist with validation/pagination; update route and live two-account E2E pending)
+36. Implement Like/reaction API with idempotency — PARTIAL (BOOM/BOOMER reaction endpoints and DB uniqueness safeguards exist; Like semantics/count consistency/live E2E pending)
+37. Implement BOOM/BOOMER API and count consistency — PARTIAL (authenticated set/remove endpoint exists; verified count aggregation and live E2E pending)
+38. Implement Connect/Disconnect API and block checks — PARTIAL (authenticated connect/disconnect endpoints exist; block/privacy enforcement and live E2E pending)
 39. Implement notification generation/read APIs — OPEN
 40. Implement creator metrics aggregation and query API — OPEN
 
 ### Trust, operations and release gates (41–50)
-41. Implement report intake and case lifecycle — OPEN
+41. Implement report intake and case lifecycle — PARTIAL (authenticated media-report intake route exists; moderation case lifecycle pending)
 42. Implement role-checked moderation actions — OPEN
 43. Implement appeal workflow — OPEN
 44. Add immutable admin audit events for sensitive operations — OPEN
 45. Add admin role grant/revoke controls — OPEN
 46. Add push notification delivery worker — OPEN
-47. Add server health/readiness/metrics endpoints — OPEN
+47. Add server health/readiness/metrics endpoints — PARTIAL (live/readiness routes exist in source; metrics and public deployment/health verification pending)
 48. Add backup/restore and recovery drill — OPEN
 49. Run two-account live end-to-end security suite — OPEN
 50. Complete backend security review and production readiness sign-off — OPEN
@@ -72,3 +72,11 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - Supabase Edge Function listing returned an empty list. No Edge Functions are currently deployed.
 - All 27 public tables have RLS enabled; keep session/token material server-only.
 - Live migrations 010–015 are missing from the repository. Never invent their contents or replay guessed migrations.
+
+
+## Updated verification ledger (2026-12-26)
+- GitHub Server CI runs #123–#131 are visible as completed successes for runs #123, #124, #125, #126, #127, #128, #129, #130 and #131; runs #120–#122 and #113 failed during earlier iterations. Latest run #131 is tied to commit 41198effaee9e626a0197151e648ea38123eb167.
+- Recent server source work includes authenticated signed-upload initialization/completion, storage metadata finalization only after object verification, upload-rights CI contract assertions, server-only refresh-token storage checks, comment delete, bounded deterministic feed/comment pagination, and Supabase gateway environment wiring. These CI successes remain fixture-based and do not prove live Auth/Storage E2E.
+- The live migration ledger currently reports 22 entries. Repository server migration files include canonical sources 001–009 and 016–019; exact source for live 010–015 is still absent. The duplicate/misnumbered 017 source was removed and the canonical 017 safe-read-policy source is retained; do not replay migration history to repair source drift.
+- Live project remains ACTIVE_HEALTHY. Security checks currently show no warning-or-critical findings; informational findings include intentionally fail-closed public.user_sessions and unused-index notices. No Edge Functions are deployed.
+- Auth users remain zero, so signup/login/session lifecycle and cross-account live storage tests are still unverified.
