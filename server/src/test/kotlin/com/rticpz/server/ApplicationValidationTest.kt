@@ -173,4 +173,15 @@ class ApplicationValidationTest {
     @Test fun settingsRejectsNullPlaybackSpeed() { assertNull(safeSettingsPayload(JSONObject().put("playback_speed", JSONObject.NULL), "u")) }
     @Test fun settingsDoesNotCopyUntrustedRoleFields() { val result = safeSettingsPayload(JSONObject().put("language", "en").put("role", "admin").put("is_admin", true), "u"); assertNotNull(result); assertFalse(result.has("role")); assertFalse(result.has("is_admin")) }
     @Test fun settingsRejectsPayloadWhenAnyKnownFieldIsInvalid() { assertNull(safeSettingsPayload(JSONObject().put("language", "en").put("autoplay", "yes"), "u")) }
+    @Test fun profileRejectsNumericDisplayName() { assertNull(safeProfilePayload(JSONObject().put("display_name", 42), "u")) }
+    @Test fun profileRejectsNumericBio() { assertNull(safeProfilePayload(JSONObject().put("bio", 42), "u")) }
+    @Test fun profileRejectsBooleanVisibility() { assertNull(safeProfilePayload(JSONObject().put("visibility", true), "u")) }
+    @Test fun profileRejectsBlankLink() { assertNull(safeProfilePayload(JSONObject().put("links", JSONArray().put(" ")), "u")) }
+    @Test fun profileRejectsLinkLongerThan2048Characters() { assertNull(safeProfilePayload(JSONObject().put("links", JSONArray().put("x".repeat(2049))), "u")) }
+    @Test fun profileAcceptsLinkAt2048Characters() { assertNotNull(safeProfilePayload(JSONObject().put("links", JSONArray().put("x".repeat(2048))), "u")) }
+    @Test fun profileRejectsNonStringLink() { assertNull(safeProfilePayload(JSONObject().put("links", JSONArray().put(7)), "u")) }
+    @Test fun settingsRejectsNumericLanguage() { assertNull(safeSettingsPayload(JSONObject().put("language", 1), "u")) }
+    @Test fun settingsRejectsBooleanTheme() { assertNull(safeSettingsPayload(JSONObject().put("theme", true), "u")) }
+    @Test fun settingsRejectsNullLanguage() { assertNull(safeSettingsPayload(JSONObject().put("language", JSONObject.NULL), "u")) }
+    @Test fun settingsRejectsNullTheme() { assertNull(safeSettingsPayload(JSONObject().put("theme", JSONObject.NULL), "u")) }
 }
