@@ -347,7 +347,6 @@ fun main() {
                             return@authenticatedIdentity
                         }
                         val payload = JSONObject()
-                            .put("id", mediaId)
                             .put("owner_id", identity.internalId)
                             .put("media_type", mediaType)
                             .put("storage_key", storageKey)
@@ -365,8 +364,15 @@ fun main() {
                             call.respondText(created.body, ContentType.Application.Json, HttpStatusCode.fromValue(created.status))
                             return@authenticatedIdentity
                         }
+                        val storedMediaId = try {
+                            JSONArray(created.body).optJSONObject(0)?.optString("id").orEmpty()
+                        } catch (_: Exception) { "" }
+                        if (runCatching { UUID.fromString(storedMediaId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "storage_media_record_response_invalid"))
+                            return@authenticatedIdentity
+                        }
                         call.respondJson(HttpStatusCode.Created, JSONObject()
-                            .put("media_id", mediaId)
+                            .put("media_id", storedMediaId)
                             .put("bucket", "rticpz-media")
                             .put("storage_key", storageKey)
                             .put("upload_url", uploadUrl)
