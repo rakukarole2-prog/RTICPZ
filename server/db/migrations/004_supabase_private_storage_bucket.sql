@@ -2,9 +2,9 @@
 -- Supabase Storage objects are private; no public URL or public read policy.
 INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 VALUES ('rticpz-private-media','rticpz-private-media',false,104857600,
- ARRAY['video/*','image/*','audio/*'])
+ ARRAY['video/mp4','video/webm','video/quicktime','video/3gpp','image/jpeg','image/png','image/webp','image/heic','image/heif','audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/x-wav','audio/ogg','audio/flac'])
 ON CONFLICT (id) DO UPDATE SET public=false,file_size_limit=104857600,
- allowed_mime_types=ARRAY['video/*','image/*','audio/*'];
+ allowed_mime_types=ARRAY['video/mp4','video/webm','video/quicktime','video/3gpp','image/jpeg','image/png','image/webp','image/heic','image/heif','audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/x-wav','audio/ogg','audio/flac'];
 
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS rticpz_private_media_insert_owner ON storage.objects;
