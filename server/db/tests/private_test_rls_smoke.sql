@@ -37,6 +37,21 @@ BEGIN
     RAISE EXCEPTION 'RLS failure: client can read admin/audit data';
   END IF;
 
+  -- Refresh-token hashes and revocation state are server-only. The client must
+  -- have no table privileges and no permissive RLS policy on user_sessions.
+  IF has_table_privilege(current_user,'public.user_sessions','SELECT')
+     OR has_table_privilege(current_user,'public.user_sessions','INSERT')
+     OR has_table_privilege(current_user,'public.user_sessions','UPDATE')
+     OR has_table_privilege(current_user,'public.user_sessions','DELETE') THEN
+    RAISE EXCEPTION 'Session security failure: authenticated client has user_sessions privileges';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='user_sessions'
+  ) THEN
+    RAISE EXCEPTION 'Session security failure: user_sessions must remain default-deny for clients';
+  END IF;
+
   -- Rights confirmation is required for owner-only private media inserts.
   BEGIN
     INSERT INTO public.media(
