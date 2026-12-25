@@ -100,9 +100,9 @@ This batch records the next 30 release-gate tasks. A checked source change is no
 3. [x] Enforce a 10 MiB profile image size ceiling during copy.
 4. [x] Remove the previously stored app-managed avatar/cover file after a successful replacement.
 5. [x] Correct timestamp-based profile image filenames after source review.
-6. [ ] Add a local image decode/size sanity check before accepting the copied file.
-7. [ ] Add explicit remove-avatar and remove-cover actions.
-8. [ ] Add profile image cleanup when account data is reset.
+6. [ ] Add a local image decode/size sanity check before accepting the copied file. (still pending)
+7. [x] Add explicit remove-avatar and remove-cover actions with confirmation.
+8. [x] Remove the app-managed image file when the user explicitly removes avatar or cover. Account-wide reset cleanup remains pending.
 9. [ ] Verify avatar/cover preview after process death and device reboot.
 10. [ ] Connect avatar/cover to private Storage and persist media IDs only after successful upload.
 11. [ ] Verify profile sync against the live profile schema and exact column names.
@@ -130,3 +130,5 @@ This batch records the next 30 release-gate tasks. A checked source change is no
 - Profile image persistence improvement committed: `793caef16c53ee90d07056ac81e4078a922568e4`.
 - Filename interpolation correction committed: `468a2a5657d0d67838d3bc39d7c34675552a1c51`.
 - Android CI must validate the final source commit. Profile images remain device-local until private cloud media upload is separately completed.
+
+- Profile UI follow-up commit: `0cdf309cbfbe9d5b977bc20f3a80c270c7fe12d5` adds confirmed avatar/cover removal and reads app-private image files directly for preview. Physical reboot/restore testing remains pending.
