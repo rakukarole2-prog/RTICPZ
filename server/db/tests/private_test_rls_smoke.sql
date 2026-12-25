@@ -67,6 +67,29 @@ BEGIN
     RAISE EXCEPTION 'Rights gate failure: confirmed private media row was not inserted';
   END IF;
 
+  -- Owner one creates a comment on their own media.
+  INSERT INTO public.comments(media_id,author_id,body)
+  SELECT m.id, u.id, 'CI owner-only comment'
+  FROM public.media m
+  JOIN public.users u ON u.auth_user_id='11111111-1111-4111-8111-111111111111'
+  WHERE m.storage_key='11111111-1111-4111-8111-111111111111/ci-rights-confirmed.mp4';
+
+  -- Owner two must not be able to delete owner one's comment.
+  PERFORM set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+  DELETE FROM public.comments WHERE body='CI owner-only comment';
+  SELECT count(*) INTO n FROM public.comments WHERE body='CI owner-only comment';
+  IF n <> 1 THEN
+    RAISE EXCEPTION 'RLS failure: another account deleted owner one comment';
+  END IF;
+
+  -- The author can delete their own comment.
+  PERFORM set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+  DELETE FROM public.comments WHERE body='CI owner-only comment';
+  SELECT count(*) INTO n FROM public.comments WHERE body='CI owner-only comment';
+  IF n <> 0 THEN
+    RAISE EXCEPTION 'RLS failure: comment author could not delete own comment';
+  END IF;
+
 END
 $rticpz$;
 
