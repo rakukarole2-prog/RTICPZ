@@ -89,3 +89,44 @@ Live Supabase project and migrations through 016 are confirmed. The GitHub repos
 - UI reports whether cleanup succeeded; if cleanup fails it retains the object path and HTTP result for manual review rather than claiming success.
 - Commit: `0f0f719356ad360b475598783f8b3a8dbedcd92d`.
 - Android CI is expected to run for this source change. This is not yet device-verified; confirm the Storage DELETE policy allows the authenticated owner to remove only their own object.
+
+
+## 30-work continuation batch — 2026-12-26
+
+This batch records the next 30 release-gate tasks. A checked source change is not a claim that its live/device integration has passed.
+
+1. [x] Profile avatar/cover picker copies selected image bytes into app-private storage, avoiding reliance on provider URI persistence.
+2. [x] Reject non-image selections for profile avatar/cover.
+3. [x] Enforce a 10 MiB profile image size ceiling during copy.
+4. [x] Remove the previously stored app-managed avatar/cover file after a successful replacement.
+5. [x] Correct timestamp-based profile image filenames after source review.
+6. [ ] Add a local image decode/size sanity check before accepting the copied file.
+7. [ ] Add explicit remove-avatar and remove-cover actions.
+8. [ ] Add profile image cleanup when account data is reset.
+9. [ ] Verify avatar/cover preview after process death and device reboot.
+10. [ ] Connect avatar/cover to private Storage and persist media IDs only after successful upload.
+11. [ ] Verify profile sync against the live profile schema and exact column names.
+12. [ ] Add safe handling for duplicate username conflicts and display a useful message.
+13. [ ] Verify private/public profile policy with two independent accounts.
+14. [ ] Verify Connect cannot create duplicate relationships.
+15. [ ] Verify Disconnect removes only the caller's relationship.
+16. [ ] Add a safe account search/lookup path instead of requiring users to know UUIDs.
+17. [ ] Verify BOOM uniqueness and concurrent duplicate prevention at database level.
+18. [ ] Verify BOOMER rules and allowed state transitions.
+19. [ ] Add server-backed reaction counts that do not leak private media.
+20. [ ] Verify reaction removal is restricted to the authenticated actor.
+21. [ ] Verify media upload MIME and file-size validation at both client and Storage layers.
+22. [ ] Verify upload cancellation and cleanup of partial objects.
+23. [x] Add best-effort orphan cleanup if Storage upload succeeds but metadata insertion fails.
+24. [ ] Verify Storage DELETE owner policy on a real authenticated account.
+25. [ ] Add retry/backoff for transient upload failures without duplicating media rows.
+26. [ ] Add upload progress and cancellation UI.
+27. [ ] Restore selected media and rights confirmation safely after activity recreation.
+28. [ ] Verify logout revokes server session and clears local session material on every failure path.
+29. [ ] Verify token refresh and expired-session recovery against live Supabase.
+30. [ ] Run Android Build #348+ and physical-device smoke tests for profile, auth, upload, Connect and reactions.
+
+### Changes in this continuation
+- Profile image persistence improvement committed: `793caef16c53ee90d07056ac81e4078a922568e4`.
+- Filename interpolation correction committed: `468a2a5657d0d67838d3bc39d7c34675552a1c51`.
+- Android CI must validate the final source commit. Profile images remain device-local until private cloud media upload is separately completed.
