@@ -40,6 +40,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compile and package server
         run: gradle --no-daemon clean build installDist
+      - name: Verify private media upload API contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          init_start = source.index('post("/media/uploads")')
+          complete_start = source.index('post("/media/uploads/complete")', init_start)
+          reports_start = source.index('post("/media/{mediaId}/reports")', complete_start)
+          init_route = source[init_start:complete_start]
+          complete_route = source[complete_start:reports_start]
+          assert 'rticpz-private-media' in init_route, "Upload initialization must use the private media bucket"
+          assert '"/rest/v1/media"' not in init_route, "Media metadata must not be created before storage upload completes"
+          assert '"/storage/v1/object/info/rticpz-private-media/' in complete_route, "Completion must verify the private object exists"
+          assert '"/rest/v1/media"' in complete_route, "Completion must create the media record after object verification"
+          assert 'rights_confirmed' in complete_route, "Completion must require upload rights confirmation"
+          print("Private media upload API contract verified")
+          PY
       - name: Apply initial RTICPZ schema
         env:
           PGPASSWORD: ci_only_password
