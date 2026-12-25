@@ -252,8 +252,17 @@ fun main() {
                 }
                 get("/feed") {
                     authenticated(call) { token, _ ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "feed_pagination_out_of_range"))
+                            return@authenticated
+                        }
                         val r = withContext(Dispatchers.IO) {
-                            gateway.request("/rest/v1/media?select=id,owner_id,media_type,title,description,thumbnail_storage_key,created_at,published_at&visibility=eq.public&processing_status=eq.ready&deleted_at=is.null&order=published_at.desc&limit=30", "GET", token)
+                            gateway.request(
+                                "/rest/v1/media?select=id,owner_id,media_type,title,description,thumbnail_storage_key,created_at,published_at&visibility=eq.public&processing_status=eq.ready&deleted_at=is.null&order=published_at.desc,id.desc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
                         }
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
@@ -317,8 +326,17 @@ fun main() {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 50
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..100 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "comment_pagination_out_of_range"))
+                            return@authenticated
+                        }
                         val r = withContext(Dispatchers.IO) {
-                            gateway.request("/rest/v1/comments?select=id,media_id,author_id,parent_id,body,created_at&media_id=eq.$mediaId&status=eq.visible&order=created_at.asc&limit=100", "GET", token)
+                            gateway.request(
+                                "/rest/v1/comments?select=id,media_id,author_id,parent_id,body,created_at&media_id=eq.$mediaId&status=eq.visible&order=created_at.asc,id.asc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
                         }
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
