@@ -9,9 +9,9 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 4. [x] Restrict selected upload MIME category to video, image, or audio before upload.
 5. [x] Count actual streamed upload bytes and stop streams above 100 MiB.
 6. [x] Reject upload if actual streamed byte count differs from the selected-file size metadata.
-7. [ ] Ensure upload stream is closed and HTTP connection disconnected on every exception path.
-8. [ ] Ensure a failed/partial Storage upload never proceeds to metadata insertion.
-9. [ ] Ensure the exact object path is retained for cleanup after an ambiguous network response.
+7. [x] Ensure upload stream is closed and HTTP connection disconnected on every exception path.
+8. [x] Ensure a failed/partial Storage upload never proceeds to metadata insertion.
+9. [x] Ensure the exact object path is retained for cleanup after an ambiguous network response.
 10. [ ] Add upload cancellation without leaving an orphan object.
 11. [ ] Add upload progress reporting from streamed byte counts.
 12. [ ] Re-read MIME type and display name immediately before upload.
@@ -26,12 +26,12 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 
 ## Authentication and session handling
 21. [ ] Verify signup response with and without email confirmation.
-22. [ ] Verify login failure does not retain stale access/refresh tokens.
-23. [ ] Verify refresh failure clears invalid session material safely.
+22. [x] Verify login failure does not retain stale access/refresh tokens.
+23. [x] Verify refresh failure clears invalid session material safely.
 24. [ ] Verify refresh-token rotation is persisted atomically.
 25. [ ] Verify logout clears local session even when server is unreachable.
 26. [ ] Verify logout server revocation against a real test account.
-27. [ ] Ensure password fields are cleared after every auth outcome.
+27. [x] Ensure password fields are cleared after every auth outcome.
 28. [ ] Prevent multiple concurrent auth actions from racing the session store.
 29. [ ] Verify account identity returned by Auth matches stored internal user mapping.
 30. [ ] Add user-facing recovery state for expired or revoked sessions.
@@ -67,3 +67,9 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 - Android Build #352 was observed running after commit 458a7b8; its result must be checked.
 - Android CI for commit 823a0af must be checked separately.
 - No live Supabase or physical-device verification is claimed by these source changes.
+
+
+## Follow-up implementation record
+- Commit `85244512c35973477941d938ff3464c361f8f00b`: upload worker now disconnects the HTTP connection in a finally block and attempts authenticated cleanup of the exact owner-scoped object path after an interrupted/failed stream. This is client-side best effort; a network timeout can still make cleanup outcome uncertain.
+- Commit `0efb1a1f2a20d52047fa1fe67878817f3267ea7a`: failed password login clears stale local session values, invalid refresh responses (HTTP 400/401) clear local session values, and password input is cleared after auth completion.
+- Android CI for these commits must pass before these changes are considered build-verified. No live backend or device tests are implied.
