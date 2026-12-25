@@ -155,11 +155,13 @@ internal fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject?
         }
     }
     if (input.has("text_scale")) {
+        if (input.opt("text_scale") !is Number) return null
         val v = input.optDouble("text_scale", -1.0)
         if (!v.isFinite() || v !in 0.8..1.5) return null
         out.put("text_scale", v)
     }
     if (input.has("playback_speed")) {
+        if (input.opt("playback_speed") !is Number) return null
         val v = input.optDouble("playback_speed", -1.0)
         if (!v.isFinite() || v !in 0.25..3.0) return null
         out.put("playback_speed", v)
