@@ -125,11 +125,12 @@ class ProfileHubActivity : Activity() {
             toast("Please choose an image file.")
             return
         }
+        var destination: java.io.File? = null
         try {
             val directory = java.io.File(filesDir, "profile_media")
             if (!directory.exists() && !directory.mkdirs()) throw java.io.IOException("Could not create profile image storage.")
             val fileName = if (requestCode == requestCover) "cover_${System.currentTimeMillis()}.img" else "avatar_${System.currentTimeMillis()}.img"
-            val destination = java.io.File(directory, fileName)
+            destination = java.io.File(directory, fileName)
             var totalBytes = 0L
             contentResolver.openInputStream(sourceUri)?.use { input ->
                 java.io.FileOutputStream(destination).use { output ->
@@ -144,6 +145,14 @@ class ProfileHubActivity : Activity() {
                 }
             } ?: throw java.io.IOException("Could not read the selected image.")
             if (totalBytes == 0L) throw java.io.IOException("The selected image is empty.")
+
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(destination.absolutePath, bounds)
+            val pixelCount = bounds.outWidth.toLong() * bounds.outHeight.toLong()
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || pixelCount > 40_000_000L) {
+                throw java.io.IOException("This image is invalid or its dimensions are too large.")
+            }
+
             val key = if (requestCode == requestCover) "cover_photo_uri" else "profile_photo_uri"
             val oldPath = prefs.getString(key, null)
             prefs.edit().putString(key, destination.absolutePath).apply()
@@ -153,6 +162,7 @@ class ProfileHubActivity : Activity() {
             render()
             toast("Image saved on this device.")
         } catch (error: Exception) {
+            destination?.let { runCatching { if (it.exists()) it.delete() } }
             toast(error.message ?: "Could not save this image. Please choose it again.")
         }
     }
@@ -197,7 +207,15 @@ class ProfileHubActivity : Activity() {
             val view = ImageView(this).apply {
                 val file = java.io.File(value)
                 if (file.isAbsolute && file.exists()) {
-                    setImageBitmap(android.graphics.BitmapFactory.decodeFile(file.absolutePath))
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+                    val options = android.graphics.BitmapFactory.Options()
+                    var sampleSize = 1
+                    while (bounds.outWidth / sampleSize > 1200 || bounds.outHeight / sampleSize > 1200) {
+                        sampleSize *= 2
+                    }
+                    options.inSampleSize = sampleSize
+                    setImageBitmap(android.graphics.BitmapFactory.decodeFile(file.absolutePath, options))
                 } else {
                     setImageURI(Uri.parse(value))
                 }
