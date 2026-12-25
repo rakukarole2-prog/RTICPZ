@@ -18,3 +18,5 @@ dependencies {
 application { mainClass.set("com.rticpz.server.ApplicationKt") }
 
 kotlin { jvmToolchain(17) }
+
+tasks.test { useJUnitPlatform() }
