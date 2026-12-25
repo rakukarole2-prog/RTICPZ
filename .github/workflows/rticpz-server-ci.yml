@@ -57,6 +57,8 @@ jobs:
           assert 'rights_confirmed' in complete_route, "Completion must require upload rights confirmation"
           print("Private media upload API contract verified")
           PY
+      - name: Check migration source integrity
+        run: python3 scripts/check_migration_sources.py
       - name: Apply initial RTICPZ schema
         env:
           PGPASSWORD: ci_only_password
