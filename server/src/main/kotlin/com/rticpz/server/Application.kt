@@ -332,7 +332,7 @@ fun main() {
                         val mediaId = UUID.randomUUID().toString()
                         val storageKey = "${identity.authUserId}/$mediaId.${allowedExtensions.getValue(mimeType)}"
                         val signed = withContext(Dispatchers.IO) {
-                            gateway.request("/storage/v1/object/upload/sign/rticpz-media/$storageKey", "POST", token, "{}")
+                            gateway.request("/storage/v1/object/upload/sign/rticpz-private-media/$storageKey", "POST", token, "{}")
                         }
                         if (signed.status !in 200..299) {
                             call.respondText(signed.body, ContentType.Application.Json, HttpStatusCode.fromValue(signed.status))
@@ -382,7 +382,7 @@ fun main() {
                         }
                         call.respondJson(HttpStatusCode.Created, JSONObject()
                             .put("media_id", storedMediaId)
-                            .put("bucket", "rticpz-media")
+                            .put("bucket", "rticpz-private-media")
                             .put("storage_key", storageKey)
                             .put("upload_url", uploadUrl)
                             .put("upload_token", uploadToken)
