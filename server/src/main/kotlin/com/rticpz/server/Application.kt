@@ -103,7 +103,7 @@ private fun ApplicationCall.bearerToken(): String? {
 
 private fun jsonObject(raw: String): JSONObject? = try { JSONObject(raw) } catch (_: Exception) { null }
 
-private fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? {
+internal fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? {
     val out = JSONObject().put("user_id", userId)
     if (input.has("display_name")) {
         val value = input.optString("display_name").trim()
@@ -134,7 +134,7 @@ private fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? {
     return if (out.length() > 1) out else null
 }
 
-private fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject? {
+internal fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject? {
     val out = JSONObject().put("user_id", userId)
     val stringFields = mapOf(
         "language" to setOf("en", "hi"),
