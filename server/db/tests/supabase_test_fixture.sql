@@ -32,3 +32,9 @@ CREATE OR REPLACE FUNCTION storage.foldername(name TEXT)
 RETURNS TEXT[] LANGUAGE sql IMMUTABLE AS $$
  SELECT (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1]
 $$;
+
+-- Legacy private bucket exists only to exercise the two-bucket hardening migration.
+INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+VALUES ('rticpz-media','rticpz-media',false,104857600,
+ ARRAY['video/mp4','image/jpeg','audio/mpeg'])
+ON CONFLICT (id) DO NOTHING;
