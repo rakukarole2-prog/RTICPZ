@@ -103,19 +103,22 @@ private fun ApplicationCall.bearerToken(): String? {
 
 private fun jsonObject(raw: String): JSONObject? = try { JSONObject(raw) } catch (_: Exception) { null }
 
-private fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? {
+internal fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? {
     val out = JSONObject().put("user_id", userId)
     if (input.has("display_name")) {
+        if (input.opt("display_name") !is String) return null
         val value = input.optString("display_name").trim()
         if (value.isBlank() || value.length > 80) return null
         out.put("display_name", value)
     }
     if (input.has("bio")) {
+        if (input.opt("bio") !is String) return null
         val value = input.optString("bio")
         if (value.length > 1000) return null
         out.put("bio", value)
     }
     if (input.has("visibility")) {
+        if (input.opt("visibility") !is String) return null
         val value = input.optString("visibility")
         if (value !in setOf("public", "private")) return null
         out.put("visibility", value)
@@ -129,12 +132,16 @@ private fun safeProfilePayload(input: JSONObject, userId: String): JSONObject? {
     if (input.has("links")) {
         val links = input.optJSONArray("links") ?: return null
         if (links.length() > 10) return null
+        for (index in 0 until links.length()) {
+            if (links.opt(index) !is String) return null
+            if (links.getString(index).isBlank() || links.getString(index).length > 2048) return null
+        }
         out.put("links", links)
     }
     return if (out.length() > 1) out else null
 }
 
-private fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject? {
+internal fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject? {
     val out = JSONObject().put("user_id", userId)
     val stringFields = mapOf(
         "language" to setOf("en", "hi"),
@@ -142,6 +149,7 @@ private fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject? 
     )
     stringFields.forEach { (key, allowed) ->
         if (input.has(key)) {
+            if (input.opt(key) !is String) return null
             val value = input.optString(key)
             if (value !in allowed) return null
             out.put(key, value)
@@ -155,11 +163,13 @@ private fun safeSettingsPayload(input: JSONObject, userId: String): JSONObject? 
         }
     }
     if (input.has("text_scale")) {
+        if (input.opt("text_scale") !is Number) return null
         val v = input.optDouble("text_scale", -1.0)
         if (!v.isFinite() || v !in 0.8..1.5) return null
         out.put("text_scale", v)
     }
     if (input.has("playback_speed")) {
+        if (input.opt("playback_speed") !is Number) return null
         val v = input.optDouble("playback_speed", -1.0)
         if (!v.isFinite() || v !in 0.25..3.0) return null
         out.put("playback_speed", v)
