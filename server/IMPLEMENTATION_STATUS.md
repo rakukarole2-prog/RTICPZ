@@ -54,3 +54,9 @@
 - Updated `GET /v1/media/{mediaId}/comments` to accept bounded `limit=1..100` and `offset=0..10000`, with deterministic `created_at ASC, id ASC` ordering.
 - Invalid pagination values return HTTP 400. Source was re-read from GitHub after commit and both route markers were verified.
 - Automated workflow run for this commit has not yet appeared in GitHub Actions; compile/CI verification is pending.
+
+
+## Comments API batch (2026-12-26)
+- Added authenticated `DELETE /v1/comments/{commentId}` route. It validates UUID and delegates deletion through caller's Supabase JWT; database RLS `comments_delete_self` restricts deletion to comment author.
+- Existing comment listing now has bounded pagination and deterministic ordering; comment creation validates body length.
+- GitHub source was re-read after commit and route presence verified. CI run is pending/has not yet been observed for this commit; do not treat as build-verified until workflow finishes.
