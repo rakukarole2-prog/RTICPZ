@@ -355,6 +355,63 @@ fun main() {
                             call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "storage_signed_upload_response_invalid"))
                             return@authenticatedIdentity
                         }
+                        call.respondJson(HttpStatusCode.Created, JSONObject()
+                            .put("upload_id", mediaId)
+                            .put("bucket", "rticpz-private-media")
+                            .put("storage_key", storageKey)
+                            .put("upload_url", uploadUrl)
+                            .put("upload_token", uploadToken)
+                            .put("expires_in_seconds", 7200)
+                            .put("status", "upload_pending"))
+                    }
+                }
+
+                post("/media/uploads/complete") {
+                    authenticatedIdentity(call) { token, identity ->
+                        val input = jsonObject(call.receiveText())
+                        if (input == null) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_upload_completion_payload"))
+                            return@authenticatedIdentity
+                        }
+                        val mimeType = input.optString("mime_type", "").lowercase()
+                        val allowedExtensions = mapOf(
+                            "video/mp4" to "mp4", "video/webm" to "webm", "video/quicktime" to "mov", "video/3gpp" to "3gp",
+                            "image/jpeg" to "jpg", "image/png" to "png", "image/webp" to "webp", "image/heic" to "heic", "image/heif" to "heif",
+                            "audio/mpeg" to "mp3", "audio/mp4" to "m4a", "audio/aac" to "aac", "audio/wav" to "wav",
+                            "audio/x-wav" to "wav", "audio/ogg" to "ogg", "audio/flac" to "flac"
+                        )
+                        val storageKey = input.optString("storage_key", "")
+                        val sizeBytes = input.optLong("size_bytes", -1L)
+                        val title = input.optString("title", "").trim()
+                        val description = input.optString("description", "").trim()
+                        val originalName = input.optString("original_filename", "").substringAfterLast('/').substringAfterLast('\\').filter { it.isLetterOrDigit() || it in "._- " }.take(120)
+                        val mediaType = when {
+                            mimeType.startsWith("video/") -> "video"
+                            mimeType.startsWith("image/") -> "photo"
+                            mimeType.startsWith("audio/") -> "audio"
+                            else -> ""
+                        }
+                        val extension = allowedExtensions[mimeType]
+                        val objectName = storageKey.substringAfter('/', "")
+                        val uploadId = objectName.substringBeforeLast('.', "")
+                        val validObjectId = runCatching { UUID.fromString(uploadId) }.isSuccess
+                        if (extension == null || mediaType !in setOf("video", "photo", "audio") ||
+                            !storageKey.startsWith("${identity.authUserId}/") ||
+                            storageKey.contains('/') && storageKey.substringAfter('/').contains('/') ||
+                            storageKey.contains("..") || storageKey.contains('\\') ||
+                            !objectName.endsWith(".$extension") || !validObjectId ||
+                            sizeBytes !in 1L..104857600L || title.isBlank() || title.length > 120 ||
+                            description.length > 5000 || input.opt("rights_confirmed") != true) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "upload_completion_metadata_invalid"))
+                            return@authenticatedIdentity
+                        }
+                        val verifiedObject = withContext(Dispatchers.IO) {
+                            gateway.request("/storage/v1/object/info/rticpz-private-media/$storageKey", "HEAD", token)
+                        }
+                        if (verifiedObject.status !in 200..299) {
+                            call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "uploaded_private_object_not_found"))
+                            return@authenticatedIdentity
+                        }
                         val payload = JSONObject()
                             .put("owner_id", identity.internalId)
                             .put("media_type", mediaType)
@@ -382,12 +439,9 @@ fun main() {
                         }
                         call.respondJson(HttpStatusCode.Created, JSONObject()
                             .put("media_id", storedMediaId)
-                            .put("bucket", "rticpz-private-media")
-                            .put("storage_key", storageKey)
-                            .put("upload_url", uploadUrl)
-                            .put("upload_token", uploadToken)
-                            .put("expires_in_seconds", 7200)
-                            .put("processing_status", "pending"))
+                            .put("upload_id", uploadId)
+                            .put("processing_status", "pending")
+                            .put("visibility", "private"))
                     }
                 }
 
