@@ -16,6 +16,7 @@ import java.util.concurrent.Executors
 class CloudDataActivity : Activity() {
  private val prefs by lazy { SecureCloudPreferences.open(this) }
  private val worker=Executors.newSingleThreadExecutor()
+ @Volatile private var sessionOperationInFlight=false
  private lateinit var root:LinearLayout
  private lateinit var urlField:EditText
  private lateinit var keyField:EditText
@@ -74,7 +75,7 @@ class CloudDataActivity : Activity() {
  rightsConfirm=CheckBox(this).apply{text="I confirm I have permission to upload this file for this private cloud.";setTextColor(Color.WHITE);isChecked=false;setPadding(4,10,4,10)};root.addView(rightsConfirm)
  touchItem("Upload selected file privately to cloud"){save();uploadPrivateMedia()}
  touchItem("List my uploaded cloud media"){save();listCloudMedia()}
- touchItem("Log out"){val access=prefs.getString("access_token","")?: "";if(access.isBlank()){clearSession();return@touchItem};status.text="Signing out securely…";request("POST","/auth/v1/logout",null,true){c,b->clearSession();status.text=if(c in 200..299)"Signed out and server session revoked." else "Signed out on this device. Server revocation response HTTP $c: $b"}}
+ touchItem("Log out"){if(sessionOperationInFlight){status.text="Another account session action is already running.";return@touchItem};val access=prefs.getString("access_token","")?: "";if(access.isBlank()){clearSession();status.text="Signed out on this device.";return@touchItem};sessionOperationInFlight=true;status.text="Signing out securely…";request("POST","/auth/v1/logout",null,true){c,b->clearSession();sessionOperationInFlight=false;status.text=if(c in 200..299)"Signed out and server session revoked." else "Signed out on this device. Server revocation response HTTP $c: $b"}}
  touchItem("Back to RTICPZ"){finish()}
  note("Owner-only private cloud access. Session tokens and project settings are stored using Android encrypted preferences on this device. Public launch still requires server-side session revocation, recovery controls, rate limits, media scanning and independent security review.")
  }
@@ -85,8 +86,10 @@ class CloudDataActivity : Activity() {
  private fun changeConnection(connect:Boolean){val target=connectTargetId.text.toString().trim();if(!isUuid(target)){status.text="Enter a valid RTICPZ user UUID.";return};resolveInternalUserId{actor->if(actor==null){status.text="Log in first.";return@resolveInternalUserId};if(actor.equals(target,true)){status.text="You cannot Connect to your own account.";return@resolveInternalUserId};val payload=JSONObject().put("actor_id",actor).put("target_id",target).put("relationship_type","connect");if(connect){status.text="Connecting…";request("POST","/rest/v1/relationships?on_conflict=actor_id,target_id,relationship_type",payload,true,"resolution=ignore-duplicates,return=minimal"){c,b->status.text=if(c in 200..299)"Connected successfully." else "Connect failed HTTP $c: $b"}}else{status.text="Disconnecting…";request("DELETE","/rest/v1/relationships?actor_id=eq.$actor&target_id=eq.$target&relationship_type=eq.connect",null,true,"return=minimal"){c,b->status.text=if(c in 200..299)"Disconnected successfully." else "Disconnect failed HTTP $c: $b"}}}}
  private fun sendPasswordReset(){val mail=emailField.text.toString().trim();if(!mail.contains("@")){status.text="Enter the account email first.";return};status.text="Sending password reset email…";request("POST","/auth/v1/recover",JSONObject().put("email",mail),false){c,b->status.text=if(c in 200..299)"Password reset request accepted. Check the email inbox and spam folder." else "Password reset request failed HTTP $c: $b"}}
  private fun refreshSession(){
+  if(sessionOperationInFlight){status.text="Another account session action is already running.";return}
+  sessionOperationInFlight=true
   val refresh=prefs.getString("refresh_token","")?: ""
-  if(refresh.isBlank()){status.text="No refresh token saved. Log in again.";return}
+  if(refresh.isBlank()){sessionOperationInFlight=false;status.text="No refresh token saved. Log in again.";return}
   status.text="Refreshing secure session…"
   request("POST","/auth/v1/token?grant_type=refresh_token",JSONObject().put("refresh_token",refresh),false){code,body->
    try{
@@ -110,13 +113,15 @@ class CloudDataActivity : Activity() {
     }
    }catch(e:Exception){
     status.text="Session refresh response could not be validated. Please try logging in again."
-   }
+   }finally{sessionOperationInFlight=false}
   }
  }
  private fun auth(signup:Boolean){
+  if(sessionOperationInFlight){status.text="Another account session action is already running.";return}
+  sessionOperationInFlight=true
   val mail=emailField.text.toString().trim()
   val pass=passField.text.toString()
-  if(!mail.contains("@")||pass.length<8){toast("Enter email and password of 8+ characters.");return}
+  if(!mail.contains("@")||pass.length<8){sessionOperationInFlight=false;toast("Enter email and password of 8+ characters.");return}
   status.text=if(signup)"Creating account…" else "Logging in…"
   request("POST",if(signup)"/auth/v1/signup" else "/auth/v1/token?grant_type=password",JSONObject().put("email",mail).put("password",pass),false){code,body->
    try{
@@ -144,7 +149,7 @@ class CloudDataActivity : Activity() {
    }catch(e:Exception){
     if(!signup)clearSession()
     status.text="Auth response could not be validated. Please try again."
-   }finally{passField.setText("")}
+   }finally{passField.setText("");sessionOperationInFlight=false}
   }
  }
  private fun syncProfile(){if(prefs.getString("auth_user_id","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{uid->if(uid==null){status.text="Could not resolve RTICPZ database user ID. Apply migrations 001–003 and log in again.";return@resolveInternalUserId};val p=getSharedPreferences("rticpz_profile",MODE_PRIVATE);val displayName=(p.getString("name","")?:"").trim();if(displayName.isBlank()){status.text="Enter your real display name in Profile before syncing.";return@resolveInternalUserId};val links=org.json.JSONArray()
@@ -235,7 +240,7 @@ class CloudDataActivity : Activity() {
   }
  }
 
- private fun request(method:String,path:String,body:JSONObject?,auth:Boolean,prefer:String?=null,result:(Int,String)->Unit){val clientKey=prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY;worker.execute{var code=0;var text="";try{val base=projectBase();require(clientKey.isNotBlank()){"Missing client key"};val conn=(URL(base+path).openConnection() as HttpURLConnection).apply{instanceFollowRedirects=false;requestMethod=method;connectTimeout=15000;readTimeout=20000;setRequestProperty("apikey",clientKey);setRequestProperty("Authorization","Bearer "+if(auth)token() else clientKey);setRequestProperty("Accept","application/json");if(body!=null){doOutput=true;setRequestProperty("Content-Type","application/json")};if(prefer!=null)setRequestProperty("Prefer",prefer)};if(body!=null)conn.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))};code=conn.responseCode;text=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(4000)}?:"";conn.disconnect()}catch(e:Exception){text=e.message?:"Network error"};runOnUiThread{result(code,text)}}}
+ private fun request(method:String,path:String,body:JSONObject?,auth:Boolean,prefer:String?=null,result:(Int,String)->Unit){val clientKey=prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY;worker.execute{var code=0;var text="";try{val base=projectBase();require(clientKey.isNotBlank()){"Missing client key"};val conn=(URL(base+path).openConnection() as HttpURLConnection).apply{instanceFollowRedirects=false;requestMethod=method;connectTimeout=15000;readTimeout=20000;setRequestProperty("apikey",clientKey);setRequestProperty("Authorization","Bearer "+if(auth)token() else clientKey);setRequestProperty("Accept","application/json");if(body!=null){doOutput=true;setRequestProperty("Content-Type","application/json")};if(prefer!=null)setRequestProperty("Prefer",prefer)};if(body!=null)conn.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))};code=conn.responseCode;text=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(4000)}?:"";conn.disconnect();if(auth&&code==401){clearSession();text="Session expired or revoked. Log in again."}}catch(e:Exception){text=e.message?:"Network error"};runOnUiThread{result(code,text)}}}
  private fun projectBase():String {
   val raw=(prefs.getString("url",SupabaseConfig.SUPABASE_URL)?:SupabaseConfig.SUPABASE_URL).trim().trimEnd('/')
   val uri=java.net.URI(raw)
