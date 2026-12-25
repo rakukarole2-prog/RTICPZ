@@ -74,3 +74,12 @@ Commit: 214faee225a16067ed2a1165b797b1837a60778e
 
 ## Current truthful status
 Live Supabase project and migrations through 016 are confirmed. The GitHub repository migration sources lag the live history. Current Android has local creation/drafts and a private cloud test activity, but public feed/publishing and most social/creator/admin features are not yet complete. The source wording fix above is not a full feature implementation. Build and phone verification are pending for the new commit.
+
+
+## Follow-up CI hardening — 2026-12-26
+- Updated `.github/workflows/rticpz-server-ci.yml` to apply `db/migrations/017_private_storage_mime_allowlist.sql` in the clean PostgreSQL CI fixture.
+- Added a CI assertion that the private bucket's MIME allowlist exactly matches migration 017, alongside its private visibility and 100 MiB size cap.
+- Workflow change commit: `0cad5a05974faff57d5e28fee9064b5239fac62c`.
+- This push should trigger Server CI. The migration is tested in the isolated CI fixture only; this does **not** apply migration 017 to the live Supabase project.
+- Android build #346 for MIME client validation: SUCCESS. Server CI #84 for the earlier migration source: SUCCESS, but it did not execute migration 017 before this workflow correction.
+- Next: verify the new Server CI run, then continue migration-source reconciliation and owner-only real-device E2E. Do not mark public upload/publishing or release complete.
