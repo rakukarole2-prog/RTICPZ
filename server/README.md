@@ -4,10 +4,10 @@ This backend is for private owner development and controlled testing only. Publi
 
 ## Database migration status
 
-- The live Supabase project has migration-ledger entries through `016_private_media_upload_rights_gate`, including legacy setup entries. Check the live ledger before applying anything; never replay a migration that is already recorded.
-- Git currently contains canonical SQL files `001`–`009` and the additive `016_private_media_upload_rights_gate.sql`.
-- The live definitions for migrations `010`–`015` have not yet been recovered into this repository. This is migration-source drift. Do not treat the checked-in SQL as a complete fresh-project installation sequence, and do not invent or replay the missing migrations.
-- The server CI fixture applies `001`–`009` plus `016` to a disposable PostgreSQL database and runs the two-account RLS and private-media rights smoke tests. This verifies that fixture path only; it does not deploy to the live Supabase project or prove a fresh-project migration is reproducible.
+- The connected live Supabase migration ledger was checked on 2026-12-26 and contains entries through `019_storage_mime_allowlist_both_private_buckets` (22 ledger entries including legacy setup and the private-media insert grant). Check the ledger before applying anything; never replay a migration that is already recorded.
+- Git currently contains canonical migration files `001`–`009` and `016`–`019`. Exact source SQL for live migrations `010`–`015` is still missing from the repository; this remains migration-source drift. Do not treat this folder as a complete fresh-project installation sequence, and do not invent or replay the missing migrations.
+- The server CI fixture applies `001`–`009` plus `016`–`019` to a disposable PostgreSQL database. It does not reproduce the missing `010`–`015` history and does not deploy to the live Supabase project.
+- The top-level `supabase/migrations/` directory is an older, separate feature set; it is not a substitute for the canonical private-cloud migration history.
 - The top-level `supabase/migrations/` directory is an older, separate feature set; it is not a substitute for the canonical private-cloud migration history.
 
 ## Local development
@@ -23,17 +23,17 @@ The API binds to localhost by default; it is not configured here as a public pro
 ## Current implementation
 
 - Ktor API runtime with liveness/readiness endpoints and Supabase gateway configuration.
-- Authenticated starter API routes for own-profile/settings, private feed query, comments and BOOM/BOOMER reactions.
-- Android private-test client path for Supabase Auth, own-profile/settings sync, private media upload and own-media listing.
+- Authenticated starter API routes for own-profile/settings, private feed query, comments, BOOM/BOOMER reactions, Connect/Disconnect, comment deletion and signed private-media upload initialization (`POST /v1/media/uploads`).
+- Android private-test client path for Supabase Auth, own-profile/settings sync, direct private Storage upload and own-media listing. The current Android upload path still talks directly to Supabase Storage/PostgREST; it does not yet call the Ktor signed-upload route.
 - Android cloud session and project settings use AndroidX EncryptedSharedPreferences backed by Android Keystore. This improves at-rest protection but does not replace a complete production session lifecycle.
-- CI compiles/packages the server, applies the tracked migration fixture, runs two-account RLS tests, checks core tables/private-bucket security and validates Compose syntax.
+- GitHub Server CI run #123 completed successfully on 2026-12-26: server compile/package, tracked migration fixture application (`001`–`009`, `016`–`019`), least-privilege grants, two-account RLS smoke test, private-cloud baseline and Compose syntax all passed. This is fixture evidence, not live Auth/Storage E2E or production deployment.
 - Android CI runs lint/unit tests, dependency checks, APK assembly, archive checks and APK signature verification.
 
 ## Release limitations — not yet complete
 
 - The CI database is disposable. CI does not provision or migrate the owner's live Supabase project.
 - Refresh-token rotation/revocation, account recovery and a complete production-grade session lifecycle are not complete.
-- Private media upload is a single-request test path with a 100 MB client cap. Processing, malware scanning, transcoding, thumbnails, playback delivery, publishing and CDN are not implemented.
+- Private media upload is a single-request owner-test path with a 100 MB cap. The Ktor API now has a signed-upload initialization route, but Android is not yet wired to it and the API is not deployed as a public service. Processing, malware scanning, transcoding, thumbnails, playback delivery, publishing and CDN are not implemented.
 - Feed/comments/reactions endpoints are starter private-test APIs, not a complete social platform. Online search, recommendations, Connect/subscriptions, notifications, moderation workflows and creator analytics are not end-to-end complete.
 - Rate limiting, robust abuse prevention, export/deletion workflows, backup/restore drills and independent security review remain release gates.
 - Keep public users, ads, gifts, purchases, payouts and memberships disabled during private owner testing.
