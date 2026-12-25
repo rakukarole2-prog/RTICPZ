@@ -149,4 +149,28 @@ class ApplicationValidationTest {
         assertNotNull(result)
         assertEquals("verified-user", result.getString("user_id"))
     }
+    @Test fun profileAcceptsEmptyLinksArray() { assertNotNull(safeProfilePayload(JSONObject().put("links", JSONArray()), "u")) }
+    @Test fun profileAcceptsSingleLinkEntry() { assertNotNull(safeProfilePayload(JSONObject().put("links", JSONArray().put("https://example.com")), "u")) }
+    @Test fun profileRejectsNullLinks() { assertNull(safeProfilePayload(JSONObject().put("links", JSONObject.NULL), "u")) }
+    @Test fun profileRejectsObjectInsteadOfLinksArray() { assertNull(safeProfilePayload(JSONObject().put("links", JSONObject().put("url", "https://example.com")), "u")) }
+    @Test fun profileTrimsDisplayNameBeforeSaving() { val result = safeProfilePayload(JSONObject().put("display_name", "  Creator  "), "u"); assertNotNull(result); assertEquals("Creator", result.getString("display_name")) }
+    @Test fun profileAllowsEmptyBio() { assertNotNull(safeProfilePayload(JSONObject().put("bio", ""), "u")) }
+    @Test fun profileVisibilityIsCaseSensitive() { assertNull(safeProfilePayload(JSONObject().put("visibility", "PUBLIC"), "u")) }
+    @Test fun profileDoesNotCopyUntrustedExtraProperties() { val result = safeProfilePayload(JSONObject().put("display_name", "Creator").put("role", "admin").put("is_admin", true), "u"); assertNotNull(result); assertFalse(result.has("role")); assertFalse(result.has("is_admin")) }
+    @Test fun settingsAcceptsEmptyNotificationPreferences() { assertNotNull(safeSettingsPayload(JSONObject().put("notification_preferences", JSONObject()), "u")) }
+    @Test fun settingsAcceptsEmptyPrivacyPreferences() { assertNotNull(safeSettingsPayload(JSONObject().put("privacy_preferences", JSONObject()), "u")) }
+    @Test fun settingsAcceptsExactlyFortyPreferenceFields() { val prefs = JSONObject(); repeat(40) { prefs.put("key$it", it) }; assertNotNull(safeSettingsPayload(JSONObject().put("notification_preferences", prefs), "u")) }
+    @Test fun settingsRejectsUppercaseLanguageCode() { assertNull(safeSettingsPayload(JSONObject().put("language", "EN"), "u")) }
+    @Test fun settingsRejectsUppercaseThemeName() { assertNull(safeSettingsPayload(JSONObject().put("theme", "DARK"), "u")) }
+    @Test fun settingsAcceptsDefaultTextScale() { val result = safeSettingsPayload(JSONObject().put("text_scale", 1.0), "u"); assertNotNull(result); assertEquals(1.0, result.getDouble("text_scale")) }
+    @Test fun settingsAcceptsDefaultPlaybackSpeed() { val result = safeSettingsPayload(JSONObject().put("playback_speed", 1.0), "u"); assertNotNull(result); assertEquals(1.0, result.getDouble("playback_speed")) }
+    @Test fun settingsAcceptsAllSixBooleanPreferencesIndividually() { listOf("reduce_motion", "high_contrast", "data_saver", "autoplay", "captions_default", "download_wifi_only").forEach { assertNotNull(safeSettingsPayload(JSONObject().put(it, true), "u"), it) } }
+    @Test fun settingsRejectsNumericTextScale() { assertNull(safeSettingsPayload(JSONObject().put("text_scale", "1.2"), "u")) }
+    @Test fun settingsRejectsBooleanTextScale() { assertNull(safeSettingsPayload(JSONObject().put("text_scale", true), "u")) }
+    @Test fun settingsRejectsNumericTextPlaybackSpeed() { assertNull(safeSettingsPayload(JSONObject().put("playback_speed", "1.5"), "u")) }
+    @Test fun settingsRejectsBooleanPlaybackSpeed() { assertNull(safeSettingsPayload(JSONObject().put("playback_speed", false), "u")) }
+    @Test fun settingsRejectsNullTextScale() { assertNull(safeSettingsPayload(JSONObject().put("text_scale", JSONObject.NULL), "u")) }
+    @Test fun settingsRejectsNullPlaybackSpeed() { assertNull(safeSettingsPayload(JSONObject().put("playback_speed", JSONObject.NULL), "u")) }
+    @Test fun settingsDoesNotCopyUntrustedRoleFields() { val result = safeSettingsPayload(JSONObject().put("language", "en").put("role", "admin").put("is_admin", true), "u"); assertNotNull(result); assertFalse(result.has("role")); assertFalse(result.has("is_admin")) }
+    @Test fun settingsRejectsPayloadWhenAnyKnownFieldIsInvalid() { assertNull(safeSettingsPayload(JSONObject().put("language", "en").put("autoplay", "yes"), "u")) }
 }
