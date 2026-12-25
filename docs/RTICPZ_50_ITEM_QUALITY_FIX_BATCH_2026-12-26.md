@@ -1,0 +1,76 @@
+# RTICPZ 50-Item Quality Fix & Completion Batch — 2026-12-26
+
+## Working rules
+- Make real repository changes and validate each batch with GitHub CI.
+- No fake/demo content, no service-role key in Android, no public claims until end-to-end tests pass.
+- Keep existing user-approved RCP logo and black/white brand styling.
+- Treat Supabase schema presence as infrastructure progress, not proof that user-facing online features work.
+
+## Source corrections already committed in this session
+1. MainActivity video screen heading corrected from "Video Upload & Publishing" to "Video Create & Local Draft" so local draft is not misrepresented as online public publishing.
+2. More screen label corrected to "Create Video / Save Draft".
+3. More screen status note now explicitly says public feed and publishing are not live.
+4. Video screen helper note now explains private cloud transfer is possible, but public post/feed publishing is not enabled.
+
+Commit: 214faee225a16067ed2a1165b797b1837a60778e
+
+## 50 grouped tasks — prioritized work plan
+### Migration integrity / backend safety
+1. Recover exact live SQL migration sources 006–016.
+2. Recover owner-grant patch SQLs and timestamps.
+3. Store SQL sources under canonical Supabase migration names.
+4. Compare repo migration files to live migration history.
+5. Produce schema snapshot for drift comparison.
+6. Check every public table's RLS setting.
+7. Inventory RLS policy predicates and policy coverage.
+8. Verify private media bucket name and privacy settings.
+9. Confirm Android includes only publishable/anon key, never service role.
+10. Document privileged admin-only tables and deny-by-default access.
+### Auth and account correctness
+11. Test real signup with email verification.
+12. Test successful login.
+13. Test wrong password and unverified-account states.
+14. Test refresh token success and expiration.
+15. Test logout and server-side revocation.
+16. Test password reset request.
+17. Verify Auth UID maps to RTICPZ internal user ID.
+18. Verify profile bootstrap is safe to repeat.
+19. Verify username uniqueness and validation.
+20. Check blocked/suspended/deactivated account behavior.
+### Private upload and media metadata
+21. Require explicit rights confirmation before transfer.
+22. Verify storage object insert is authenticated and owner-scoped.
+23. Verify other user cannot upload into another user's storage path.
+24. Validate file MIME allowlist and reject spoofed extensions.
+25. Check empty and over-limit file rejection.
+26. Check stream copy and network failure behavior.
+27. Verify media metadata row owner matches authenticated user.
+28. Verify uploaded object is not public by default.
+29. Verify list-media returns only current user's rows.
+30. Verify delete/unpublish removes or safely retains object per policy.
+### Online social services
+31. Connect/Disconnect idempotency.
+32. Prevent self-connect and duplicate relationships.
+33. Blocked users excluded from connection/feed surfaces.
+34. Comment insert requires authenticated identity.
+35. Comment edit/delete restricted to author or moderator.
+36. BOOM duplicate toggle and ownership checks.
+37. BOOMER duplicate toggle and ownership checks.
+38. Reaction counts distinguish user's own reaction vs community totals.
+39. Search results obey visibility and block policies.
+40. Feed pagination is stable and excludes private/pending media.
+### Creator / moderation / owner workflows
+41. Creator Desk metrics sourced from real events only.
+42. No invented view, watch-time or payout values.
+43. Report intake stores reporter, target and reason safely.
+44. Moderation queue requires authorized staff role.
+45. Appeals are private to submitter and authorized reviewer.
+46. Owner Control Room endpoints require server-verified role.
+47. Audit log write path is protected and tamper-resistant.
+48. Ads and payout tables stay inaccessible to ordinary clients.
+### Release / device checks
+49. Run Android CI, lint, unit tests, APK artifact and signature checks on final source.
+50. Test on real Android device: signup/login, private upload, list own file, cross-account denial, logout; then document remaining release blockers.
+
+## Current truthful status
+Live Supabase project and migrations through 016 are confirmed. The GitHub repository migration sources lag the live history. Current Android has local creation/drafts and a private cloud test activity, but public feed/publishing and most social/creator/admin features are not yet complete. The source wording fix above is not a full feature implementation. Build and phone verification are pending for the new commit.
