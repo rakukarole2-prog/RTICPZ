@@ -361,6 +361,26 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                delete("/comments/{commentId}") {
+                    authenticated(call) { token, _ ->
+                        val commentId = call.parameters["commentId"]
+                        if (runCatching { UUID.fromString(commentId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_comment_id"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/comments?id=eq.$commentId",
+                                "DELETE", token, null, "return=minimal"
+                            )
+                        }
+                        if (r.status in 200..299) {
+                            call.respondText("", ContentType.Application.Json, HttpStatusCode.NoContent)
+                        } else {
+                            call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                        }
+                    }
+                }
                 put("/media/{mediaId}/reactions") {
                     authenticated(call) { token, uid ->
                         val mediaId = call.parameters["mediaId"]
