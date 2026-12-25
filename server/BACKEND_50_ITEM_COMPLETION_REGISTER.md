@@ -15,7 +15,7 @@ Rule: a task is complete only with source change plus an appropriate automated o
 7. Reconcile live migration 017 name/version collision with repository migration 017 — COMPLETE (misnumbered duplicate removed; canonical live 017 source retained)
 8. Add migration-ledger drift detection to CI — OPEN
 9. Add schema snapshot comparison for production vs Git migrations — OPEN
-10. Verify foreign-key/index coverage and query plans — OPEN
+10. Verify foreign-key/index coverage and query plans — PARTIAL (live read-only catalog audit found supporting indexes for every public-schema foreign key; query-plan review remains pending)
 
 ### Auth and account lifecycle (11–20)
 11. Verify Auth signup trigger with real disposable account — BLOCKED: no test account
@@ -80,3 +80,9 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - The live migration ledger currently reports 22 entries. Repository server migration files include canonical sources 001–009 and 016–019; exact source for live 010–015 is still absent. The duplicate/misnumbered 017 source was removed and the canonical 017 safe-read-policy source is retained; do not replay migration history to repair source drift.
 - Live project remains ACTIVE_HEALTHY. Security checks currently show no warning-or-critical findings; informational findings include intentionally fail-closed public.user_sessions and unused-index notices. No Edge Functions are deployed.
 - Auth users remain zero, so signup/login/session lifecycle and cross-account live storage tests are still unverified.
+
+
+## Additional verification (2026-12-26, follow-up)
+- Added `server/scripts/check_migration_sources.py` and wired it into Server CI. It verifies the 13 canonical checked-in migration files, rejects duplicate three-digit prefixes, checks CI applies each checked-in file, and explicitly preserves the unrecovered 010–015 gap without inventing SQL or replaying live history.
+- The migration-source guard and workflow changes were committed as `4c671d7f9031c98f0c5990643fb7534895b848eb` and `46eb214cbe009aa67a815c37acc743da2301d473`; CI runs #133 and #134 were still in progress at last check, so the new guard is not yet marked verified.
+- Live read-only catalog audit: all 27 public tables have RLS enabled; every public-schema foreign key has a supporting index. No database changes were made. Query-plan review is still open.
