@@ -49,7 +49,7 @@ jobs:
           PGPASSWORD: ci_only_password
         run: |
           psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f db/tests/supabase_test_fixture.sql
-          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql db/migrations/008_private_test_default_deny.sql db/migrations/009_users_identity_column_grant.sql db/migrations/016_private_media_upload_rights_gate.sql; do
+          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql db/migrations/008_private_test_default_deny.sql db/migrations/009_users_identity_column_grant.sql db/migrations/016_private_media_upload_rights_gate.sql db/migrations/017_private_storage_mime_allowlist.sql; do
             echo "Applying $migration"
             psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f "$migration"
           done
@@ -81,6 +81,7 @@ jobs:
           DO $check$
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='rticpz-private-media' AND public=false AND file_size_limit=104857600) THEN RAISE EXCEPTION 'Private media bucket missing or not private'; END IF;
+            IF (SELECT allowed_mime_types FROM storage.buckets WHERE id='rticpz-private-media') IS DISTINCT FROM ARRAY['video/mp4','video/webm','video/quicktime','video/3gpp','image/jpeg','image/png','image/webp','image/heic','image/heif','audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/x-wav','audio/ogg','audio/flac']::text[] THEN RAISE EXCEPTION 'Private media MIME allowlist does not match migration 017'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='rticpz_auth_user_created' AND NOT tgisinternal) THEN RAISE EXCEPTION 'Auth bootstrap trigger missing'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='rticpz_auth_verification_updated' AND NOT tgisinternal) THEN RAISE EXCEPTION 'Auth verification trigger missing'; END IF;
             IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.media'::regclass) THEN RAISE EXCEPTION 'Media RLS not enabled'; END IF;
