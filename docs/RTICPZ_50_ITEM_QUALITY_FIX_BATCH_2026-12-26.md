@@ -83,3 +83,9 @@ Live Supabase project and migrations through 016 are confirmed. The GitHub repos
 - This push should trigger Server CI. The migration is tested in the isolated CI fixture only; this does **not** apply migration 017 to the live Supabase project.
 - Android build #346 for MIME client validation: SUCCESS. Server CI #84 for the earlier migration source: SUCCESS, but it did not execute migration 017 before this workflow correction.
 - Next: verify the new Server CI run, then continue migration-source reconciliation and owner-only real-device E2E. Do not mark public upload/publishing or release complete.
+
+## Upload failure cleanup hardening — 2026-12-26
+- Updated `CloudDataActivity.kt`: when Storage accepts a private object but the following `public.media` metadata insert fails, the client now attempts an authenticated DELETE of that exact owner-scoped object path.
+- UI reports whether cleanup succeeded; if cleanup fails it retains the object path and HTTP result for manual review rather than claiming success.
+- Commit: `0f0f719356ad360b475598783f8b3a8dbedcd92d`.
+- Android CI is expected to run for this source change. This is not yet device-verified; confirm the Storage DELETE policy allows the authenticated owner to remove only their own object.
