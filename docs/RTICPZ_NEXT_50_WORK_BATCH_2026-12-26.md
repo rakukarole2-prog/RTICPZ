@@ -29,12 +29,12 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 22. [x] Verify login failure does not retain stale access/refresh tokens.
 23. [x] Verify refresh failure clears invalid session material safely.
 24. [x] Verify refresh-token rotation is persisted atomically.
-25. [ ] Verify logout clears local session even when server is unreachable.
+25. [x] Verify logout clears local session even when server is unreachable.
 26. [ ] Verify logout server revocation against a real test account.
 27. [x] Ensure password fields are cleared after every auth outcome.
-28. [ ] Prevent multiple concurrent auth actions from racing the session store.
+28. [x] Prevent multiple concurrent auth actions from racing the session store.
 29. [ ] Verify account identity returned by Auth matches stored internal user mapping.
-30. [ ] Add user-facing recovery state for expired or revoked sessions.
+30. [x] Add user-facing recovery state for expired or revoked sessions.
 
 ## Database and authorization correctness
 31. [ ] Recover exact live migration SQL sources 006–016.
@@ -79,3 +79,10 @@ Rule: exactly 50 numbered tasks in this batch. Do not count documentation items 
 - Commit `43e4368071c3e3eefcbcca51588404538f230e28`: refresh response now requires a valid access token, rotated refresh token and UUID user identity; account identity must match the stored identity; token rotation is committed synchronously as one encrypted-preferences edit, and local session is cleared if the save fails.
 - Commit `120de8544cd9feb5e97385553d474d2b6408f5bd`: login now validates the returned Auth user UUID and requires both access and refresh tokens before saving the session; the complete session is committed synchronously, and a failed save clears partial session state.
 - These are source-level safeguards. They still require CI and live Supabase Auth/device verification.
+
+
+## Session lifecycle and network cleanup follow-up
+- Commit `77ff94a74dbf2ac0ecf32c055fc5fcfcc272a597`: serialize login, refresh and logout operations with a shared in-flight guard; authenticated API HTTP 401 clears the local session and surfaces a re-login message.
+- Commit `1444741fec2539089036ea4bf0c7599ca3916794`: central REST request helper now disconnects its HTTP connection in a finally block on success and exceptions; authenticated 401 responses clear the local session.
+- Local logout clears the session after the server request callback, including server/network failure responses. Real server revocation still needs a test account.
+- CI results for commits `77ff94a` and `1444741` must be checked. No live Supabase or physical-device validation is claimed.
