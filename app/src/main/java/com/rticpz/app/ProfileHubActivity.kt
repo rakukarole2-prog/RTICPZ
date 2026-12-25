@@ -117,12 +117,42 @@ class ProfileHubActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data?.data == null) return
-        val uri = data.data!!
-        val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        if (flags != 0) try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
-        val key = if (requestCode == requestCover) "cover_photo_uri" else "profile_photo_uri"
-        prefs.edit().putString(key, uri.toString()).apply()
-        render()
+        val sourceUri = data.data!!
+        val mime = contentResolver.getType(sourceUri).orEmpty()
+        if (!mime.startsWith("image/")) {
+            toast("Please choose an image file.")
+            return
+        }
+        try {
+            val directory = java.io.File(filesDir, "profile_media")
+            if (!directory.exists() && !directory.mkdirs()) throw java.io.IOException("Could not create profile image storage.")
+            val fileName = if (requestCode == requestCover) "cover_\${System.currentTimeMillis()}.img" else "avatar_\${System.currentTimeMillis()}.img"
+            val destination = java.io.File(directory, fileName)
+            var totalBytes = 0L
+            contentResolver.openInputStream(sourceUri)?.use { input ->
+                java.io.FileOutputStream(destination).use { output ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        totalBytes += count
+                        if (totalBytes > 10L * 1024L * 1024L) throw java.io.IOException("Image must be 10 MB or smaller.")
+                        output.write(buffer, 0, count)
+                    }
+                }
+            } ?: throw java.io.IOException("Could not read the selected image.")
+            if (totalBytes == 0L) throw java.io.IOException("The selected image is empty.")
+            val key = if (requestCode == requestCover) "cover_photo_uri" else "profile_photo_uri"
+            val oldPath = prefs.getString(key, null)
+            prefs.edit().putString(key, destination.absolutePath).apply()
+            if (!oldPath.isNullOrBlank() && oldPath.startsWith(directory.absolutePath + java.io.File.separator)) {
+                runCatching { java.io.File(oldPath).delete() }
+            }
+            render()
+            toast("Image saved on this device.")
+        } catch (error: Exception) {
+            toast(error.message ?: "Could not save this image. Please choose it again.")
+        }
     }
 
     private fun edit(label: String, key: String, multi: Boolean = false): EditText {
