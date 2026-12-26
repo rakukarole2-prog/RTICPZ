@@ -156,7 +156,12 @@ jobs:
                   WHERE i.indrelid = con.conrelid
                     AND i.indisvalid
                     AND i.indisready
-                    AND (i.indkey::smallint[])[0:cardinality(con.conkey)-1] = con.conkey
+                    AND i.indnkeyatts >= cardinality(con.conkey)
+                    AND NOT EXISTS (
+                      SELECT 1
+                      FROM generate_subscripts(con.conkey, 1) AS key_position(position)
+                      WHERE i.indkey[key_position.position - 1] <> con.conkey[key_position.position]
+                    )
                 )
             ) THEN
               RAISE EXCEPTION 'A public foreign key is missing a leading-column supporting index';
