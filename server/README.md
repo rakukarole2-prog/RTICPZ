@@ -38,3 +38,9 @@ The API binds to localhost by default; it is not configured here as a public pro
 - Keep public users, ads, gifts, purchases, payouts and memberships disabled during private owner testing.
 
 Never put service-role keys, database passwords, JWT signing secrets, OTPs or recovery codes in the Android app, source control or chat.
+## Live media contract audit — 2026-12-26
+
+- Read-only inspection of the live `public.media` schema confirmed that the Ktor completion insert supplies all non-default required fields (`owner_id`, `media_type`, `storage_key`, `mime_type`, `size_bytes`, `title`, `description`, `visibility`, and `rights_confirmed`). Remaining required fields have database defaults: empty tags, general audience, all-age restriction, comments/sharing enabled, remix/AI label disabled, and `processing_status=pending`.
+- Both `rticpz-media` and `rticpz-private-media` are confirmed private, capped at 100 MiB, with the same explicit video/photo/audio MIME allowlist.
+- Live Storage object policies restrict authenticated read/insert/update/delete operations to the caller's own first path segment. The Ktor signed-upload path uses the authenticated Supabase Auth user UUID as that segment; media metadata uses the mapped internal RTICPZ user UUID.
+- These checks validate schema and policy alignment only. No real object upload, playback, Ktor public deployment, or end-to-end Android upload has been demonstrated.
