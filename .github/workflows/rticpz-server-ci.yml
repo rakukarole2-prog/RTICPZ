@@ -59,6 +59,8 @@ jobs:
           PY
       - name: Check migration source integrity
         run: python3 scripts/check_migration_sources.py
+      - name: Check Android, API and Storage media contract
+        run: python3 scripts/check_media_contract.py
       - name: Apply initial RTICPZ schema
         env:
           PGPASSWORD: ci_only_password
