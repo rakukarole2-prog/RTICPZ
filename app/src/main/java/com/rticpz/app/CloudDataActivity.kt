@@ -352,6 +352,7 @@ class CloudDataActivity : Activity() {
      val body=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(5000)}?:""
      if(code in 200..299){
       val json=JSONObject(body)
+      require(json.optString("media_id")==mediaId){"Playback response media ID did not match the selected item."}
       playbackUrl=json.optString("playback_url","")
       val uri=java.net.URI(playbackUrl)
       val project=java.net.URI(projectBase())
@@ -360,6 +361,7 @@ class CloudDataActivity : Activity() {
      }else message="Private playback unavailable (HTTP $code): $body"
     }finally{conn.disconnect()}
    }catch(e:Exception){message=e.message?:"Private playback request failed."}
+   if(code==401)clearSession()
    runOnUiThread{
     if(code in 200..299&&playbackUrl.isNotBlank()){
      val mime=when(mediaType.lowercase()){"video"->"video/*";"photo","image"->"image/*";"audio"->"audio/*";else->"*/*"}
