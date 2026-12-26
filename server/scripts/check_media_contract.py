@@ -50,8 +50,8 @@ checks = {
 # and the Ktor signed-upload API. These are source checks, not live upload tests.
 api_init = api_text.split('post("/media/uploads")', 1)[1].split('post("/media/uploads/complete")', 1)[0]
 api_complete = api_text.split('post("/media/uploads/complete")', 1)[1].split('post("/media/{mediaId}/reports")', 1)[0]
-android_upload = android_text.split("private fun uploadPrivateMedia()", 1)[1].split("private fun listCloudMedia()", 1)[0]
 android_api_upload = android_text.split("private fun uploadViaRticpzApi()", 1)[1].split("private fun listCloudMedia()", 1)[0]
+android_upload = android_api_upload
 checks.update({
     "Ktor upload initialization requires authenticated identity": "authenticatedIdentity(call)" in api_init,
     "Ktor upload initialization binds object path to Auth UID": '${identity.authUserId}/$mediaId.' in api_init,
@@ -64,7 +64,7 @@ checks.update({
     "Ktor completion requires explicit rights confirmation": 'input.opt("rights_confirmed") != true' in api_complete,
     "Ktor completion creates private pending media metadata": '.put("visibility", "private")' in api_complete and '"processing_status", "pending"' in api_complete,
     "Android validates media signature before upload": "verifySelectedMedia(uri)" in android_upload,
-    "Android upload requires a signed-in bearer token": 'setRequestProperty("Authorization","Bearer "+token())' in android_upload,
+    "Android API upload requires a signed-in bearer token": 'setRequestProperty("Authorization","Bearer "+access)' in android_upload,
     "Android upload disables object overwrite": 'setRequestProperty("x-upsert","false")' in android_upload,
     "Android upload writes only to the private media bucket": "/storage/v1/object/rticpz-private-media/" in android_upload,
     "Android metadata records explicit rights confirmation": '.put("rights_confirmed",true)' in android_upload,
