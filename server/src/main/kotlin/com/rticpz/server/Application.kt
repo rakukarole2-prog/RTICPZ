@@ -338,6 +338,41 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                get("/notifications") {
+                    authenticated(call) { token, uid ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "notification_pagination_out_of_range"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/notifications?select=id,category,title,body,payload,read_at,created_at&user_id=eq.$uid&order=created_at.desc,id.desc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                patch("/notifications/{notificationId}/read") {
+                    authenticated(call) { token, uid ->
+                        val notificationId = call.parameters["notificationId"].orEmpty()
+                        val validId = runCatching { UUID.fromString(notificationId).toString() == notificationId.lowercase() }.getOrDefault(false)
+                        if (!validId) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "notification_id_invalid"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put("read_at", java.time.Instant.now().toString())
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/notifications?id=eq.$notificationId&user_id=eq.$uid&read_at=is.null",
+                                "PATCH", token, payload.toString(), "return=representation"
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
                 get("/feed") {
                     authenticated(call) { token, _ ->
                         val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
