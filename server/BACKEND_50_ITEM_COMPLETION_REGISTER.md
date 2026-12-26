@@ -119,3 +119,11 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - Route inventory confirms health/readiness, profile/settings, feed, upload init/complete, owner playback preview, reports, connect/disconnect, comments and reactions routes. Publish/unpublish, search, comment update, notifications, metrics and moderation runtime are not complete.
 - Deployment audit: repository workflow has no deployment job; Docker Compose binds API and database to localhost for development. No production API deployment or live Auth users exist.
 - No live database, Storage policy, or data mutations were performed.
+
+
+## Batch checkpoint — 2026-12-27 (legacy upload path cleanup)
+- Removed the unreferenced 5.3 KB `uploadPrivateMedia()` implementation from Android `CloudDataActivity.kt`; a full-file reference scan returned zero remaining references. The visible upload action still calls `uploadViaRticpzApi()`, which requires a configured real HTTPS API origin and fails closed when absent.
+- This is a cleanup-only source change; no live Supabase or Storage data was changed. It does not make upload available until the Ktor API is deployed and configured.
+- Server CI `52010594901` passed for the preceding source checkpoint. The validation runs for the cleanup commit `f24bb89466d16420a9db2aec77694405e49b6bcc` are still in progress: Android Build `52010760722` and Server CI `52010760696`. Do not mark this cleanup CI-verified until Android Build completes successfully.
+- The earlier Android/Server runs `52010501237` and `52010594901` succeeded; the draft PR #5 remains unmerged.
+- The 50-item task register remains honest: source/fixture checks are not live Auth/Storage E2E. Publish/unpublish, search, notifications, creator metrics, live two-account tests, production deployment, and exact live migration sources 010–015 remain open or blocked.
