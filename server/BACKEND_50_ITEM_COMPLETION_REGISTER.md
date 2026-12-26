@@ -86,3 +86,11 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - Added `server/scripts/check_migration_sources.py` and wired it into Server CI. It verifies the 13 canonical checked-in migration files, rejects duplicate three-digit prefixes, checks CI applies each checked-in file, and explicitly preserves the unrecovered 010–015 gap without inventing SQL or replaying live history.
 - The migration-source guard and workflow changes were committed as `4c671d7f9031c98f0c5990643fb7534895b848eb` and `46eb214cbe009aa67a815c37acc743da2301d473`; CI runs #133 and #134 were still in progress at last check, so the new guard is not yet marked verified.
 - Live read-only catalog audit: all 27 public tables have RLS enabled; every public-schema foreign key has a supporting index. No database changes were made. Query-plan review is still open.
+
+
+## Bounded API payload batch (2026-12-26)
+- Added a 16 KiB maximum request-body reader to all seven authenticated JSON write/report routes. Oversized or incomplete bodies are rejected with HTTP 413 before JSON parsing.
+- Replaced the Supabase gateway's unbounded response-body read with a 12 KiB bounded read to cap per-request memory use.
+- Source commit: `c2d08897a019b0521eee1c0a90472277dcd6b0dc`.
+- GitHub Actions run #137 was queued immediately after commit; Kotlin compile and workflow validation are pending. Do not mark this batch CI-verified until the run completes successfully.
+- This change is source-side hardening only; it does not deploy the Ktor API or change live Supabase data.
