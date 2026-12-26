@@ -30,7 +30,7 @@ limits_text = limits_migration.read_text(encoding="utf-8")
 limit_bytes = 104857600
 checks = {
     "Android rejects files over 100 MiB": "100L*1024*1024" in android_text,
-    "Android streaming loop enforces 100 MiB": "streamedBytes>100L*1024*1024" in android_text,
+    "Android signed-upload streaming loop enforces 100 MiB": "sent>100L*1024*1024" in android_api_upload,
     "Android validates HEIC and HEIF ISO-BMFF signatures": '"image/heic","image/heif"->' in android_text and '"ftyp"' in android_text and '"mif1","msf1"' in android_text,
     "API and Storage allow HEIC and HEIF": all(mime in api_text and mime in limits_text for mime in ("image/heic", "image/heif")),
     "API upload-init enforces 100 MiB": "sizeBytes !in 1L..104857600L" in api_text,
@@ -71,7 +71,7 @@ checks.update({
     "Android validates media signature before upload": "verifySelectedMedia(uri)" in android_upload,
     "Android API upload requires a signed-in bearer token": 'setRequestProperty("Authorization","Bearer "+access)' in android_upload,
     "Android upload disables object overwrite": 'setRequestProperty("x-upsert","false")' in android_upload,
-    "Android upload writes only to the private media bucket": "/storage/v1/object/rticpz-private-media/" in android_upload,
+    "Android upload writes only to the private media bucket": '/storage/v1/object/upload/sign/rticpz-private-media/' in android_api_upload,
     "Android metadata records explicit rights confirmation": '.put("rights_confirmed",true)' in android_upload,
     "Android private upload calls the Ktor upload-init route": '/v1/media/uploads' in android_api_upload,
     "Android private upload calls the Ktor completion route": '/v1/media/uploads/complete' in android_api_upload,
