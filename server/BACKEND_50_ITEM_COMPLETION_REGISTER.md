@@ -35,7 +35,7 @@ Rule: a task is complete only with source change plus an appropriate automated o
 23. Test owner B cannot read owner A object — OPEN
 24. Test owner A can delete own object — OPEN
 25. Test owner B cannot delete owner A object — OPEN
-26. Verify storage MIME and file-size enforcement — PARTIAL (live private-bucket MIME allowlist and 100 MiB caps verified read-only; new CI contract guard passes; live upload-size E2E pending)
+26. Verify storage MIME and file-size enforcement — PARTIAL (live private-bucket MIME allowlist and 100 MiB caps verified read-only; cross-layer CI guard passes; Android HEIC/HEIF signature validation added in commit 7144f6d; Android Build #362 and server CI #151 pending at last check; live upload-size E2E pending)
 27. Verify metadata insert is atomic/recoverable after upload — OPEN
 28. Add orphan-object cleanup job — OPEN
 29. Add media scan/moderation processing — OPEN
