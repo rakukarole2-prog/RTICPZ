@@ -35,7 +35,7 @@ Rule: a task is complete only with source change plus an appropriate automated o
 23. Test owner B cannot read owner A object — OPEN
 24. Test owner A can delete own object — OPEN
 25. Test owner B cannot delete owner A object — OPEN
-26. Verify storage MIME and file-size enforcement — PARTIAL (live private-bucket MIME allowlist applied; CI contract checks pass; live upload-size E2E pending)
+26. Verify storage MIME and file-size enforcement — PARTIAL (live private-bucket MIME allowlist and 100 MiB caps verified read-only; new CI contract guard passes; live upload-size E2E pending)
 27. Verify metadata insert is atomic/recoverable after upload — OPEN
 28. Add orphan-object cleanup job — OPEN
 29. Add media scan/moderation processing — OPEN
@@ -100,3 +100,12 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - Investigated run #136 failure from its job log: the new FK-index check used a PostgreSQL array cast/slice comparison that did not correctly account for index catalog key representation and reported a false missing-index result in the disposable CI database.
 - Replaced it with an explicit leading-key comparison using `indnkeyatts` and `generate_subscripts(con.conkey, 1)`; no live database was changed.
 - Workflow correction commit: `42d5d0e82779955c923263d1226624b66875a14a`. New CI run is pending; do not treat the gate as passed until rerun succeeds.
+
+
+## Media contract CI verification (2026-12-26)
+- Added a static cross-layer guard covering Android upload size checks, Ktor init/completion limits, private bucket IDs, both bucket migrations, and the example environment configuration.
+- Wired the guard into Server CI. Workflow run #148 completed successfully; its build-server job passed all 18 steps, including Kotlin build, migration fixture application, two-account RLS smoke test, media contract guard and Compose validation.
+- Run #147 (guard source commit) and #148 (workflow integration) both completed successfully.
+- This confirms source/fixture consistency only. It does not prove a live file upload, Android-to-Ktor integration, API production deployment, malware scanning, media processing or playback.
+- Live read-only inspection reconfirmed both RTICPZ buckets are private, each has a 100 MiB size cap and the reviewed video/image/audio MIME allowlist. Owner-folder Storage policies remain in place.
+- The Android app currently uses direct authenticated Supabase Storage upload; Ktor signed-upload routes exist but are not yet integrated into the Android upload flow.
