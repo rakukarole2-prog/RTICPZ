@@ -146,7 +146,7 @@ jobs:
           SQL
       - name: Verify foreign-key index coverage when source migration is recovered
         run: |
-          if [ -f server/db/migrations/012_index_uncovered_foreign_keys.sql ]; then
+          if [ -f db/migrations/012_index_uncovered_foreign_keys.sql ]; then
             echo "::notice::Exact migration 012 source is present; its migration is applied by the fixture migration loop."
           else
             echo "::warning::FK index coverage is deferred: exact live migration 012 source is not tracked. The live project was separately checked read-only; restore trusted migration 012 before asserting this gate in the clean-install fixture."
