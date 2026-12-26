@@ -60,3 +60,12 @@ Never put service-role keys, database passwords, JWT signing secrets, OTPs or re
 - The Android cloud media list exposes a private preview action and validates the HTTPS Supabase project host, private bucket path, media ID, and maximum expiry before opening the link with a compatible device app. This is an external viewer handoff, not an embedded RTICPZ player.
 - Server CI #172 and Android Build #368 passed compilation, source-contract, lint/unit, APK archive, and APK signature checks. The APK artifact is a debug build; passing CI does not establish production signing, API deployment, live Auth/Storage playback, or release readiness.
 - The implementation remains in draft PR #5 and is not merged into `main`.
+
+
+## API deployment and route-surface audit — 2026-12-27
+
+- Read-only route enumeration of the current Ktor Application.kt found 18 implemented HTTP routes: liveness/readiness, own profile/settings, private feed query, private upload initialization/completion, owner-only private playback URL, media reports, Connect/Disconnect, comments read/create/delete, and BOOM/BOOMER reaction add/remove.
+- OpenAPI currently describes additional planned endpoints that are not implemented as Ktor routes: registration/verification/session lifecycle, account export/deletion, public profile, user block, media publish/update/delete, public feed/search, reports/appeals, notifications, creator analytics/eligibility/ledger/payout profile, and ad campaigns. Treat the OpenAPI file as a design contract, not proof those routes exist.
+- The Android API base URL is intentionally blank by default and the upload flow fails closed until a real HTTPS Ktor origin is configured. No production API origin or hosting provider deployment has been verified; no deployment was attempted because a provider account, production secrets, and an approved deployment target are not available in the repository evidence.
+- Android source still contains an unreferenced legacy direct-Storage upload method (uploadPrivateMedia; declaration only, no call sites found). The active upload button calls the Ktor-mediated signed-upload flow. Keep the legacy method classified as cleanup debt until it can be removed with a tested change; do not treat it as an active path.
+- Latest validation triggered by the checkpoint commit is still running: Android Build 52010501237 and Server CI 52010501299. Do not mark these runs successful until their final conclusions are reported.
