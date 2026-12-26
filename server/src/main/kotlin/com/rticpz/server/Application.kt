@@ -680,6 +680,51 @@ fun main() {
                     }
                 }
 
+                post("/media/{mediaId}/publish") {
+                    authenticatedIdentity(call) { token, identity ->
+                        val mediaId = call.parameters["mediaId"].orEmpty()
+                        val validId = runCatching { UUID.fromString(mediaId).toString() == mediaId.lowercase() }.getOrDefault(false)
+                        if (!validId) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "media_id_invalid"))
+                            return@authenticatedIdentity
+                        }
+                        val requestBody = call.receiveBoundedText(4096)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticatedIdentity
+                        }
+                        val input = jsonObject(requestBody)
+                        if (input == null) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_publish_payload"))
+                            return@authenticatedIdentity
+                        }
+                        val visibility = input.optString("visibility", "public").lowercase()
+                        if (visibility !in setOf("public", "unlisted")) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "publish_visibility_invalid"))
+                            return@authenticatedIdentity
+                        }
+                        val payload = JSONObject()
+                            .put("visibility", visibility)
+                            .put("published_at", java.time.Instant.now().toString())
+                        val published = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/media?id=eq.$mediaId&owner_id=eq.${identity.internalId}&processing_status=eq.ready&rights_confirmed=eq.true&deleted_at=is.null",
+                                "PATCH", token, payload.toString(), "return=representation"
+                            )
+                        }
+                        if (published.status !in 200..299) {
+                            call.respondText(published.body, ContentType.Application.Json, HttpStatusCode.fromValue(published.status))
+                            return@authenticatedIdentity
+                        }
+                        val rows = runCatching { JSONArray(published.body) }.getOrNull()
+                        if (rows == null || rows.length() == 0) {
+                            call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "media_not_owned_or_not_publishable"))
+                            return@authenticatedIdentity
+                        }
+                        call.respondText(published.body, ContentType.Application.Json, HttpStatusCode.OK)
+                    }
+                }
+
                 post("/media/{mediaId}/reports") {
                     authenticated(call) { token, uid ->
                         val mediaId = call.parameters["mediaId"]
