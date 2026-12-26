@@ -200,8 +200,11 @@ paths:
       responses: {'200': {description: Updated notification}, '400': {description: Invalid notification ID}, '401': {description: Authentication required}}
   /creator/analytics:
     get:
-      summary: Return server-calculated verified metrics only
-      responses: {'200': {description: Analytics}}
+      summary: Return own server-calculated creator metrics
+      parameters:
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {in: query, name: offset, required: false, schema: {type: integer, minimum: 0, maximum: 10000}}
+      responses: {'200': {description: Own creator metrics page}, '400': {description: Invalid pagination}, '401': {description: Authentication required}}
   /creator/eligibility:
     get:
       summary: Read creator program eligibility
@@ -212,8 +215,11 @@ paths:
       responses: {'202': {description: Review pending}}
   /creator/ledger:
     get:
-      summary: Read verified creator ledger
-      responses: {'200': {description: Ledger}}
+      summary: Read own creator ledger entries
+      parameters:
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {in: query, name: offset, required: false, schema: {type: integer, minimum: 0, maximum: 10000}}
+      responses: {'200': {description: Own ledger page}, '400': {description: Invalid pagination}, '401': {description: Authentication required}}
   /creator/payout-profile:
     put:
       summary: Submit payout verification via approved provider
