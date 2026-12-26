@@ -66,6 +66,9 @@ jobs:
       - name: Check notification API contract
         working-directory: server
         run: python3 scripts/check_notifications_contract.py
+      - name: Check creator API contract
+        working-directory: server
+        run: python3 scripts/check_creator_contract.py
       - name: Apply initial RTICPZ schema
         env:
           PGPASSWORD: ci_only_password
