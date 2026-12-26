@@ -32,7 +32,7 @@ The API binds to localhost by default; it is not configured here as a public pro
 
 - The CI database is disposable. CI does not provision or migrate the owner's live Supabase project.
 - Refresh-token rotation/revocation, account recovery and a complete production-grade session lifecycle are not complete.
-- Private media upload is a single-request owner-test path with a 100 MB cap. Android is wired to the signed-upload initialization and completion routes, but the Ktor API is not deployed as a public service. Processing, malware scanning, transcoding, thumbnails, playback delivery, publishing and CDN are not implemented.
+- Private media upload is a single-request owner-test path with a 100 MB cap. Android is wired to signed-upload initialization and completion, but the Ktor API is not deployed as a public service. Processing, malware scanning, transcoding, thumbnails, public playback delivery, publishing and CDN are not implemented. An authenticated owner-only preview endpoint now issues a five-minute signed URL only for the owner's private, ready, non-deleted media; this is not public feed playback and has not been verified end-to-end on a live deployed API.
 - Feed/comments/reactions endpoints are starter private-test APIs, not a complete social platform. Online search, recommendations, Connect/subscriptions, notifications, moderation workflows and creator analytics are not end-to-end complete.
 - Rate limiting, robust abuse prevention, export/deletion workflows, backup/restore drills and independent security review remain release gates.
 - Keep public users, ads, gifts, purchases, payouts and memberships disabled during private owner testing.
@@ -51,3 +51,11 @@ Never put service-role keys, database passwords, JWT signing secrets, OTPs or re
 - Server CI #157 passed after a preceding #156 run exposed one stale source-contract assertion that still expected the old token-less implementation. The assertion was updated to test the signed-token behavior. Server CI #158 subsequently passed.
 - Android Build #364 and Build #365 passed for the API integration and signed-token URL handling changes.
 - These are compile and source-contract checks only. The Ktor API has not been deployed and no real device upload or playback has been verified.
+
+
+## Private owner playback preview — 2026-12-26
+
+- `GET /v1/media/{mediaId}/playback-url` is available in the feature branch. It requires a valid Supabase Auth bearer token, confirms the media belongs to the caller's mapped RTICPZ user, rejects deleted/non-private/non-ready records, verifies the Storage object path starts with the caller's Auth UUID, and requests a five-minute signed URL from the private `rticpz-private-media` bucket.
+- The Android cloud media list exposes a private preview action and validates the HTTPS Supabase project host, private bucket path, media ID, and maximum expiry before opening the link with a compatible device app. This is an external viewer handoff, not an embedded RTICPZ player.
+- Server CI #172 and Android Build #368 passed compilation, source-contract, lint/unit, APK archive, and APK signature checks. The APK artifact is a debug build; passing CI does not establish production signing, API deployment, live Auth/Storage playback, or release readiness.
+- The implementation remains in draft PR #5 and is not merged into `main`.
