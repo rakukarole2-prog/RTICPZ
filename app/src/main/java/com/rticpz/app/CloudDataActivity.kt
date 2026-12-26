@@ -226,6 +226,7 @@ class CloudDataActivity : Activity() {
    "image/jpeg"->starts(0xff,0xd8,0xff)
    "image/png"->starts(0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a)
    "image/webp"->headerLength>=12&&String(header,0,4,Charsets.US_ASCII)=="RIFF"&&String(header,8,4,Charsets.US_ASCII)=="WEBP"
+   "image/heic","image/heif"->headerLength>=12&&String(header,4,4,Charsets.US_ASCII)=="ftyp"&&String(header,8,4,Charsets.US_ASCII) in setOf("heic","heix","hevc","hevx","mif1","msf1")
    "video/mp4","video/quicktime","video/3gpp","audio/mp4"->headerLength>=12&&String(header,4,4,Charsets.US_ASCII)=="ftyp"
    "video/webm"->starts(0x1a,0x45,0xdf,0xa3)
    "audio/mpeg"->starts(0x49,0x44,0x33)||(headerLength>=2&&(header[0].toInt() and 0xff)==0xff&&(header[1].toInt() and 0xe0)==0xe0)
