@@ -355,6 +355,33 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                get("/search") {
+                    authenticated(call) { token, _ ->
+                        val rawQuery = call.request.queryParameters["q"]?.trim().orEmpty()
+                        val query = rawQuery
+                            .replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ")
+                            .replace(Regex("\\s+"), " ")
+                            .trim()
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (query.length !in 2..80 || limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "search_parameters_invalid"))
+                            return@authenticated
+                        }
+                        val encodedFilter = java.net.URLEncoder.encode(
+                            "or=(title.ilike.*$query*,description.ilike.*$query*)",
+                            Charsets.UTF_8.name()
+                        )
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/media?select=id,owner_id,media_type,title,description,thumbnail_storage_key,created_at,published_at&visibility=eq.public&processing_status=eq.ready&deleted_at=is.null&$encodedFilter&order=published_at.desc,id.desc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+
                 post("/media/uploads") {
                     authenticatedIdentity(call) { token, identity ->
                         val requestBody = call.receiveBoundedText(16_384)
