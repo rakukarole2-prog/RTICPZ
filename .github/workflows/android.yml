@@ -84,6 +84,26 @@ jobs:
             exit 1
           fi
 
+      - name: Verify private playback client contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("app/src/main/java/com/rticpz/app/CloudDataActivity.kt").read_text(encoding="utf-8")
+          checks = {
+              "private preview action is present": 'text="Preview privately"' in source,
+              "playback uses authenticated API route": '"/v1/media/"+mediaId+"/playback-url"' in source,
+              "bearer token is sent": 'setRequestProperty("Authorization","Bearer "+access)' in source,
+              "publishable key is sent": 'setRequestProperty("apikey",clientKey)' in source,
+              "only private bucket signed URLs are accepted": '"/storage/v1/object/sign/rticpz-private-media/"' in source,
+              "playback expiry is bounded to five minutes": 'optInt("expires_in_seconds") in 1..300' in source,
+              "HTTPS host matches configured Supabase project": 'uri.host==project.host' in source and 'uri.scheme=="https"' in source,
+          }
+          for name, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + name)
+          if not all(checks.values()):
+              raise SystemExit("Private playback client contract failed")
+          print(f"Private playback client contract verified: {len(checks)} checks")
+          PY
       - name: Run Android lint and unit tests
         run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest
 
