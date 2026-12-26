@@ -94,3 +94,9 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - Source commit: `c2d08897a019b0521eee1c0a90472277dcd6b0dc`.
 - GitHub Actions run #137 was queued immediately after commit; Kotlin compile and workflow validation are pending. Do not mark this batch CI-verified until the run completes successfully.
 - This change is source-side hardening only; it does not deploy the Ktor API or change live Supabase data.
+
+
+## CI FK-index assertion correction (2026-12-26)
+- Investigated run #136 failure from its job log: the new FK-index check used a PostgreSQL array cast/slice comparison that did not correctly account for index catalog key representation and reported a false missing-index result in the disposable CI database.
+- Replaced it with an explicit leading-key comparison using `indnkeyatts` and `generate_subscripts(con.conkey, 1)`; no live database was changed.
+- Workflow correction commit: `42d5d0e82779955c923263d1226624b66875a14a`. New CI run is pending; do not treat the gate as passed until rerun succeeds.
