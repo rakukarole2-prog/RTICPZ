@@ -50,9 +50,14 @@ checks = {
 # and the Ktor signed-upload API. These are source checks, not live upload tests.
 api_init = api_text.split('post("/media/uploads")', 1)[1].split('post("/media/uploads/complete")', 1)[0]
 api_complete = api_text.split('post("/media/uploads/complete")', 1)[1].split('post("/media/{mediaId}/reports")', 1)[0]
+search_route = api_text.split('get("/search")', 1)[1].split('post("/media/uploads")', 1)[0]
 android_api_upload = android_text.split("private fun uploadViaRticpzApi()", 1)[1].split("private fun listCloudMedia()", 1)[0]
 android_upload = android_api_upload
 checks.update({
+    "Search requires authenticated access": "authenticated(call)" in search_route,
+    "Search bounds query length and pagination": "query.length !in 2..80" in search_route and "limit !in 1..50" in search_route and "offset !in 0..10_000" in search_route,
+    "Search limits results to ready public media": "visibility=eq.public" in search_route and "processing_status=eq.ready" in search_route and "deleted_at=is.null" in search_route,
+    "Search uses a fixed allowlisted title/description filter": "title.ilike.*$query*" in search_route and "description.ilike.*$query*" in search_route,
     "Ktor upload initialization requires authenticated identity": "authenticatedIdentity(call)" in api_init,
     "Ktor upload initialization binds object path to Auth UID": '${identity.authUserId}/$mediaId.' in api_init,
     "Ktor upload initialization uses private signed-upload endpoint": "/storage/v1/object/upload/sign/rticpz-private-media/" in api_init,
