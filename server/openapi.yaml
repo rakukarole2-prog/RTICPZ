@@ -126,8 +126,21 @@ paths:
       responses: {'202': {description: Deletion queued}}
   /media/{mediaId}/publish:
     post:
-      summary: Publish eligible processed media
-      responses: {'200': {description: Published}, '409': {description: Policy or processing gate}}
+      summary: Publish own processed media after rights and readiness gates
+      parameters:
+        - in: path
+          name: mediaId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                visibility: {type: string, enum: [public, unlisted], default: public}
+      responses: {'200': {description: Published media}, '400': {description: Invalid ID or visibility}, '401': {description: Authentication required}, '409': {description: Not owned, not ready, or rights gate failed}}
   /feed:
     get:
       security: []
