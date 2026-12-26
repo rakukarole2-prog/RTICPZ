@@ -98,6 +98,22 @@ paths:
     post:
       summary: Finalize upload and queue validation/transcoding
       responses: {'202': {description: Processing queued}}
+  /media/{mediaId}/playback-url:
+    get:
+      summary: Create a five-minute signed URL for the owner's private, processed media only
+      description: Requires bearer authentication. The server verifies owner identity, private visibility, ready processing status and a caller-owned Storage path before signing. This route does not grant public feed playback.
+      parameters:
+        - in: path
+          name: mediaId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Short-lived private playback URL
+        '404':
+          description: Media is not owned, private, available or processed
+        '401':
+          description: Authentication required
   /media/{mediaId}:
     get:
       summary: Read media metadata after privacy and age checks
