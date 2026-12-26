@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: rticpz
       POSTGRES_USER: rticpz
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-local_only_change_me}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in server/.env before starting}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -25,7 +25,7 @@ services:
       PORT: 8080
       JDBC_URL: jdbc:postgresql://postgres:5432/rticpz
       DB_USER: rticpz
-      DB_PASSWORD: ${DATABASE_PASSWORD:-local_only_change_me}
+      DB_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in server/.env before starting}
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
     ports:
