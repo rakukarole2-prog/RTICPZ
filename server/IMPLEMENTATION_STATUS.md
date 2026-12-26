@@ -60,3 +60,10 @@
 - Added authenticated `DELETE /v1/comments/{commentId}` route. It validates UUID and delegates deletion through caller's Supabase JWT; database RLS `comments_delete_self` restricts deletion to comment author.
 - Existing comment listing now has bounded pagination and deterministic ordering; comment creation validates body length.
 - GitHub source was re-read after commit and route presence verified. CI run is pending/has not yet been observed for this commit; do not treat as build-verified until workflow finishes.
+
+
+## API request/response bounds (2026-12-26)
+- Authenticated JSON write/report routes now cap request bodies at 16 KiB and return HTTP 413 for oversized bodies before parsing.
+- Supabase gateway response reads are capped at 12 KiB to bound per-request memory use.
+- Commit: `c2d08897a019b0521eee1c0a90472277dcd6b0dc`; GitHub Actions run #137 is queued, so CI validation is pending.
+- No live database mutation or API deployment was performed.
