@@ -132,6 +132,17 @@ private class SupabaseGateway {
         return "$base/storage/v1$relative"
     }
 
+    fun absoluteStorageSignedUrl(relative: String, storageKey: String): String? {
+        if (relative.length !in 1..8192 || storageKey.isBlank()) return null
+        val uri = runCatching { java.net.URI(relative) }.getOrNull() ?: return null
+        val expectedPath = "/object/sign/rticpz-private-media/$storageKey"
+        if (uri.isAbsolute || uri.rawAuthority != null || uri.rawUserInfo != null ||
+            uri.rawFragment != null || uri.rawPath != expectedPath ||
+            uri.rawQuery.isNullOrBlank() || uri.rawQuery.length > 4096 ||
+            uri.rawPath.contains("%")) return null
+        return "$base/storage/v1$relative"
+    }
+
     fun request(path: String, method: String, token: String, body: String? = null, prefer: String? = null): Upstream =
         execute(path, method, token, body, prefer)
 }
@@ -499,6 +510,66 @@ fun main() {
                             .put("upload_id", uploadId)
                             .put("processing_status", "pending")
                             .put("visibility", "private"))
+                    }
+                }
+
+                get("/media/{mediaId}/playback-url") {
+                    authenticatedIdentity(call) { token, identity ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
+                            return@authenticatedIdentity
+                        }
+
+                        // Owner-only private preview: do not issue public playback links here.
+                        val media = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/media?select=id,storage_key,mime_type,visibility,processing_status& id=eq.$mediaId&owner_id=eq.${identity.internalId}&deleted_at=is.null&limit=1".replace("& id=", "&id="),
+                                "GET", token
+                            )
+                        }
+                        if (media.status !in 200..299) {
+                            call.respondJson(HttpStatusCode.fromValue(media.status), JSONObject().put("error", "media_lookup_failed"))
+                            return@authenticatedIdentity
+                        }
+                        val row = try { JSONArray(media.body).let { if (it.length() == 1) it.getJSONObject(0) else null } }
+                            catch (_: Exception) { null }
+                        if (row == null || row.optString("visibility") != "private" ||
+                            row.optString("processing_status") != "ready") {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "private_media_not_available"))
+                            return@authenticatedIdentity
+                        }
+
+                        val storageKey = row.optString("storage_key", "")
+                        val objectName = storageKey.substringAfter('/', "")
+                        if (!storageKey.startsWith("${identity.authUserId}/") ||
+                            objectName.isBlank() || objectName.contains('/') ||
+                            storageKey.contains("..") || storageKey.contains('\\')) {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "private_media_not_available"))
+                            return@authenticatedIdentity
+                        }
+
+                        val signed = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/storage/v1/object/sign/rticpz-private-media/$storageKey",
+                                "POST", token, JSONObject().put("expiresIn", 300).toString()
+                            )
+                        }
+                        if (signed.status !in 200..299) {
+                            call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "private_playback_signing_failed"))
+                            return@authenticatedIdentity
+                        }
+                        val signedRelative = jsonObject(signed.body)?.optString("signedURL", "").orEmpty()
+                        val playbackUrl = gateway.absoluteStorageSignedUrl(signedRelative, storageKey)
+                        if (playbackUrl == null) {
+                            call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "private_playback_url_invalid"))
+                            return@authenticatedIdentity
+                        }
+                        call.respondJson(HttpStatusCode.OK, JSONObject()
+                            .put("media_id", mediaId)
+                            .put("mime_type", row.optString("mime_type"))
+                            .put("playback_url", playbackUrl)
+                            .put("expires_in_seconds", 300))
                     }
                 }
 
