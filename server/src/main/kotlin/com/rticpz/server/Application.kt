@@ -373,6 +373,51 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                get("/creator/analytics") {
+                    authenticated(call) { token, uid ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "creator_metrics_pagination_out_of_range"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/creator_daily_metrics?select=creator_id,media_id,metric_date,views,watch_seconds,completions,booms,boomers,comments&creator_id=eq.$uid&order=metric_date.desc,media_id.asc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                get("/creator/eligibility") {
+                    authenticated(call) { token, uid ->
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/creator_eligibility?select=user_id,status,policy_version,checked_at,reason_codes&user_id=eq.$uid",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                get("/creator/ledger") {
+                    authenticated(call) { token, uid ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "creator_ledger_pagination_out_of_range"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/financial_ledger?select=id,event_type,amount_minor_units,currency,reference_id,status,created_at&account_user_id=eq.$uid&order=created_at.desc,id.desc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
                 get("/feed") {
                     authenticated(call) { token, _ ->
                         val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
