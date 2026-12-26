@@ -310,6 +310,8 @@ class CloudDataActivity : Activity() {
       val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,10,12,10);setBackgroundColor(Color.rgb(35,35,35))}
       card.addView(TextView(this).apply{text="$title  •  ${item.optString("media_type")}  •  ${item.optLong("size_bytes")/1024} KB";setTextColor(Color.WHITE);textSize=15f})
       card.addView(TextView(this).apply{text="Private media • ${item.optString("created_at")}";setTextColor(Color.LTGRAY);textSize=11f})
+      val preview=Button(this).apply{text="Preview privately";setOnClickListener{requestPrivatePlayback(id,item.optString("media_type"))}}
+      card.addView(preview,LinearLayout.LayoutParams(-1,-2))
       val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
       val boom=Button(this).apply{text="BOOM";setOnClickListener{toggleReaction("boom",id){listCloudMedia()}}}
       val boomer=Button(this).apply{text="BOOMER";setOnClickListener{toggleReaction("boomer",id){listCloudMedia()}}}
@@ -324,6 +326,50 @@ class CloudDataActivity : Activity() {
   }
  }
 
+ private fun requestPrivatePlayback(mediaId:String,mediaType:String){
+  if(!isUuid(mediaId)){status.text="Invalid media ID.";return}
+  val access=runCatching{token()}.getOrElse{status.text="Log in first.";return}
+  val base=runCatching{apiBase()}.getOrElse{status.text=it.message?:"RTICPZ API is not configured.";return}
+  val clientKey=prefs.getString("anon","")?:""
+  if(clientKey.isBlank()){status.text="Supabase publishable key is missing.";return}
+  status.text="Requesting a short-lived private playback link…"
+  worker.execute{
+   var code=0
+   var message=""
+   var playbackUrl=""
+   try{
+    val conn=(URL(base+"/v1/media/"+mediaId+"/playback-url").openConnection() as HttpURLConnection).apply{
+     instanceFollowRedirects=false
+     requestMethod="GET"
+     connectTimeout=15000
+     readTimeout=30000
+     setRequestProperty("Accept","application/json")
+     setRequestProperty("apikey",clientKey)
+     setRequestProperty("Authorization","Bearer "+access)
+    }
+    try{
+     code=conn.responseCode
+     val body=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(5000)}?:""
+     if(code in 200..299){
+      val json=JSONObject(body)
+      playbackUrl=json.optString("playback_url","")
+      val uri=java.net.URI(playbackUrl)
+      val project=java.net.URI(projectBase())
+      require(uri.scheme=="https"&&uri.host==project.host&&uri.userInfo==null&&uri.port==-1&&uri.rawFragment==null&&uri.rawQuery?.isNotBlank()==true&&uri.rawPath?.startsWith("/storage/v1/object/sign/rticpz-private-media/")==true){"Playback URL did not match the configured private Storage project."}
+      require(json.optInt("expires_in_seconds") in 1..300){"Playback link expiry was invalid."}
+     }else message="Private playback unavailable (HTTP $code): $body"
+    }finally{conn.disconnect()}
+   }catch(e:Exception){message=e.message?:"Private playback request failed."}
+   runOnUiThread{
+    if(code in 200..299&&playbackUrl.isNotBlank()){
+     val mime=when(mediaType.lowercase()){"video"->"video/*";"photo","image"->"image/*";"audio"->"audio/*";else->"*/*"}
+     val intent=Intent(Intent.ACTION_VIEW,Uri.parse(playbackUrl)).setDataAndType(Uri.parse(playbackUrl),mime)
+     try{startActivity(Intent.createChooser(intent,"Open private RTICPZ media"));status.text="Opening your private media preview. Link expires in five minutes."}
+     catch(_:Exception){status.text="No compatible app is available to preview this media."}
+    }else status.text=message.ifBlank{"Private playback failed (HTTP $code)."}
+   }
+  }
+ }
  private fun request(method:String,path:String,body:JSONObject?,auth:Boolean,prefer:String?=null,result:(Int,String)->Unit){
   val clientKey=prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY
   worker.execute{
