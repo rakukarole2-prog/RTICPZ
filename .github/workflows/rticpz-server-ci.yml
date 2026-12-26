@@ -148,7 +148,7 @@ jobs:
         env:
           PGPASSWORD: ci_only_password
         run: |
-          if [ -f db/migrations/012_index_uncovered_foreign_keys.sql ]; then
+          if [ -f server/db/migrations/012_index_uncovered_foreign_keys.sql ]; then
             psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 <<'SQL'
             DO $check$
             BEGIN
