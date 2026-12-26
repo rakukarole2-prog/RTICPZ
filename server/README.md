@@ -32,7 +32,7 @@ The API binds to localhost by default; it is not configured here as a public pro
 
 - The CI database is disposable. CI does not provision or migrate the owner's live Supabase project.
 - Refresh-token rotation/revocation, account recovery and a complete production-grade session lifecycle are not complete.
-- Private media upload is a single-request owner-test path with a 100 MB cap. The Ktor API now has a signed-upload initialization route, but Android is not yet wired to it and the API is not deployed as a public service. Processing, malware scanning, transcoding, thumbnails, playback delivery, publishing and CDN are not implemented.
+- Private media upload is a single-request owner-test path with a 100 MB cap. Android is wired to the signed-upload initialization and completion routes, but the Ktor API is not deployed as a public service. Processing, malware scanning, transcoding, thumbnails, playback delivery, publishing and CDN are not implemented.
 - Feed/comments/reactions endpoints are starter private-test APIs, not a complete social platform. Online search, recommendations, Connect/subscriptions, notifications, moderation workflows and creator analytics are not end-to-end complete.
 - Rate limiting, robust abuse prevention, export/deletion workflows, backup/restore drills and independent security review remain release gates.
 - Keep public users, ads, gifts, purchases, payouts and memberships disabled during private owner testing.
