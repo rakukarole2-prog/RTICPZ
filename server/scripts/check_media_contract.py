@@ -51,6 +51,7 @@ checks = {
 api_init = api_text.split('post("/media/uploads")', 1)[1].split('post("/media/uploads/complete")', 1)[0]
 api_complete = api_text.split('post("/media/uploads/complete")', 1)[1].split('post("/media/{mediaId}/reports")', 1)[0]
 android_upload = android_text.split("private fun uploadPrivateMedia()", 1)[1].split("private fun listCloudMedia()", 1)[0]
+android_api_upload = android_text.split("private fun uploadViaRticpzApi()", 1)[1].split("private fun listCloudMedia()", 1)[0]
 checks.update({
     "Ktor upload initialization requires authenticated identity": "authenticatedIdentity(call)" in api_init,
     "Ktor upload initialization binds object path to Auth UID": '${identity.authUserId}/$mediaId.' in api_init,
@@ -67,6 +68,21 @@ checks.update({
     "Android upload disables object overwrite": 'setRequestProperty("x-upsert","false")' in android_upload,
     "Android upload writes only to the private media bucket": "/storage/v1/object/rticpz-private-media/" in android_upload,
     "Android metadata records explicit rights confirmation": '.put("rights_confirmed",true)' in android_upload,
+    "Android private upload calls the Ktor upload-init route": '/v1/media/uploads' in android_api_upload,
+    "Android private upload calls the Ktor completion route": '/v1/media/uploads/complete' in android_api_upload,
+    "Android private upload requires explicit title and description bounds": 'title.length>120' in android_api_upload and 'description.length>5000' in android_api_upload,
+    "Android API request sends the current Supabase bearer token": 'setRequestProperty("Authorization","Bearer "+access)' in android_api_upload,
+    "Android API request sends the publishable key, not a service secret": 'setRequestProperty("apikey",clientKey)' in android_api_upload,
+    "Android signed upload rejects non-HTTPS URL": '!uploadUrl.startsWith("https://")' in android_api_upload,
+    "Android signed upload validates configured Supabase host": 'signedUri.host!=projectUri.host' in android_api_upload,
+    "Android signed upload confines URL to private bucket endpoint": '/storage/v1/object/upload/sign/rticpz-private-media/' in android_api_upload,
+    "Android streams selected bytes and checks exact size": 'sent!=pickedSize' in android_api_upload,
+    "Android uses Supabase signed-upload POST without service key": 'requestMethod="POST"' in android_api_upload and 'upload_token' not in android_api_upload,
+    "Android completion sends rights confirmation": '.put("rights_confirmed",true)' in android_api_upload,
+    "Android API base URL fails closed when unset": 'RTICPZ API is not deployed/configured' in android_text,
+    "Android API base URL must be HTTPS and a bare origin": 'uri.scheme=="https"' in android_text and 'uri.rawPath.isNullOrEmpty()' in android_text,
+    "Android no longer invokes direct Storage upload from the UI": 'touchItem("Upload selected file privately to cloud"){save();uploadViaRticpzApi()}' in android_text,
+    "Android API success reads server-created media ID": 'result.optString("media_id")' in android_api_upload,
     "Android cloud upload does not embed a service-role key": "service_role" not in android_text.lower(),
 })
 
