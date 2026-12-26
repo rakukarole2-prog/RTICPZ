@@ -19,6 +19,9 @@ class CloudDataActivity : Activity() {
  @Volatile private var sessionOperationInFlight=false
  private lateinit var root:LinearLayout
  private lateinit var urlField:EditText
+ private lateinit var apiBaseField:EditText
+ private lateinit var mediaTitleField:EditText
+ private lateinit var mediaDescriptionField:EditText
  private lateinit var keyField:EditText
  private lateinit var emailField:EditText
  private lateinit var passField:EditText
@@ -50,7 +53,7 @@ class CloudDataActivity : Activity() {
   }
   status.text="Selected from RTICPZ: ${pickedName} (${pickedSize/1024} KB). Confirm upload rights below, then choose Upload selected file privately to cloud."
  }
- private fun render(){root.removeAllViews();title("RTICPZ Private Cloud");note("Your private RTICPZ cloud. Connect your Supabase project with its Project URL and publishable/anon key. Never enter a database password or service-role secret.");urlField=field("Project URL (https://….supabase.co)",prefs.getString("url",SupabaseConfig.SUPABASE_URL)?:SupabaseConfig.SUPABASE_URL);keyField=field("Publishable / anon client key",prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY);emailField=field("Account email",prefs.getString("email","")?: "");passField=field("Account password (8+ characters)","",true);status=TextView(this).apply{text="Cloud: not tested";textSize=14f;setTextColor(Color.rgb(150,220,150));setPadding(0,12,0,12)};root.addView(status)
+ private fun render(){root.removeAllViews();title("RTICPZ Private Cloud");note("Your private RTICPZ cloud. Connect your Supabase project with its Project URL and publishable/anon key. Never enter a database password or service-role secret.");urlField=field("Project URL (https://….supabase.co)",prefs.getString("url",SupabaseConfig.SUPABASE_URL)?:SupabaseConfig.SUPABASE_URL);keyField=field("Publishable / anon client key",prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY);apiBaseField=field("RTICPZ API base URL (HTTPS; blank until deployed)",prefs.getString("api_base_url","")?:"");emailField=field("Account email",prefs.getString("email","")?: "");passField=field("Account password (8+ characters)","",true);status=TextView(this).apply{text="Cloud: not tested";textSize=14f;setTextColor(Color.rgb(150,220,150));setPadding(0,12,0,12)};root.addView(status)
  touchItem("Save project configuration"){save();toast("Configuration saved on this phone.")}
  touchItem("Test cloud connection"){save();request("GET","/auth/v1/settings",null,false){c,b->status.text=if(c in 200..299)"Supabase reachable (HTTP $c). Next create/login and test database." else "HTTP $c: $b"}}
  touchItem("Create my account"){save();auth(true)}
@@ -72,15 +75,17 @@ class CloudDataActivity : Activity() {
  touchItem("BOOMER — add or remove my BOOMER"){save();toggleReaction("boomer")}
 
  touchItem("Choose a video, photo or audio file"){save();chooseCloudMedia()}
+ mediaTitleField=field("Upload title (required)", "")
+ mediaDescriptionField=field("Upload description (optional)", "")
  rightsConfirm=CheckBox(this).apply{text="I confirm I have permission to upload this file for this private cloud.";setTextColor(Color.WHITE);isChecked=false;setPadding(4,10,4,10)};root.addView(rightsConfirm)
- touchItem("Upload selected file privately to cloud"){save();uploadPrivateMedia()}
+ touchItem("Upload selected file privately to cloud"){save();uploadViaRticpzApi()}
  touchItem("List my uploaded cloud media"){save();listCloudMedia()}
  touchItem("Log out"){if(sessionOperationInFlight){status.text="Another account session action is already running.";return@touchItem};val access=prefs.getString("access_token","")?: "";if(access.isBlank()){clearSession();status.text="Signed out on this device.";return@touchItem};sessionOperationInFlight=true;status.text="Signing out securely…";request("POST","/auth/v1/logout",null,true){c,b->clearSession();sessionOperationInFlight=false;status.text=if(c in 200..299)"Signed out and server session revoked." else "Signed out on this device. Server revocation response HTTP $c: $b"}}
  touchItem("Back to RTICPZ"){finish()}
  note("Owner-only private cloud access. Session tokens and project settings are stored using Android encrypted preferences on this device. Public launch still requires server-side session revocation, recovery controls, rate limits, media scanning and independent security review.")
  }
  private fun isUuid(value:String)=Regex("(?i)^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$").matches(value.trim())
- private fun save(){prefs.edit().putString("url",urlField.text.toString().trim().trimEnd('/')).putString("anon",keyField.text.toString().trim()).putString("email",emailField.text.toString().trim()).apply()}
+ private fun save(){prefs.edit().putString("url",urlField.text.toString().trim().trimEnd('/')).putString("anon",keyField.text.toString().trim()).putString("api_base_url",apiBaseField.text.toString().trim().trimEnd('/')).putString("email",emailField.text.toString().trim()).apply()}
  private fun token()=prefs.getString("access_token","")?.takeIf{it.isNotBlank()}?:throw IllegalStateException("Log in first. Verify email first if Supabase requires it.")
  private fun clearSession(){prefs.edit().remove("access_token").remove("refresh_token").remove("auth_user_id").commit()}
  private fun changeConnection(connect:Boolean){val target=connectTargetId.text.toString().trim();if(!isUuid(target)){status.text="Enter a valid RTICPZ user UUID.";return};resolveInternalUserId{actor->if(actor==null){status.text="Log in first.";return@resolveInternalUserId};if(actor.equals(target,true)){status.text="You cannot Connect to your own account.";return@resolveInternalUserId};val payload=JSONObject().put("actor_id",actor).put("target_id",target).put("relationship_type","connect");if(connect){status.text="Connecting…";request("POST","/rest/v1/relationships?on_conflict=actor_id,target_id,relationship_type",payload,true,"resolution=ignore-duplicates,return=minimal"){c,b->status.text=if(c in 200..299)"Connected successfully." else "Connect failed HTTP $c: $b"}}else{status.text="Disconnecting…";request("DELETE","/rest/v1/relationships?actor_id=eq.$actor&target_id=eq.$target&relationship_type=eq.connect",null,true,"return=minimal"){c,b->status.text=if(c in 200..299)"Disconnected successfully." else "Disconnect failed HTTP $c: $b"}}}}
@@ -238,6 +243,52 @@ class CloudDataActivity : Activity() {
   }
  }
  private fun uploadPrivateMedia(){if(!pickedMime.startsWith("video/")&&!pickedMime.startsWith("image/")&&!pickedMime.startsWith("audio/")){toast("Choose a video, photo or audio file.");return};if(!rightsConfirm.isChecked){toast("Confirm that you have permission to upload this file.");return};val uri=pickedUri;if(uri==null){toast("Choose a media file first.");return};val allowedMime=setOf("video/mp4","video/webm","video/quicktime","video/3gpp","image/jpeg","image/png","image/webp","image/heic","image/heif","audio/mpeg","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/ogg","audio/flac");if(pickedMime.lowercase() !in allowedMime){toast("Unsupported file type. Choose a common video, photo or audio format.");return};if(pickedSize<=0L||pickedSize>100L*1024*1024){toast("File must be non-empty and no larger than 100 MB for this private test.");return};if(!verifySelectedMedia(uri)){toast("File details or actual file signature do not match the selected media type. Choose the file again.");return};if(prefs.getString("access_token","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{internalId->if(internalId==null){status.text="Could not resolve RTICPZ user. Apply migrations 001–003.";return@resolveInternalUserId};val authId=prefs.getString("auth_user_id","")?:return@resolveInternalUserId;val safeName=pickedName.replace(Regex("[^A-Za-z0-9._-]"),"_").take(100);val objectPath="$authId/${System.currentTimeMillis()}_$safeName";status.text="Uploading privately to Supabase Storage…";worker.execute{var code=0;var result="";var uploadAttempted=false;var uploadConnection:HttpURLConnection?=null;try{val base=projectBase();val clientKey=prefs.getString("anon","")?:throw Exception("Missing client key");val encoded=objectPath.split("/").joinToString("/") { java.net.URLEncoder.encode(it,"UTF-8").replace("+","%20") };val conn=(URL("$base/storage/v1/object/rticpz-private-media/$encoded").openConnection() as HttpURLConnection).apply{uploadConnection=this;instanceFollowRedirects=false;requestMethod="POST";connectTimeout=20000;readTimeout=120000;doOutput=true;setFixedLengthStreamingMode(pickedSize);setRequestProperty("apikey",clientKey);setRequestProperty("Authorization","Bearer "+token());setRequestProperty("Content-Type",pickedMime);setRequestProperty("x-upsert","false")};uploadAttempted=true;var streamedBytes=0L;contentResolver.openInputStream(uri)?.use{input->conn.outputStream.use{output->val buffer=ByteArray(64*1024);while(true){val count=input.read(buffer);if(count<0)break;streamedBytes+=count;if(streamedBytes>100L*1024*1024)throw Exception("File exceeds the 100 MB private upload limit.");output.write(buffer,0,count)}}}?:throw Exception("Cannot read selected file");if(streamedBytes!=pickedSize)throw Exception("Selected file size changed or could not be verified. Choose the file again.");code=conn.responseCode;result=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(2500)}?:"";conn.disconnect()}catch(e:Exception){result=e.message?:"Upload error";if(uploadAttempted){try{val base=projectBase();val cleanupPath=objectPath.split("/").joinToString("/") { java.net.URLEncoder.encode(it,"UTF-8").replace("+","%20") };val cleanup=(URL("$base/storage/v1/object/rticpz-private-media/$cleanupPath").openConnection() as HttpURLConnection).apply{requestMethod="DELETE";connectTimeout=15000;readTimeout=20000;setRequestProperty("apikey",prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY);setRequestProperty("Authorization","Bearer "+token())};val cleanupCode=cleanup.responseCode;cleanup.disconnect();result += if(cleanupCode in 200..299) " Partial object cleanup succeeded." else " Partial object cleanup response HTTP $cleanupCode."}catch(cleanupError:Exception){result += " Partial object cleanup could not be confirmed: ${cleanupError.message}"}}}finally{uploadConnection?.disconnect()};runOnUiThread{if(code in 200..299){val kind=when{pickedMime.startsWith("video/")->"video";pickedMime.startsWith("image/")->"photo";else->"audio"};val meta=JSONObject().put("owner_id",internalId).put("media_type",kind).put("storage_key",objectPath).put("original_filename",pickedName.take(250)).put("mime_type",pickedMime).put("size_bytes",pickedSize).put("title",pickedName.take(200)).put("description","Private owner private upload").put("visibility","private").put("rights_confirmed",true);request("POST","/rest/v1/media",meta,true,"return=representation"){mc,mb->if(mc in 200..299){status.text="File stored in private bucket and metadata saved (HTTP $mc). Private test upload complete.";listCloudMedia()}else{status.text="Media metadata failed HTTP $mc. Removing the unregistered private object…";val cleanupPath=objectPath.split("/").joinToString("/") { java.net.URLEncoder.encode(it,"UTF-8").replace("+","%20") };request("DELETE","/storage/v1/object/rticpz-private-media/$cleanupPath",null,true){dc,db->status.text=if(dc in 200..299)"Metadata failed HTTP $mc; orphan private object was removed automatically." else "Metadata failed HTTP $mc and automatic object cleanup failed HTTP $dc. Keep this path for manual cleanup: $objectPath. Details: $db"}}}}else status.text="Storage upload failed HTTP $code: $result. Check migration 004 bucket/policies and file size."}}}}
+ private fun apiBase():String {
+  val raw=(prefs.getString("api_base_url","")?:"").trim().trimEnd('/')
+  require(raw.isNotBlank()){"RTICPZ API is not deployed/configured. Leave upload disabled until the real HTTPS API is available."}
+  val uri=java.net.URI(raw)
+  require(uri.scheme=="https" && uri.userInfo==null && uri.port==-1 && uri.rawPath.isNullOrEmpty() && uri.rawQuery==null && uri.rawFragment==null && !uri.host.isNullOrBlank()){"Use only the real HTTPS RTICPZ API origin."}
+  return raw
+ }
+ private fun uploadViaRticpzApi(){
+  val uri=pickedUri
+  if(uri==null){status.text="Choose a media file first.";return}
+  if(!rightsConfirm.isChecked){status.text="Confirm upload rights first.";return}
+  if(pickedSize !in 1L..(100L*1024*1024)||!verifySelectedMedia(uri)){status.text="Media validation failed. Choose the file again.";return}
+  val access=runCatching{token()}.getOrElse{status.text="Log in first.";return}
+  val title=mediaTitleField.text.toString().trim()
+  val description=mediaDescriptionField.text.toString().trim()
+  if(title.isBlank()||title.length>120||description.length>5000){status.text="Enter a title (1–120 characters); description must be 5,000 characters or less.";return}
+  val kind=when{pickedMime.startsWith("video/")->"video";pickedMime.startsWith("image/")->"photo";pickedMime.startsWith("audio/")->"audio";else->""}
+  if(kind.isBlank()){status.text="Unsupported media type.";return}
+  val base=runCatching{apiBase()}.getOrElse{status.text=it.message?:"RTICPZ API is not configured.";return}
+  val clientKey=prefs.getString("anon","")?:""
+  if(clientKey.isBlank()){status.text="Supabase publishable key is missing.";return}
+  status.text="Requesting account-bound private upload URL…"
+  worker.execute{
+   var message="";var uploaded=false
+   try{
+    fun apiCall(path:String,payload:JSONObject):Pair<Int,String>{
+     val conn=(URL(base+path).openConnection() as HttpURLConnection).apply{instanceFollowRedirects=false;requestMethod="POST";connectTimeout=15000;readTimeout=30000;doOutput=true;setRequestProperty("Accept","application/json");setRequestProperty("apikey",clientKey);setRequestProperty("Authorization","Bearer "+access);setRequestProperty("Content-Type","application/json")}
+     try{conn.outputStream.use{it.write(payload.toString().toByteArray(Charsets.UTF_8))};val statusCode=conn.responseCode;val body=(if(statusCode in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(5000)}?:"";return statusCode to body}finally{conn.disconnect()}
+    }
+    val init=JSONObject().put("media_type",kind).put("mime_type",pickedMime.lowercase()).put("size_bytes",pickedSize).put("title",title).put("description",description).put("original_filename",pickedName).put("rights_confirmed",true)
+    val (initCode,initBody)=apiCall("/v1/media/uploads",init)
+    if(initCode !in 200..299)throw Exception("Upload initialization failed HTTP "+initCode+": "+initBody)
+    val signed=JSONObject(initBody);val uploadUrl=signed.optString("upload_url");val storageKey=signed.optString("storage_key")
+    if(!uploadUrl.startsWith("https://")||storageKey.isBlank())throw Exception("API returned an invalid signed-upload response.")
+    val signedUri=java.net.URI(uploadUrl);val projectUri=java.net.URI(projectBase())
+    if(signedUri.scheme!="https"||signedUri.host!=projectUri.host||signedUri.userInfo!=null||signedUri.port!=-1||!signedUri.path.contains("/storage/v1/object/upload/sign/rticpz-private-media/"))throw Exception("Signed upload URL is not for the configured private RTICPZ bucket.")
+    val upload=(URL(uploadUrl).openConnection() as HttpURLConnection).apply{instanceFollowRedirects=false;requestMethod="POST";connectTimeout=20000;readTimeout=120000;doOutput=true;setFixedLengthStreamingMode(pickedSize);setRequestProperty("Content-Type",pickedMime.lowercase());setRequestProperty("x-upsert","false")}
+    try{var sent=0L;contentResolver.openInputStream(uri)?.use{input->upload.outputStream.use{output->val buffer=ByteArray(64*1024);while(true){val n=input.read(buffer);if(n<0)break;sent+=n;if(sent>100L*1024*1024)throw Exception("File exceeded private upload limit.");output.write(buffer,0,n)}}}?:throw Exception("Cannot read selected media.");if(sent!=pickedSize)throw Exception("File size changed during upload.");val uploadCode=upload.responseCode;val uploadBody=(if(uploadCode in 200..299)upload.inputStream else upload.errorStream)?.bufferedReader()?.use{it.readText().take(3000)}?:"";if(uploadCode !in 200..299)throw Exception("Private Storage upload failed HTTP "+uploadCode+": "+uploadBody);uploaded=true}finally{upload.disconnect()}
+    val completion=JSONObject().put("storage_key",storageKey).put("mime_type",pickedMime.lowercase()).put("size_bytes",pickedSize).put("title",title).put("description",description).put("original_filename",pickedName).put("rights_confirmed",true)
+    val (completeCode,completeBody)=apiCall("/v1/media/uploads/complete",completion)
+    if(completeCode !in 200..299)throw Exception("Private file uploaded but registration failed HTTP "+completeCode+": "+completeBody+" Storage key: "+storageKey)
+    val result=JSONObject(completeBody);message="Private upload registered. Media ID: "+result.optString("media_id")+". Processing: "+result.optString("processing_status")+". Visibility: "+result.optString("visibility")
+   }catch(e:Exception){message=e.message?:"RTICPZ API upload failed."}
+   runOnUiThread{status.text=message;if(uploaded&&message.startsWith("Private upload registered"))listCloudMedia()}
+  }
+ }
  private fun listCloudMedia(){
   resolveInternalUserId{uid->
    if(uid==null){toast("Log in first.");return@resolveInternalUserId}
