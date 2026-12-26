@@ -31,6 +31,8 @@ limit_bytes = 104857600
 checks = {
     "Android rejects files over 100 MiB": "100L*1024*1024" in android_text,
     "Android streaming loop enforces 100 MiB": "streamedBytes>100L*1024*1024" in android_text,
+    "Android validates HEIC and HEIF ISO-BMFF signatures": '"image/heic","image/heif"->' in android_text and '"ftyp"' in android_text and '"mif1","msf1"' in android_text,
+    "API and Storage allow HEIC and HEIF": all(mime in api_text and mime in limits_text for mime in ("image/heic", "image/heif")),
     "API upload-init enforces 100 MiB": "sizeBytes !in 1L..104857600L" in api_text,
     "API upload-complete enforces 100 MiB": api_text.count("sizeBytes !in 1L..104857600L") >= 2,
     "Bucket creation is private and 100 MiB": "false,104857600" in bucket_text,
