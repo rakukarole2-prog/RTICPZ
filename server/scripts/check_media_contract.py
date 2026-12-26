@@ -45,6 +45,31 @@ checks = {
     "Example config does not advertise unsupported 1 GiB upload": "UPLOAD_MAX_VIDEO_BYTES=1073741824" not in env_text,
     "Example config documents the enforced ceiling": "100 MiB upload ceiling" in env_text,
 }
+
+# Authentication and ownership checks for both the Android owner-test client
+# and the Ktor signed-upload API. These are source checks, not live upload tests.
+api_init = api_text.split('post("/media/uploads")', 1)[1].split('post("/media/uploads/complete")', 1)[0]
+api_complete = api_text.split('post("/media/uploads/complete")', 1)[1].split('post("/media/{mediaId}/reports")', 1)[0]
+android_upload = android_text.split("private fun uploadPrivateMedia()", 1)[1].split("private fun listCloudMedia()", 1)[0]
+checks.update({
+    "Ktor upload initialization requires authenticated identity": "authenticatedIdentity(call)" in api_init,
+    "Ktor upload initialization binds object path to Auth UID": '${identity.authUserId}/$mediaId.' in api_init,
+    "Ktor upload initialization uses private signed-upload endpoint": "/storage/v1/object/upload/sign/rticpz-private-media/" in api_init,
+    "Ktor upload initialization returns a bounded expiry": '"expires_in_seconds", 7200' in api_init,
+    "Ktor completion requires authenticated identity": "authenticatedIdentity(call)" in api_complete,
+    "Ktor completion confines object path to current Auth UID": 'storageKey.startsWith("${identity.authUserId}/")' in api_complete,
+    "Ktor completion rejects nested or traversal object paths": 'storageKey.contains("..")' in api_complete and "storageKey.contains('\\\\')" in api_complete,
+    "Ktor completion verifies object exists before metadata insert": '"/storage/v1/object/info/rticpz-private-media/$storageKey", "HEAD"' in api_complete,
+    "Ktor completion requires explicit rights confirmation": 'input.opt("rights_confirmed") != true' in api_complete,
+    "Ktor completion creates private pending media metadata": '.put("visibility", "private")' in api_complete and '"processing_status", "pending"' in api_complete,
+    "Android validates media signature before upload": "verifySelectedMedia(uri)" in android_upload,
+    "Android upload requires a signed-in bearer token": 'setRequestProperty("Authorization","Bearer "+token())' in android_upload,
+    "Android upload disables object overwrite": 'setRequestProperty("x-upsert","false")' in android_upload,
+    "Android upload writes only to the private media bucket": "/storage/v1/object/rticpz-private-media/" in android_upload,
+    "Android metadata records explicit rights confirmation": '.put("rights_confirmed",true)' in android_upload,
+    "Android cloud upload does not embed a service-role key": "service_role" not in android_text.lower(),
+})
+
 failed = [label for label, passed in checks.items() if not passed]
 for label, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + label)
