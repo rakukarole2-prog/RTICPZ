@@ -67,3 +67,11 @@
 - Supabase gateway response reads are capped at 12 KiB to bound per-request memory use.
 - Commit: `c2d08897a019b0521eee1c0a90472277dcd6b0dc`; GitHub Actions run #137 is queued, so CI validation is pending.
 - No live database mutation or API deployment was performed.
+
+
+## Private media contract guard — CI verified (2026-12-26)
+- Commit `a5ec1bfe9b7382ef3673d1e2b129ea9d78805ee8` added `server/scripts/check_media_contract.py`; commit `28afd36d3ce0c446e683cf759745cd326e6efb9c` wired it into Server CI.
+- GitHub Server CI runs #147 and #148 completed successfully. Run #148's build-server job passed all 18 steps, including Kotlin compile/package, migration fixture application, two-account RLS smoke test and the new cross-layer media contract guard.
+- The guard checks that Android, Ktor upload init/completion, migration SQL and sample environment configuration consistently enforce the currently deployed 100 MiB private-media limit and bucket names.
+- Live read-only inspection reconfirmed both buckets are private with 100 MiB limits and the reviewed MIME allowlist. Owner-folder Storage policies were inspected; no public read policy was found.
+- This remains CI/source consistency evidence, not live upload E2E or public server deployment. Android still uses direct Supabase Storage upload; Ktor signed-upload routes are not yet wired into Android.
