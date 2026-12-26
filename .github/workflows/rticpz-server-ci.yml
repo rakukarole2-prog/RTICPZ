@@ -154,4 +154,6 @@ jobs:
             echo "::warning::FK index coverage is deferred: exact live migration 012 source is not tracked. The live project was separately checked read-only; restore trusted migration 012 before asserting this gate in the clean-install fixture."
           fi
       - name: Verify Compose syntax
+        env:
+          DATABASE_PASSWORD: ci_compose_only_password
         run: docker compose config --quiet
