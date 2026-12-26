@@ -109,3 +109,13 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - This confirms source/fixture consistency only. It does not prove a live file upload, Android-to-Ktor integration, API production deployment, malware scanning, media processing or playback.
 - Live read-only inspection reconfirmed both RTICPZ buckets are private, each has a 100 MiB size cap and the reviewed video/image/audio MIME allowlist. Owner-folder Storage policies remain in place.
 - The Android app currently uses direct authenticated Supabase Storage upload; Ktor signed-upload routes exist but are not yet integrated into the Android upload flow.
+
+
+## Batch checkpoint — 2026-12-27
+- Latest confirmed Android Build #52007255235 and Server CI #52007255250 both completed successfully for commit `e9403500229dfcbc60c30758f0746ef66cb5ed37`; the server run passed Kotlin compile/package, upload and owner-playback contracts, migration-source integrity, disposable migration fixture, least-privilege grants, two-account RLS isolation, private-cloud baseline, RLS coverage, FK-index check and Compose syntax.
+- Draft PR #5 remains open/unmerged. Private owner preview is implemented in the branch only; it hands off to an external viewer and is not a public feed or embedded player.
+- Live Supabase migration ledger was re-read and confirms 22 versions. Exact names of the six missing SQL source files are now recorded in `server/IMPLEMENTATION_STATUS.md`; old branch file `010_media_client_publish_guard.sql` is a different migration and is not a valid substitute.
+- Read-only live catalog audit reviewed policies, indexes and three security functions. All 27 public tables have RLS enabled; no warning-or-higher Supabase Security/Performance/Health findings were returned in this check. Query-plan review and live two-account testing remain open.
+- Route inventory confirms health/readiness, profile/settings, feed, upload init/complete, owner playback preview, reports, connect/disconnect, comments and reactions routes. Publish/unpublish, search, comment update, notifications, metrics and moderation runtime are not complete.
+- Deployment audit: repository workflow has no deployment job; Docker Compose binds API and database to localhost for development. No production API deployment or live Auth users exist.
+- No live database, Storage policy, or data mutations were performed.
