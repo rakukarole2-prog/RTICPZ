@@ -7,7 +7,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
-import io.ktor.server.request.receiveText
+import io.ktor.server.request.receiveChannel
+import io.ktor.utils.io.readAvailable
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,24 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.ByteArrayOutputStream
 import java.util.UUID
+
+private suspend fun ApplicationCall.receiveBoundedText(maxBytes: Int): String? {
+    val channel = receiveChannel()
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(4_096)
+    while (true) {
+        val remaining = maxBytes + 1 - output.size()
+        if (remaining <= 0) return null
+        val count = channel.readAvailable(buffer, 0, minOf(buffer.size, remaining))
+        if (count < 0) break
+        if (count == 0) continue
+        output.write(buffer, 0, count)
+        if (output.size() > maxBytes) return null
+    }
+    return output.toString(Charsets.UTF_8)
+}
 
 private data class Upstream(val status: Int, val body: String)
 private data class AuthIdentity(val internalId: String, val authUserId: String)
@@ -58,7 +76,16 @@ private class SupabaseGateway {
         return try {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText().take(12_000) } ?: ""
+            val text = stream?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(4_096)
+                while (output.size() < 12_000) {
+                    val count = input.read(buffer, 0, minOf(buffer.size, 12_000 - output.size()))
+                    if (count < 0) break
+                    output.write(buffer, 0, count)
+                }
+                output.toString(Charsets.UTF_8)
+            } ?: ""
             Upstream(code, text)
         } finally {
             conn.disconnect()
@@ -246,7 +273,12 @@ fun main() {
                 }
                 put("/profile/me") {
                     authenticated(call) { token, uid ->
-                        val input = jsonObject(call.receiveText())
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
                         val payload = input?.let { safeProfilePayload(it, uid) }
                         if (payload == null) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_profile_payload"))
@@ -268,7 +300,12 @@ fun main() {
                 }
                 put("/settings/me") {
                     authenticated(call) { token, uid ->
-                        val input = jsonObject(call.receiveText())
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
                         val payload = input?.let { safeSettingsPayload(it, uid) }
                         if (payload == null) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_settings_payload"))
@@ -299,7 +336,12 @@ fun main() {
                 }
                 post("/media/uploads") {
                     authenticatedIdentity(call) { token, identity ->
-                        val input = jsonObject(call.receiveText())
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticatedIdentity
+                        }
+                        val input = jsonObject(requestBody)
                         if (input == null) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_upload_payload"))
                             return@authenticatedIdentity
@@ -368,7 +410,12 @@ fun main() {
 
                 post("/media/uploads/complete") {
                     authenticatedIdentity(call) { token, identity ->
-                        val input = jsonObject(call.receiveText())
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticatedIdentity
+                        }
+                        val input = jsonObject(requestBody)
                         if (input == null) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_upload_completion_payload"))
                             return@authenticatedIdentity
@@ -452,7 +499,12 @@ fun main() {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
-                        val input = jsonObject(call.receiveText())
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
                         val reason = input?.optString("reason", "")?.trim().orEmpty()
                         val details = input?.optString("details", "")?.trim().orEmpty()
                         val allowedReasons = setOf("spam", "harassment", "dangerous_content", "child_safety", "copyright", "misinformation", "other")
@@ -526,7 +578,12 @@ fun main() {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
-                        val input = jsonObject(call.receiveText())
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
                         val body = input?.optString("body", "")?.trim().orEmpty()
                         if (body.isBlank() || body.length > 4000) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "comment_must_be_1_to_4000_characters"))
@@ -566,7 +623,12 @@ fun main() {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
-                        val input = jsonObject(call.receiveText())
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
                         val reaction = input?.optString("reaction_type", "").orEmpty()
                         if (reaction !in setOf("boom", "boomer")) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "reaction_type_must_be_boom_or_boomer"))
