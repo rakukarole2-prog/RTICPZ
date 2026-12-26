@@ -135,9 +135,12 @@ paths:
       responses: {'200': {description: Feed page}}
   /search:
     get:
-      security: []
-      summary: Search eligible public profiles and media
-      responses: {'200': {description: Search page}}
+      summary: Search ready public media (authenticated, bounded query and pagination)
+      parameters:
+        - {in: query, name: q, required: true, schema: {type: string, minLength: 2, maxLength: 80}}
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {in: query, name: offset, required: false, schema: {type: integer, minimum: 0, maximum: 10000}}
+      responses: {'200': {description: Public media search page}, '400': {description: Invalid query or pagination}, '401': {description: Authentication required}}
   /media/{mediaId}/comments:
     get:
       security: []
