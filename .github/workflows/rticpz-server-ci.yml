@@ -57,10 +57,21 @@ jobs:
           assert 'rights_confirmed' in complete_route, "Completion must require upload rights confirmation"
           print("Private media upload API contract verified")
           PY
+      - name: Verify private owner playback API contract
+        run: python3 scripts/check_playback_contract.py
       - name: Check migration source integrity
         run: python3 scripts/check_migration_sources.py
       - name: Check Android, API and Storage media contract
         run: python3 scripts/check_media_contract.py
+      - name: Check notification API contract
+        working-directory: server
+        run: python3 scripts/check_notifications_contract.py
+      - name: Check creator API contract
+        working-directory: server
+        run: python3 scripts/check_creator_contract.py
+      - name: Check publish API contract
+        working-directory: server
+        run: python3 scripts/check_publish_contract.py
       - name: Apply initial RTICPZ schema
         env:
           PGPASSWORD: ci_only_password

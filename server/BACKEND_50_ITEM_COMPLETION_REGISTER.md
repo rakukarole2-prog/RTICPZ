@@ -109,3 +109,21 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - This confirms source/fixture consistency only. It does not prove a live file upload, Android-to-Ktor integration, API production deployment, malware scanning, media processing or playback.
 - Live read-only inspection reconfirmed both RTICPZ buckets are private, each has a 100 MiB size cap and the reviewed video/image/audio MIME allowlist. Owner-folder Storage policies remain in place.
 - The Android app currently uses direct authenticated Supabase Storage upload; Ktor signed-upload routes exist but are not yet integrated into the Android upload flow.
+
+
+## Batch checkpoint — 2026-12-27
+- Latest confirmed Android Build #52007255235 and Server CI #52007255250 both completed successfully for commit `e9403500229dfcbc60c30758f0746ef66cb5ed37`; the server run passed Kotlin compile/package, upload and owner-playback contracts, migration-source integrity, disposable migration fixture, least-privilege grants, two-account RLS isolation, private-cloud baseline, RLS coverage, FK-index check and Compose syntax.
+- Draft PR #5 remains open/unmerged. Private owner preview is implemented in the branch only; it hands off to an external viewer and is not a public feed or embedded player.
+- Live Supabase migration ledger was re-read and confirms 22 versions. Exact names of the six missing SQL source files are now recorded in `server/IMPLEMENTATION_STATUS.md`; old branch file `010_media_client_publish_guard.sql` is a different migration and is not a valid substitute.
+- Read-only live catalog audit reviewed policies, indexes and three security functions. All 27 public tables have RLS enabled; no warning-or-higher Supabase Security/Performance/Health findings were returned in this check. Query-plan review and live two-account testing remain open.
+- Route inventory confirms health/readiness, profile/settings, feed, upload init/complete, owner playback preview, reports, connect/disconnect, comments and reactions routes. Publish/unpublish, search, comment update, notifications, metrics and moderation runtime are not complete.
+- Deployment audit: repository workflow has no deployment job; Docker Compose binds API and database to localhost for development. No production API deployment or live Auth users exist.
+- No live database, Storage policy, or data mutations were performed.
+
+
+## Batch checkpoint — 2026-12-27 (legacy upload path cleanup)
+- Removed the unreferenced 5.3 KB `uploadPrivateMedia()` implementation from Android `CloudDataActivity.kt`; a full-file reference scan returned zero remaining references. The visible upload action still calls `uploadViaRticpzApi()`, which requires a configured real HTTPS API origin and fails closed when absent.
+- This is a cleanup-only source change; no live Supabase or Storage data was changed. It does not make upload available until the Ktor API is deployed and configured.
+- Server CI `52010594901` passed for the preceding source checkpoint. The validation runs for the cleanup commit `f24bb89466d16420a9db2aec77694405e49b6bcc` are still in progress: Android Build `52010760722` and Server CI `52010760696`. Do not mark this cleanup CI-verified until Android Build completes successfully.
+- The earlier Android/Server runs `52010501237` and `52010594901` succeeded; the draft PR #5 remains unmerged.
+- The 50-item task register remains honest: source/fixture checks are not live Auth/Storage E2E. Publish/unpublish, search, notifications, creator metrics, live two-account tests, production deployment, and exact live migration sources 010–015 remain open or blocked.

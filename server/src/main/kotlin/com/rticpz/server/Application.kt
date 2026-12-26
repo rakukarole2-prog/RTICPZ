@@ -132,6 +132,17 @@ private class SupabaseGateway {
         return "$base/storage/v1$relative"
     }
 
+    fun absoluteStorageSignedUrl(relative: String, storageKey: String): String? {
+        if (relative.length !in 1..8192 || storageKey.isBlank()) return null
+        val uri = runCatching { java.net.URI(relative) }.getOrNull() ?: return null
+        val expectedPath = "/object/sign/rticpz-private-media/$storageKey"
+        if (uri.isAbsolute || uri.rawAuthority != null || uri.rawUserInfo != null ||
+            uri.rawFragment != null || uri.rawPath != expectedPath ||
+            uri.rawQuery.isNullOrBlank() || uri.rawQuery.length > 4096 ||
+            uri.rawPath.contains("%")) return null
+        return "$base/storage/v1$relative"
+    }
+
     fun request(path: String, method: String, token: String, body: String? = null, prefer: String? = null): Upstream =
         execute(path, method, token, body, prefer)
 }
@@ -327,6 +338,86 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                get("/notifications") {
+                    authenticated(call) { token, uid ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "notification_pagination_out_of_range"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/notifications?select=id,category,title,body,payload,read_at,created_at&user_id=eq.$uid&order=created_at.desc,id.desc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                patch("/notifications/{notificationId}/read") {
+                    authenticated(call) { token, uid ->
+                        val notificationId = call.parameters["notificationId"].orEmpty()
+                        val validId = runCatching { UUID.fromString(notificationId).toString() == notificationId.lowercase() }.getOrDefault(false)
+                        if (!validId) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "notification_id_invalid"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put("read_at", java.time.Instant.now().toString())
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/notifications?id=eq.$notificationId&user_id=eq.$uid&read_at=is.null",
+                                "PATCH", token, payload.toString(), "return=representation"
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                get("/creator/analytics") {
+                    authenticated(call) { token, uid ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "creator_metrics_pagination_out_of_range"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/creator_daily_metrics?select=creator_id,media_id,metric_date,views,watch_seconds,completions,booms,boomers,comments&creator_id=eq.$uid&order=metric_date.desc,media_id.asc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                get("/creator/eligibility") {
+                    authenticated(call) { token, uid ->
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/creator_eligibility?select=user_id,status,policy_version,checked_at,reason_codes&user_id=eq.$uid",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                get("/creator/ledger") {
+                    authenticated(call) { token, uid ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "creator_ledger_pagination_out_of_range"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/financial_ledger?select=id,event_type,amount_minor_units,currency,reference_id,status,created_at&account_user_id=eq.$uid&order=created_at.desc,id.desc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
                 get("/feed") {
                     authenticated(call) { token, _ ->
                         val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
@@ -344,6 +435,33 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                get("/search") {
+                    authenticated(call) { token, _ ->
+                        val rawQuery = call.request.queryParameters["q"]?.trim().orEmpty()
+                        val query = rawQuery
+                            .replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ")
+                            .replace(Regex("\\s+"), " ")
+                            .trim()
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (query.length !in 2..80 || limit !in 1..50 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "search_parameters_invalid"))
+                            return@authenticated
+                        }
+                        val encodedFilter = java.net.URLEncoder.encode(
+                            "or=(title.ilike.*$query*,description.ilike.*$query*)",
+                            Charsets.UTF_8.name()
+                        )
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/media?select=id,owner_id,media_type,title,description,thumbnail_storage_key,created_at,published_at&visibility=eq.public&processing_status=eq.ready&deleted_at=is.null&$encodedFilter&order=published_at.desc,id.desc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+
                 post("/media/uploads") {
                     authenticatedIdentity(call) { token, identity ->
                         val requestBody = call.receiveBoundedText(16_384)
@@ -499,6 +617,111 @@ fun main() {
                             .put("upload_id", uploadId)
                             .put("processing_status", "pending")
                             .put("visibility", "private"))
+                    }
+                }
+
+                get("/media/{mediaId}/playback-url") {
+                    authenticatedIdentity(call) { token, identity ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
+                            return@authenticatedIdentity
+                        }
+
+                        // Owner-only private preview: do not issue public playback links here.
+                        val media = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/media?select=id,storage_key,mime_type,visibility,processing_status&id=eq.$mediaId&owner_id=eq.${identity.internalId}&deleted_at=is.null&limit=1",
+                                "GET", token
+                            )
+                        }
+                        if (media.status !in 200..299) {
+                            call.respondJson(HttpStatusCode.fromValue(media.status), JSONObject().put("error", "media_lookup_failed"))
+                            return@authenticatedIdentity
+                        }
+                        val row = try { JSONArray(media.body).let { if (it.length() == 1) it.getJSONObject(0) else null } }
+                            catch (_: Exception) { null }
+                        if (row == null || row.optString("visibility") != "private" ||
+                            row.optString("processing_status") != "ready") {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "private_media_not_available"))
+                            return@authenticatedIdentity
+                        }
+
+                        val storageKey = row.optString("storage_key", "")
+                        val objectName = storageKey.substringAfter('/', "")
+                        if (!storageKey.startsWith("${identity.authUserId}/") ||
+                            objectName.isBlank() || objectName.contains('/') ||
+                            storageKey.contains("..") || storageKey.contains('\\')) {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "private_media_not_available"))
+                            return@authenticatedIdentity
+                        }
+
+                        val signed = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/storage/v1/object/sign/rticpz-private-media/$storageKey",
+                                "POST", token, JSONObject().put("expiresIn", 300).toString()
+                            )
+                        }
+                        if (signed.status !in 200..299) {
+                            call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "private_playback_signing_failed"))
+                            return@authenticatedIdentity
+                        }
+                        val signedRelative = jsonObject(signed.body)?.optString("signedURL", "").orEmpty()
+                        val playbackUrl = gateway.absoluteStorageSignedUrl(signedRelative, storageKey)
+                        if (playbackUrl == null) {
+                            call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "private_playback_url_invalid"))
+                            return@authenticatedIdentity
+                        }
+                        call.respondJson(HttpStatusCode.OK, JSONObject()
+                            .put("media_id", mediaId)
+                            .put("mime_type", row.optString("mime_type"))
+                            .put("playback_url", playbackUrl)
+                            .put("expires_in_seconds", 300))
+                    }
+                }
+
+                post("/media/{mediaId}/publish") {
+                    authenticatedIdentity(call) { token, identity ->
+                        val mediaId = call.parameters["mediaId"].orEmpty()
+                        val validId = runCatching { UUID.fromString(mediaId).toString() == mediaId.lowercase() }.getOrDefault(false)
+                        if (!validId) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "media_id_invalid"))
+                            return@authenticatedIdentity
+                        }
+                        val requestBody = call.receiveBoundedText(4096)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticatedIdentity
+                        }
+                        val input = jsonObject(requestBody)
+                        if (input == null) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_publish_payload"))
+                            return@authenticatedIdentity
+                        }
+                        val visibility = input.optString("visibility", "public").lowercase()
+                        if (visibility !in setOf("public", "unlisted")) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "publish_visibility_invalid"))
+                            return@authenticatedIdentity
+                        }
+                        val payload = JSONObject()
+                            .put("visibility", visibility)
+                            .put("published_at", java.time.Instant.now().toString())
+                        val published = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/media?id=eq.$mediaId&owner_id=eq.${identity.internalId}&processing_status=eq.ready&rights_confirmed=eq.true&deleted_at=is.null",
+                                "PATCH", token, payload.toString(), "return=representation"
+                            )
+                        }
+                        if (published.status !in 200..299) {
+                            call.respondText(published.body, ContentType.Application.Json, HttpStatusCode.fromValue(published.status))
+                            return@authenticatedIdentity
+                        }
+                        val rows = runCatching { JSONArray(published.body) }.getOrNull()
+                        if (rows == null || rows.length() == 0) {
+                            call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "media_not_owned_or_not_publishable"))
+                            return@authenticatedIdentity
+                        }
+                        call.respondText(published.body, ContentType.Application.Json, HttpStatusCode.OK)
                     }
                 }
 

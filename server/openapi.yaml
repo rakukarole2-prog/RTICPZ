@@ -98,6 +98,22 @@ paths:
     post:
       summary: Finalize upload and queue validation/transcoding
       responses: {'202': {description: Processing queued}}
+  /media/{mediaId}/playback-url:
+    get:
+      summary: Create a five-minute signed URL for the owner's private, processed media only
+      description: Requires bearer authentication. The server verifies owner identity, private visibility, ready processing status and a caller-owned Storage path before signing. This route does not grant public feed playback.
+      parameters:
+        - in: path
+          name: mediaId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Short-lived private playback URL
+        '404':
+          description: Media is not owned, private, available or processed
+        '401':
+          description: Authentication required
   /media/{mediaId}:
     get:
       summary: Read media metadata after privacy and age checks
@@ -110,8 +126,21 @@ paths:
       responses: {'202': {description: Deletion queued}}
   /media/{mediaId}/publish:
     post:
-      summary: Publish eligible processed media
-      responses: {'200': {description: Published}, '409': {description: Policy or processing gate}}
+      summary: Publish own processed media after rights and readiness gates
+      parameters:
+        - in: path
+          name: mediaId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                visibility: {type: string, enum: [public, unlisted], default: public}
+      responses: {'200': {description: Published media}, '400': {description: Invalid ID or visibility}, '401': {description: Authentication required}, '409': {description: Not owned, not ready, or rights gate failed}}
   /feed:
     get:
       security: []
@@ -119,9 +148,12 @@ paths:
       responses: {'200': {description: Feed page}}
   /search:
     get:
-      security: []
-      summary: Search eligible public profiles and media
-      responses: {'200': {description: Search page}}
+      summary: Search ready public media (authenticated, bounded query and pagination)
+      parameters:
+        - {in: query, name: q, required: true, schema: {type: string, minLength: 2, maxLength: 80}}
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {in: query, name: offset, required: false, schema: {type: integer, minimum: 0, maximum: 10000}}
+      responses: {'200': {description: Public media search page}, '400': {description: Invalid query or pagination}, '401': {description: Authentication required}}
   /media/{mediaId}/comments:
     get:
       security: []
@@ -165,12 +197,27 @@ paths:
       responses: {'200': {description: Updated}}
   /notifications:
     get:
-      summary: Read own notification list
-      responses: {'200': {description: Notifications}}
+      summary: Read own notification list with bounded pagination
+      parameters:
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {in: query, name: offset, required: false, schema: {type: integer, minimum: 0, maximum: 10000}}
+      responses: {'200': {description: Own notification page}, '400': {description: Invalid pagination}, '401': {description: Authentication required}}
+  /notifications/{notificationId}/read:
+    patch:
+      summary: Mark an unread own notification as read
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema: {type: string, format: uuid}
+      responses: {'200': {description: Updated notification}, '400': {description: Invalid notification ID}, '401': {description: Authentication required}}
   /creator/analytics:
     get:
-      summary: Return server-calculated verified metrics only
-      responses: {'200': {description: Analytics}}
+      summary: Return own server-calculated creator metrics
+      parameters:
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {in: query, name: offset, required: false, schema: {type: integer, minimum: 0, maximum: 10000}}
+      responses: {'200': {description: Own creator metrics page}, '400': {description: Invalid pagination}, '401': {description: Authentication required}}
   /creator/eligibility:
     get:
       summary: Read creator program eligibility
@@ -181,8 +228,11 @@ paths:
       responses: {'202': {description: Review pending}}
   /creator/ledger:
     get:
-      summary: Read verified creator ledger
-      responses: {'200': {description: Ledger}}
+      summary: Read own creator ledger entries
+      parameters:
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {in: query, name: offset, required: false, schema: {type: integer, minimum: 0, maximum: 10000}}
+      responses: {'200': {description: Own ledger page}, '400': {description: Invalid pagination}, '401': {description: Authentication required}}
   /creator/payout-profile:
     put:
       summary: Submit payout verification via approved provider

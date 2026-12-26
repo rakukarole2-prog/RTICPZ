@@ -75,3 +75,14 @@
 - The guard checks that Android, Ktor upload init/completion, migration SQL and sample environment configuration consistently enforce the currently deployed 100 MiB private-media limit and bucket names.
 - Live read-only inspection reconfirmed both buckets are private with 100 MiB limits and the reviewed MIME allowlist. Owner-folder Storage policies were inspected; no public read policy was found.
 - This remains CI/source consistency evidence, not live upload E2E or public server deployment. Android still uses direct Supabase Storage upload; Ktor signed-upload routes are not yet wired into Android.
+
+
+## Checkpoint refresh — 2026-12-27
+
+- Latest observed GitHub runs on this branch: Android Build #52007255235 and Server CI #52007255250 completed successfully for commit `e9403500229dfcbc60c30758f0746ef66cb5ed37`. The preceding runs for commits `da684b494f02a5f331dbb996a10517ad7c1376d0` and `3bbe82a270df74769bc0e68d274632bcc2d7c9d0` also passed.
+- Draft PR #5 remains open and unmerged. The owner-only playback URL endpoint and Android private preview action are present in the feature branch; Android hands off to an external viewer, not an embedded RTICPZ player.
+- A fresh read-only Supabase migration-ledger query returned 22 entries. It confirms the exact live migration identities 010–015: `010_remove_definer_rpc_and_optimize_users_rls`, `011_align_private_storage_bucket_policies`, `012_index_uncovered_foreign_keys`, `013_constrain_legacy_media_bucket`, `014_secure_boom_boomer_reactions`, and `015_deduplicate_reaction_type_guard`. Their exact SQL files are still absent from the current canonical branch.
+- Older branch `audit/cloud-only-cleanup-2026-12-24` contains a file named `010_media_client_publish_guard.sql`, but that is a different migration identity and cannot replace the live migration 010. It also contains a duplicate older `005_media_client_publish_guard.sql`; neither file is being replayed or renumbered.
+- Supabase Security/Performance/Health checks returned no warning-or-higher issues in this read. The RLS inventory still shows the legacy preserved tables separately; do not confuse their policies with the canonical app tables.
+- Deployment remains blocked: no production API service is deployed, the current Docker Compose file binds only to localhost for development, there are no live Auth users, and no live signup/upload/playback E2E evidence exists. Do not deploy with placeholder secrets from `.env.example`.
+- No live schema, Storage bucket, policy, or data mutation was performed in this batch.

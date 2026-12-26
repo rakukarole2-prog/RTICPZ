@@ -242,7 +242,6 @@ class CloudDataActivity : Activity() {
    else->false
   }
  }
- private fun uploadPrivateMedia(){if(!pickedMime.startsWith("video/")&&!pickedMime.startsWith("image/")&&!pickedMime.startsWith("audio/")){toast("Choose a video, photo or audio file.");return};if(!rightsConfirm.isChecked){toast("Confirm that you have permission to upload this file.");return};val uri=pickedUri;if(uri==null){toast("Choose a media file first.");return};val allowedMime=setOf("video/mp4","video/webm","video/quicktime","video/3gpp","image/jpeg","image/png","image/webp","image/heic","image/heif","audio/mpeg","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/ogg","audio/flac");if(pickedMime.lowercase() !in allowedMime){toast("Unsupported file type. Choose a common video, photo or audio format.");return};if(pickedSize<=0L||pickedSize>100L*1024*1024){toast("File must be non-empty and no larger than 100 MB for this private test.");return};if(!verifySelectedMedia(uri)){toast("File details or actual file signature do not match the selected media type. Choose the file again.");return};if(prefs.getString("access_token","").isNullOrBlank()){toast("Log in first.");return};resolveInternalUserId{internalId->if(internalId==null){status.text="Could not resolve RTICPZ user. Apply migrations 001–003.";return@resolveInternalUserId};val authId=prefs.getString("auth_user_id","")?:return@resolveInternalUserId;val safeName=pickedName.replace(Regex("[^A-Za-z0-9._-]"),"_").take(100);val objectPath="$authId/${System.currentTimeMillis()}_$safeName";status.text="Uploading privately to Supabase Storage…";worker.execute{var code=0;var result="";var uploadAttempted=false;var uploadConnection:HttpURLConnection?=null;try{val base=projectBase();val clientKey=prefs.getString("anon","")?:throw Exception("Missing client key");val encoded=objectPath.split("/").joinToString("/") { java.net.URLEncoder.encode(it,"UTF-8").replace("+","%20") };val conn=(URL("$base/storage/v1/object/rticpz-private-media/$encoded").openConnection() as HttpURLConnection).apply{uploadConnection=this;instanceFollowRedirects=false;requestMethod="POST";connectTimeout=20000;readTimeout=120000;doOutput=true;setFixedLengthStreamingMode(pickedSize);setRequestProperty("apikey",clientKey);setRequestProperty("Authorization","Bearer "+token());setRequestProperty("Content-Type",pickedMime);setRequestProperty("x-upsert","false")};uploadAttempted=true;var streamedBytes=0L;contentResolver.openInputStream(uri)?.use{input->conn.outputStream.use{output->val buffer=ByteArray(64*1024);while(true){val count=input.read(buffer);if(count<0)break;streamedBytes+=count;if(streamedBytes>100L*1024*1024)throw Exception("File exceeds the 100 MB private upload limit.");output.write(buffer,0,count)}}}?:throw Exception("Cannot read selected file");if(streamedBytes!=pickedSize)throw Exception("Selected file size changed or could not be verified. Choose the file again.");code=conn.responseCode;result=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(2500)}?:"";conn.disconnect()}catch(e:Exception){result=e.message?:"Upload error";if(uploadAttempted){try{val base=projectBase();val cleanupPath=objectPath.split("/").joinToString("/") { java.net.URLEncoder.encode(it,"UTF-8").replace("+","%20") };val cleanup=(URL("$base/storage/v1/object/rticpz-private-media/$cleanupPath").openConnection() as HttpURLConnection).apply{requestMethod="DELETE";connectTimeout=15000;readTimeout=20000;setRequestProperty("apikey",prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY);setRequestProperty("Authorization","Bearer "+token())};val cleanupCode=cleanup.responseCode;cleanup.disconnect();result += if(cleanupCode in 200..299) " Partial object cleanup succeeded." else " Partial object cleanup response HTTP $cleanupCode."}catch(cleanupError:Exception){result += " Partial object cleanup could not be confirmed: ${cleanupError.message}"}}}finally{uploadConnection?.disconnect()};runOnUiThread{if(code in 200..299){val kind=when{pickedMime.startsWith("video/")->"video";pickedMime.startsWith("image/")->"photo";else->"audio"};val meta=JSONObject().put("owner_id",internalId).put("media_type",kind).put("storage_key",objectPath).put("original_filename",pickedName.take(250)).put("mime_type",pickedMime).put("size_bytes",pickedSize).put("title",pickedName.take(200)).put("description","Private owner private upload").put("visibility","private").put("rights_confirmed",true);request("POST","/rest/v1/media",meta,true,"return=representation"){mc,mb->if(mc in 200..299){status.text="File stored in private bucket and metadata saved (HTTP $mc). Private test upload complete.";listCloudMedia()}else{status.text="Media metadata failed HTTP $mc. Removing the unregistered private object…";val cleanupPath=objectPath.split("/").joinToString("/") { java.net.URLEncoder.encode(it,"UTF-8").replace("+","%20") };request("DELETE","/storage/v1/object/rticpz-private-media/$cleanupPath",null,true){dc,db->status.text=if(dc in 200..299)"Metadata failed HTTP $mc; orphan private object was removed automatically." else "Metadata failed HTTP $mc and automatic object cleanup failed HTTP $dc. Keep this path for manual cleanup: $objectPath. Details: $db"}}}}else status.text="Storage upload failed HTTP $code: $result. Check migration 004 bucket/policies and file size."}}}}
  private fun apiBase():String {
   val raw=(prefs.getString("api_base_url","")?:"").trim().trimEnd('/')
   require(raw.isNotBlank()){"RTICPZ API is not deployed/configured. Leave upload disabled until the real HTTPS API is available."}
@@ -310,6 +309,8 @@ class CloudDataActivity : Activity() {
       val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,10,12,10);setBackgroundColor(Color.rgb(35,35,35))}
       card.addView(TextView(this).apply{text="$title  •  ${item.optString("media_type")}  •  ${item.optLong("size_bytes")/1024} KB";setTextColor(Color.WHITE);textSize=15f})
       card.addView(TextView(this).apply{text="Private media • ${item.optString("created_at")}";setTextColor(Color.LTGRAY);textSize=11f})
+      val preview=Button(this).apply{text="Preview privately";setOnClickListener{requestPrivatePlayback(id,item.optString("media_type"))}}
+      card.addView(preview,LinearLayout.LayoutParams(-1,-2))
       val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
       val boom=Button(this).apply{text="BOOM";setOnClickListener{toggleReaction("boom",id){listCloudMedia()}}}
       val boomer=Button(this).apply{text="BOOMER";setOnClickListener{toggleReaction("boomer",id){listCloudMedia()}}}
@@ -324,6 +325,52 @@ class CloudDataActivity : Activity() {
   }
  }
 
+ private fun requestPrivatePlayback(mediaId:String,mediaType:String){
+  if(!isUuid(mediaId)){status.text="Invalid media ID.";return}
+  val access=runCatching{token()}.getOrElse{status.text="Log in first.";return}
+  val base=runCatching{apiBase()}.getOrElse{status.text=it.message?:"RTICPZ API is not configured.";return}
+  val clientKey=prefs.getString("anon","")?:""
+  if(clientKey.isBlank()){status.text="Supabase publishable key is missing.";return}
+  status.text="Requesting a short-lived private playback link…"
+  worker.execute{
+   var code=0
+   var message=""
+   var playbackUrl=""
+   try{
+    val conn=(URL(base+"/v1/media/"+mediaId+"/playback-url").openConnection() as HttpURLConnection).apply{
+     instanceFollowRedirects=false
+     requestMethod="GET"
+     connectTimeout=15000
+     readTimeout=30000
+     setRequestProperty("Accept","application/json")
+     setRequestProperty("apikey",clientKey)
+     setRequestProperty("Authorization","Bearer "+access)
+    }
+    try{
+     code=conn.responseCode
+     val body=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(5000)}?:""
+     if(code in 200..299){
+      val json=JSONObject(body)
+      require(json.optString("media_id")==mediaId){"Playback response media ID did not match the selected item."}
+      playbackUrl=json.optString("playback_url","")
+      val uri=java.net.URI(playbackUrl)
+      val project=java.net.URI(projectBase())
+      require(uri.scheme=="https"&&uri.host==project.host&&uri.userInfo==null&&uri.port==-1&&uri.rawFragment==null&&uri.rawQuery?.isNotBlank()==true&&uri.rawPath?.startsWith("/storage/v1/object/sign/rticpz-private-media/")==true){"Playback URL did not match the configured private Storage project."}
+      require(json.optInt("expires_in_seconds") in 1..300){"Playback link expiry was invalid."}
+     }else message="Private playback unavailable (HTTP $code): $body"
+    }finally{conn.disconnect()}
+   }catch(e:Exception){message=e.message?:"Private playback request failed."}
+   if(code==401)clearSession()
+   runOnUiThread{
+    if(code in 200..299&&playbackUrl.isNotBlank()){
+     val mime=when(mediaType.lowercase()){"video"->"video/*";"photo","image"->"image/*";"audio"->"audio/*";else->"*/*"}
+     val intent=Intent(Intent.ACTION_VIEW,Uri.parse(playbackUrl)).setDataAndType(Uri.parse(playbackUrl),mime)
+     try{startActivity(Intent.createChooser(intent,"Open private RTICPZ media"));status.text="Opening your private media preview. Link expires in five minutes."}
+     catch(_:Exception){status.text="No compatible app is available to preview this media."}
+    }else status.text=message.ifBlank{"Private playback failed (HTTP $code)."}
+   }
+  }
+ }
  private fun request(method:String,path:String,body:JSONObject?,auth:Boolean,prefer:String?=null,result:(Int,String)->Unit){
   val clientKey=prefs.getString("anon",SupabaseConfig.SUPABASE_PUBLISHABLE_KEY)?:SupabaseConfig.SUPABASE_PUBLISHABLE_KEY
   worker.execute{
