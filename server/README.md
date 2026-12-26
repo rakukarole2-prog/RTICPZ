@@ -5,7 +5,7 @@ This backend is for private owner development and controlled testing only. Publi
 ## Database migration status
 
 - The connected live Supabase migration ledger was checked on 2026-12-26 and contains entries through `019_storage_mime_allowlist_both_private_buckets` (22 ledger entries including legacy setup and the private-media insert grant). Check the ledger before applying anything; never replay a migration that is already recorded.
-- Git currently contains canonical migration files `001`–`009` and `016`–`019`. Exact source SQL for live migrations `010`–`015` is still missing from the repository; this remains migration-source drift. Do not treat this folder as a complete fresh-project installation sequence, and do not invent or replay the missing migrations.
+- Git currently contains canonical migration files `001`–`009` and `016`–`019`. The live ledger confirms the exact missing source migration identities: `010_remove_definer_rpc_and_optimize_users_rls`, `011_align_private_storage_bucket_policies`, `012_index_uncovered_foreign_keys`, `013_constrain_legacy_media_bucket`, `014_secure_boom_boomer_reactions`, and `015_deduplicate_reaction_type_guard`. Their SQL source files are still missing from Git, so this remains migration-source drift. Do not treat this folder as a complete fresh-project installation sequence, and do not invent or replay the missing migrations.
 - The server CI fixture applies `001`–`009` plus `016`–`019` to a disposable PostgreSQL database. It does not reproduce the missing `010`–`015` history and does not deploy to the live Supabase project.
 - The top-level `supabase/migrations/` directory is an older, separate feature set; it is not a substitute for the canonical private-cloud migration history.
 
