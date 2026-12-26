@@ -524,7 +524,7 @@ fun main() {
                         // Owner-only private preview: do not issue public playback links here.
                         val media = withContext(Dispatchers.IO) {
                             gateway.request(
-                                "/rest/v1/media?select=id,storage_key,mime_type,visibility,processing_status& id=eq.$mediaId&owner_id=eq.${identity.internalId}&deleted_at=is.null&limit=1".replace("& id=", "&id="),
+                                "/rest/v1/media?select=id,storage_key,mime_type,visibility,processing_status&id=eq.$mediaId&owner_id=eq.${identity.internalId}&deleted_at=is.null&limit=1",
                                 "GET", token
                             )
                         }
