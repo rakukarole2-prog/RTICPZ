@@ -45,6 +45,13 @@ private class SupabaseGateway {
 
     fun configured(): Boolean = base.isNotBlank() && key.isNotBlank()
 
+    fun readiness(): Pair<Boolean, Int?> {
+        if (!configured()) return false to null
+        val result = runCatching { execute("/auth/v1/settings", "GET", null) }.getOrNull()
+            ?: return false to null
+        return (result.status in 200..299) to result.status
+    }
+
     private fun connection(path: String, method: String, token: String?, body: String?, prefer: String?): HttpURLConnection {
         require(configured()) { "Cloud backend is not configured." }
         val uri = java.net.URI(base)
@@ -221,8 +228,11 @@ fun main() {
                 call.respondJson(HttpStatusCode.OK, JSONObject().put("service", "rticpz-api").put("status", "alive"))
             }
             get("/health/ready") {
-                call.respondJson(if (gateway.configured()) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
-                    JSONObject().put("service", "rticpz-api").put("status", if (gateway.configured()) "cloud_configured" else "not_configured"))
+                val (ready, upstreamStatus) = withContext(Dispatchers.IO) { gateway.readiness() }
+                val status = if (ready) "cloud_reachable" else if (upstreamStatus == null) "not_configured" else "cloud_unavailable"
+                call.respondJson(if (ready) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
+                    JSONObject().put("service", "rticpz-api").put("status", status)
+                        .put("supabase_http_status", upstreamStatus ?: JSONObject.NULL))
             }
             route("/v1") {
                 suspend fun authenticated(routeCall: ApplicationCall, block: suspend (String, String) -> Unit) {
