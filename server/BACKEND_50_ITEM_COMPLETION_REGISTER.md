@@ -125,3 +125,16 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - PR #5 (private owner playback) is still OPEN/DRAFT and not merged into main; endpoint is not deployed. It is private owner preview only, not public playback or publishing.
 - No live publish/playback/upload test, API deployment, Android device install, or production APK was performed in this batch.
 - Batch outcome: live database and Storage configuration checks verified; major blockers remain migration-source recovery (010–015), Auth test account/E2E, API deployment and public publish/playback validation. No live schema or policy was changed.
+
+
+## Verification batch C — 2026-12-28
+This pass refreshed the live migration ledger, schema catalog, security advisor, Edge Function inventory and latest GitHub Actions state before continuing the 50-task backend register.
+
+- Confirmed migration ledger has 22 entries, including exact live names 010–015 and additive 016–019; source SQL 010–015 remains unrecovered in Git.
+- Confirmed live project ACTIVE_HEALTHY / PostgreSQL 17.12.
+- Supabase security, performance and health checks report complete; only informational findings surfaced: `user_sessions` RLS/no-client-policy (expected server-only session table) and 41 unused-index notices. No indexes were dropped; low usage on a new project is not proof they are safe to remove.
+- Confirmed Edge Function inventory is empty. Do not imply any Supabase Edge API is deployed.
+- Confirmed 27 public tables are RLS-enabled; catalog details for `media`, `profiles`, and `user_sessions` were checked in prior live pass.
+- Latest main-branch Server CI run #225 (commit `abc50ec2581f485020b4667e80e5cb74482af71a`) was still `in_progress` at time of check. Previous PR #5 CI #224 was successful but draft PR remains unmerged.
+- No live database mutation, Auth account creation, Storage object upload, API deployment, APK build/install, or public media enablement performed in this pass.
+- Batch result: refreshed 50-task register evidence; no task marked complete solely from a static source check or fixture CI.
