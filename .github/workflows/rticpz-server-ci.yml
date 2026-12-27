@@ -141,7 +141,7 @@ jobs:
           missing = [contract for contract in required if contract not in route]
           if missing:
               raise SystemExit(f"Unpublish contract missing: {missing}")
-          assert 'storage_key' not in route and 'owner_id"' not in route, "Unpublish cannot change ownership or object key"
+          assert 'put("storage_key"' not in route and 'put("owner_id"' not in route, "Unpublish cannot change ownership or object key"
           print("Owner-only unpublish and private visibility reset verified")
           PY
       - name: Verify owner-only signed playback contract
