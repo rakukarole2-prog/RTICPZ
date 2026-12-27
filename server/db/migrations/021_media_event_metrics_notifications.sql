@@ -160,7 +160,7 @@ FOR EACH ROW EXECUTE FUNCTION private.rticpz_notify_comment_or_reaction();
 DROP TRIGGER IF EXISTS reactions_notify_creator_after_insert ON public.reactions;
 CREATE TRIGGER reactions_notify_creator_after_insert
 AFTER INSERT ON public.reactions
-FOR EACH ROW EXECUTE FUNCTION public.rticpz_notify_comment_or_reaction();
+FOR EACH ROW EXECUTE FUNCTION private.rticpz_notify_comment_or_reaction();
 
 REVOKE ALL ON FUNCTION private.rticpz_update_creator_metrics_from_media_event() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION private.rticpz_notify_comment_or_reaction() FROM PUBLIC, anon, authenticated;
