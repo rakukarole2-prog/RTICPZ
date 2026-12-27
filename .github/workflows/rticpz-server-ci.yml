@@ -262,6 +262,7 @@ jobs:
               'GRANT INSERT (media_id, viewer_id, event_type, watch_seconds)',
               'SECURITY DEFINER',
               'SET search_path = pg_catalog, public',
+              'CREATE SCHEMA IF NOT EXISTS private',
           ):
               assert item in migration, f"Migration contract missing: {item}"
           print("Authenticated media event endpoint and DB metrics/notification triggers verified")
@@ -289,8 +290,8 @@ jobs:
               OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='reactions_notify_creator_after_insert' AND NOT tgisinternal) THEN
               RAISE EXCEPTION 'Metrics/notification triggers are missing';
             END IF;
-            IF (SELECT prosecdef FROM pg_proc WHERE oid='public.rticpz_update_creator_metrics_from_media_event()'::regprocedure) IS DISTINCT FROM true
-              OR (SELECT prosecdef FROM pg_proc WHERE oid='public.rticpz_notify_comment_or_reaction()'::regprocedure) IS DISTINCT FROM true THEN
+            IF (SELECT prosecdef FROM pg_proc WHERE oid='private.rticpz_update_creator_metrics_from_media_event()'::regprocedure) IS DISTINCT FROM true
+              OR (SELECT prosecdef FROM pg_proc WHERE oid='private.rticpz_notify_comment_or_reaction()'::regprocedure) IS DISTINCT FROM true THEN
               RAISE EXCEPTION 'Trigger functions must execute with reviewed definer rights';
             END IF;
           END $check$;

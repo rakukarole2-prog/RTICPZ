@@ -2,6 +2,9 @@
 -- Event rows are append-only for clients; only the caller's identity and event fields are insertable.
 BEGIN;
 
+CREATE SCHEMA IF NOT EXISTS private AUTHORIZATION postgres;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+
 DO $check$
 BEGIN
   IF NOT EXISTS (
@@ -21,9 +24,9 @@ $check$;
 REVOKE ALL ON TABLE public.media_events FROM anon, authenticated;
 GRANT INSERT (media_id, viewer_id, event_type, watch_seconds)
   ON TABLE public.media_events TO authenticated;
-GRANT USAGE, SELECT ON SEQUENCE public.media_events_id_seq TO authenticated;
+GRANT USAGE ON SEQUENCE public.media_events_id_seq TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.rticpz_update_creator_metrics_from_media_event()
+CREATE OR REPLACE FUNCTION private.rticpz_update_creator_metrics_from_media_event()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -70,7 +73,7 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.rticpz_notify_comment_or_reaction()
+CREATE OR REPLACE FUNCTION private.rticpz_notify_comment_or_reaction()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -147,19 +150,19 @@ $function$;
 DROP TRIGGER IF EXISTS media_events_metrics_after_insert ON public.media_events;
 CREATE TRIGGER media_events_metrics_after_insert
 AFTER INSERT ON public.media_events
-FOR EACH ROW EXECUTE FUNCTION public.rticpz_update_creator_metrics_from_media_event();
+FOR EACH ROW EXECUTE FUNCTION private.rticpz_update_creator_metrics_from_media_event();
 
 DROP TRIGGER IF EXISTS comments_notify_creator_after_insert ON public.comments;
 CREATE TRIGGER comments_notify_creator_after_insert
 AFTER INSERT ON public.comments
-FOR EACH ROW EXECUTE FUNCTION public.rticpz_notify_comment_or_reaction();
+FOR EACH ROW EXECUTE FUNCTION private.rticpz_notify_comment_or_reaction();
 
 DROP TRIGGER IF EXISTS reactions_notify_creator_after_insert ON public.reactions;
 CREATE TRIGGER reactions_notify_creator_after_insert
 AFTER INSERT ON public.reactions
 FOR EACH ROW EXECUTE FUNCTION public.rticpz_notify_comment_or_reaction();
 
-REVOKE ALL ON FUNCTION public.rticpz_update_creator_metrics_from_media_event() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.rticpz_notify_comment_or_reaction() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.rticpz_update_creator_metrics_from_media_event() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.rticpz_notify_comment_or_reaction() FROM PUBLIC, anon, authenticated;
 
 COMMIT;
