@@ -43,4 +43,4 @@ positions = [workflow_text.find(path) for path in ordered]
 if any(position < 0 for position in positions) or positions != sorted(positions):
     raise SystemExit("CI migration loop must apply canonical migrations 002-020 in order")
 
-print("Migration source integrity verified: 20 canonical files, no gaps or duplicate prefixes; CI applies 002-019 in order.")
+print("Migration source integrity verified: 20 canonical files, no gaps or duplicate prefixes; CI applies 002-020 in order.")
