@@ -144,6 +144,32 @@ jobs:
           assert 'storage_key' not in route and 'owner_id"' not in route, "Unpublish cannot change ownership or object key"
           print("Owner-only unpublish and private visibility reset verified")
           PY
+      - name: Verify owner-only signed playback contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          start = source.index('get("/media/{mediaId}/playback")')
+          end = source.index('get("/media/{mediaId}/comments")', start)
+          route = source[start:end]
+          required = [
+              'owner_id=eq.$uid',
+              'processing_status") != "ready"',
+              'deleted_at").isNotBlank()',
+              'key.startsWith("$uid/")',
+              'rticpz-private-media',
+              'JSONObject().put("expiresIn", 300)',
+              'signedPath.startsWith("/object/sign/")',
+              'playback_url',
+              'expires_in", 300',
+          ]
+          missing = [contract for contract in required if contract not in route]
+          if missing:
+              raise SystemExit(f"Private playback contract missing: {missing}")
+          assert 'visibility=eq.public' not in route, "Private owner playback should not depend on public feed"
+          assert 'service_role' not in route.lower(), "Client bearer auth only; no service-role token"
+          print("Owner-only ready private media playback, Storage key and 5-minute signed URL verified")
+          PY
       - name: Check migration source integrity
         run: python3 scripts/check_migration_sources.py
       - name: Check Android, API and Storage media contract
