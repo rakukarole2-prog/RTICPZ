@@ -83,6 +83,47 @@ jobs:
           assert 'storage_key' not in route and 'owner_id' not in route, "Client cannot alter owner or object key"
           print("Owner-scoped media metadata PATCH contract verified")
           PY
+      - name: Verify media publish gate and visibility contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          start = source.index('post("/media/{mediaId}/publish")')
+          end = source.index('get("/media/{mediaId}/comments")', start)
+          route = source[start:end]
+          required = [
+              'input.opt("rights_confirmed") != true',
+              'owner_id=eq.$uid',
+              'deleted_at=is.null',
+              'processing_status", "")',
+              'status != "ready"',
+              'record.opt("rights_confirmed") != true',
+              'mime in setOf("video/mp4"',
+              'visibility", "public"',
+              'published_at',
+              'processing_status=eq.ready&rights_confirmed=eq.true',
+              'media_not_found_or_not_owned',
+              'media_not_ready_or_rights_gate_failed',
+          ]
+          missing = [contract for contract in required if contract not in route]
+          if missing:
+              raise SystemExit(f"Publish gate contract missing: {missing}")
+          assert 'storage_key", "")' in route, "Publish must validate object reference exists in record"
+          print("Owner-only publish, ready-state, rights and MIME gates verified")
+          PY
+      - name: Verify feed visibility contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          start = source.index('get("/feed")')
+          end = source.index('post("/media/uploads")', start)
+          route = source[start:end]
+          for contract in ['visibility=eq.public', 'processing_status=eq.ready', 'deleted_at=is.null']:
+              assert contract in route, f"Feed visibility filter missing: {contract}"
+          assert 'select=id,owner_id,media_type,title,description,thumbnail_storage_key,created_at,published_at' in route, "Feed must not expose private storage object key"
+          print("Public feed filters private, unprocessed and deleted media; storage keys omitted")
+          PY
       - name: Check migration source integrity
         run: python3 scripts/check_migration_sources.py
       - name: Check Android, API and Storage media contract
