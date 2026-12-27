@@ -350,6 +350,78 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                get("/notifications") {
+                    authenticated(call) { token, uid ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 30
+                        val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
+                        if (limit !in 1..100 || offset !in 0..10_000) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "notification_pagination_out_of_range"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/notifications?select=id,category,title,body,payload,read_at,created_at&user_id=eq.$uid&order=created_at.desc,id.desc&limit=$limit&offset=$offset",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
+                patch("/notifications/{notificationId}") {
+                    authenticated(call) { token, uid ->
+                        val notificationId = call.parameters["notificationId"]
+                        if (runCatching { UUID.fromString(notificationId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_notification_id"))
+                            return@authenticated
+                        }
+                        val requestBody = call.receiveBoundedText(4_096)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
+                        if (input == null || input.length() != 1 || !input.has("read") || input.opt("read") !is Boolean) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "read_boolean_required"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put(
+                            "read_at",
+                            if (input.getBoolean("read")) java.time.Instant.now().toString() else JSONObject.NULL
+                        )
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/notifications?id=eq.$notificationId&user_id=eq.$uid",
+                                "PATCH", token, payload.toString(), "return=representation"
+                            )
+                        }
+                        if (r.status !in 200..299) {
+                            call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                            return@authenticated
+                        }
+                        val rows = runCatching { JSONArray(r.body) }.getOrNull()
+                        if (rows == null || rows.length() == 0) {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "notification_not_found"))
+                            return@authenticated
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.OK)
+                    }
+                }
+                get("/creator/analytics") {
+                    authenticated(call) { token, uid ->
+                        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 90
+                        if (limit !in 1..90) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "creator_metrics_limit_out_of_range"))
+                            return@authenticated
+                        }
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/creator_daily_metrics?select=metric_date,views,watch_seconds,completions,booms,boomers,comments&creator_id=eq.$uid&order=metric_date.desc&limit=$limit",
+                                "GET", token
+                            )
+                        }
+                        call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                    }
+                }
                 post("/media/uploads") {
                     authenticatedIdentity(call) { token, identity ->
                         val requestBody = call.receiveBoundedText(16_384)
