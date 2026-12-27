@@ -205,3 +205,9 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Server CI #256 passed end-to-end: Gradle clean build/installDist; private upload contract; metadata update; publish; feed visibility; unpublish; signed playback; URL helper; migration-source integrity; Android/API/Storage media contract; fixture migrations; least-privilege grants; two-account RLS smoke test; core tables/RLS/FK indexes and Compose syntax.
 - Playback owner-ID correction and its new CI assertion are committed as route #257 and check #258; run #258 is currently in progress, so do not mark that newest correction as passed until its run completes.
 - Live Supabase still has 0 Auth users. CI two-account test is fixture-based, not real Auth/Storage. API has not been deployed; upload/processing/moderation/transcoding and real playback E2E remain release blockers.
+
+## Batch M — Android private playback integration
+- Connected private cloud media cards to RTICPZ Server `GET /v1/media/{mediaId}/playback` endpoint. Android sends Supabase publishable key and current bearer token; API performs owner/auth identity checks and returns signed playback URL.
+- Android validates HTTPS, configured Supabase host, no userinfo/port/fragment and 1–300 second expiry before opening native external player intent. Added Android CI source-contract check.
+- Commits: Android `15bef7b546dd38dc82bfdfa4b7202e9284eb3b99`; workflow `e71b52e221b98c546af429026cf643fe3474432e`.
+- Build/lint/Android CI run pending. Server API currently source-only and not deployed; feature cannot work on-device until API host is deployed/configured. No real media playback E2E yet.
