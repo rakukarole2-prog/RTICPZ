@@ -671,7 +671,7 @@ fun main() {
                             return@authenticated
                         }
                         val check = withContext(Dispatchers.IO) {
-                            gateway.request("/rest/v1/media?select=id,owner_id,visibility,processing_status,deleted_at,rights_confirmed,storage_key,mime_type& id=eq.$mediaId&owner_id=eq.$uid&deleted_at=is.null", "GET", token)
+                            gateway.request("/rest/v1/media?select=id,owner_id,visibility,processing_status,deleted_at,rights_confirmed,storage_key,mime_type&id=eq.$mediaId&owner_id=eq.$uid&deleted_at=is.null", "GET", token)
                         }
                         if (check.status !in 200..299) {
                             call.respondText(check.body, ContentType.Application.Json, HttpStatusCode.fromValue(check.status))
