@@ -226,6 +226,31 @@ paths:
         '404': {description: Media missing, deleted or not owned}
         '409': {description: Media processing not ready}
         '502': {description: Invalid signed URL from Storage}
+  /media/{mediaId}/events:
+    post:
+      summary: Record an authenticated media playback event
+      description: Accepts play_start, watch_progress, complete, or share for ready media visible to the caller. Creator daily metrics are aggregated by database triggers.
+      parameters:
+        - in: path
+          name: mediaId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [event_type, watch_seconds]
+              properties:
+                event_type: {type: string, enum: [play_start, watch_progress, complete, share]}
+                watch_seconds: {type: integer, minimum: 0, maximum: 3600}
+      responses:
+        '202': {description: Event accepted for aggregation}
+        '400': {description: Invalid event payload}
+        '401': {description: Authentication required}
+        '404': {description: Media not eligible or not visible}
   /media/{mediaId}/comments:
     get:
       security: []

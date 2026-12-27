@@ -230,6 +230,71 @@ jobs:
               assert marker in metrics_route, f"Creator metrics missing authenticated bounded query contract: {marker}"
           print("Authenticated notification list/read-state and creator analytics contracts verified")
           PY
+      - name: Verify media event tracking, metrics and notification triggers
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          start = source.index('post("/media/{mediaId}/events")')
+          end = source.index('post("/media/uploads")', start)
+          route = source[start:end]
+          required = [
+              'authenticated(call) { token, uid ->',
+              'input.length() != 2',
+              'setOf("play_start", "watch_progress", "complete", "share")',
+              'watchValue !in 0.0..3600.0',
+              'processing_status") != "ready"',
+              'visibility") != "public"',
+              'viewer_id", uid',
+              '"/rest/v1/media_events"',
+              '"return=minimal"',
+          ]
+          missing = [item for item in required if item not in route]
+          if missing:
+              raise SystemExit(f"Media event API contract missing: {missing}")
+          migration = Path("db/migrations/021_media_event_metrics_notifications.sql").read_text()
+          for item in (
+              'rticpz_update_creator_metrics_from_media_event',
+              'rticpz_notify_comment_or_reaction',
+              'media_events_metrics_after_insert',
+              'comments_notify_creator_after_insert',
+              'reactions_notify_creator_after_insert',
+              'GRANT INSERT (media_id, viewer_id, event_type, watch_seconds)',
+              'SECURITY DEFINER',
+              'SET search_path = pg_catalog, public',
+          ):
+              assert item in migration, f"Migration contract missing: {item}"
+          print("Authenticated media event endpoint and DB metrics/notification triggers verified")
+          PY
+      - name: Verify migration 021 database security contracts
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          BEGIN
+            IF NOT has_column_privilege('authenticated','public.media_events','media_id','INSERT')
+              OR NOT has_column_privilege('authenticated','public.media_events','viewer_id','INSERT')
+              OR NOT has_column_privilege('authenticated','public.media_events','event_type','INSERT')
+              OR NOT has_column_privilege('authenticated','public.media_events','watch_seconds','INSERT') THEN
+              RAISE EXCEPTION 'Authenticated role needs only the scoped event insert columns';
+            END IF;
+            IF has_table_privilege('authenticated','public.media_events','SELECT')
+              OR has_table_privilege('authenticated','public.media_events','UPDATE')
+              OR has_table_privilege('authenticated','public.media_events','DELETE') THEN
+              RAISE EXCEPTION 'Event clients must not read or mutate event history';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='media_events_metrics_after_insert' AND NOT tgisinternal)
+              OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='comments_notify_creator_after_insert' AND NOT tgisinternal)
+              OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='reactions_notify_creator_after_insert' AND NOT tgisinternal) THEN
+              RAISE EXCEPTION 'Metrics/notification triggers are missing';
+            END IF;
+            IF (SELECT prosecdef FROM pg_proc WHERE oid='public.rticpz_update_creator_metrics_from_media_event()'::regprocedure) IS DISTINCT FROM true
+              OR (SELECT prosecdef FROM pg_proc WHERE oid='public.rticpz_notify_comment_or_reaction()'::regprocedure) IS DISTINCT FROM true THEN
+              RAISE EXCEPTION 'Trigger functions must execute with reviewed definer rights';
+            END IF;
+          END $check$;
+          SQL
       - name: Check migration source integrity
         run: python3 scripts/check_migration_sources.py
       - name: Check Android, API and Storage media contract
@@ -243,7 +308,7 @@ jobs:
           PGPASSWORD: ci_only_password
         run: |
           psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f db/tests/supabase_test_fixture.sql
-          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql db/migrations/008_private_test_default_deny.sql db/migrations/009_users_identity_column_grant.sql db/migrations/010_remove_definer_rpc_and_optimize_users_rls.sql db/migrations/011_align_private_storage_bucket_policies.sql db/migrations/012_index_uncovered_foreign_keys.sql db/migrations/013_constrain_legacy_media_bucket.sql db/migrations/014_secure_boom_boomer_reactions.sql db/migrations/015_deduplicate_reaction_type_guard.sql db/migrations/016_private_media_upload_rights_gate.sql db/migrations/017_complete_missing_safe_read_policies.sql db/migrations/018_storage_owner_delete_policy.sql db/migrations/019_storage_mime_allowlist_both_private_buckets.sql db/migrations/020_restore_safe_public_rls_identity_helper.sql; do
+          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql db/migrations/008_private_test_default_deny.sql db/migrations/009_users_identity_column_grant.sql db/migrations/010_remove_definer_rpc_and_optimize_users_rls.sql db/migrations/011_align_private_storage_bucket_policies.sql db/migrations/012_index_uncovered_foreign_keys.sql db/migrations/013_constrain_legacy_media_bucket.sql db/migrations/014_secure_boom_boomer_reactions.sql db/migrations/015_deduplicate_reaction_type_guard.sql db/migrations/016_private_media_upload_rights_gate.sql db/migrations/017_complete_missing_safe_read_policies.sql db/migrations/018_storage_owner_delete_policy.sql db/migrations/019_storage_mime_allowlist_both_private_buckets.sql db/migrations/020_restore_safe_public_rls_identity_helper.sql db/migrations/021_media_event_metrics_notifications.sql; do
             echo "Applying $migration"
             psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f "$migration"
           done

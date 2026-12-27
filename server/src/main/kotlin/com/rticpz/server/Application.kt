@@ -422,6 +422,62 @@ fun main() {
                         call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                post("/media/{mediaId}/events") {
+                    authenticated(call) { token, uid ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
+                            return@authenticated
+                        }
+                        val requestBody = call.receiveBoundedText(4_096)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
+                        if (input == null || input.length() != 2 || !input.has("event_type") || !input.has("watch_seconds") ||
+                            input.opt("event_type") !is String || input.opt("watch_seconds") !is Number) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_event_payload"))
+                            return@authenticated
+                        }
+                        val eventType = input.getString("event_type")
+                        val watchValue = input.getDouble("watch_seconds")
+                        if (eventType !in setOf("play_start", "watch_progress", "complete", "share") ||
+                            !watchValue.isFinite() || watchValue % 1.0 != 0.0 || watchValue !in 0.0..3600.0 ||
+                            (eventType == "watch_progress" && watchValue < 1.0) ||
+                            (eventType != "watch_progress" && watchValue != 0.0)) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "unsupported_media_event_or_watch_seconds"))
+                            return@authenticated
+                        }
+                        val media = withContext(Dispatchers.IO) {
+                            gateway.request(
+                                "/rest/v1/media?select=id,owner_id,visibility,processing_status,deleted_at&id=eq.$mediaId&limit=1",
+                                "GET", token
+                            )
+                        }
+                        if (media.status !in 200..299) {
+                            call.respondText(media.body, ContentType.Application.Json, HttpStatusCode.fromValue(media.status))
+                            return@authenticated
+                        }
+                        val record = runCatching { JSONArray(media.body).optJSONObject(0) }.getOrNull()
+                        if (record == null || record.optString("deleted_at").isNotBlank() ||
+                            record.optString("processing_status") != "ready" ||
+                            (record.optString("visibility") != "public" && record.optString("owner_id") != uid)) {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "media_not_found_or_not_eligible"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put("media_id", mediaId).put("viewer_id", uid)
+                            .put("event_type", eventType).put("watch_seconds", watchValue.toInt())
+                        val inserted = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/media_events", "POST", token, payload.toString(), "return=minimal")
+                        }
+                        if (inserted.status in 200..299) {
+                            call.respondJson(HttpStatusCode.Accepted, JSONObject().put("accepted", true))
+                        } else {
+                            call.respondText(inserted.body, ContentType.Application.Json, HttpStatusCode.fromValue(inserted.status))
+                        }
+                    }
+                }
                 post("/media/uploads") {
                     authenticatedIdentity(call) { token, identity ->
                         val requestBody = call.receiveBoundedText(16_384)
