@@ -57,6 +57,32 @@ jobs:
           assert 'rights_confirmed' in complete_route, "Completion must require upload rights confirmation"
           print("Private media upload API contract verified")
           PY
+      - name: Verify owner-scoped media update route contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          start = source.index('patch("/media/{mediaId}")')
+          end = source.index('post("/media/{mediaId}/reports")', start)
+          route = source[start:end]
+          required = [
+              'gateway.request("/rest/v1/media?id=eq.$mediaId&owner_id=eq.$uid&deleted_at=is.null", "PATCH"',
+              'setOf("title", "description", "category", "tags", "language", "comments_enabled", "sharing_enabled")',
+              'title.length > 200',
+              'description.length > 5000',
+              'tags.length() > 30',
+              'tag.length > 40',
+              'input.opt(field) !is Boolean',
+              'unsupported_media_update_field',
+              'media_not_found_or_not_owned',
+          ]
+          missing = [contract for contract in required if contract not in route]
+          if missing:
+              raise SystemExit(f"Owner media PATCH contract missing: {missing}")
+          assert 'visibility' not in route, "Metadata edit must not change visibility/publish state"
+          assert 'storage_key' not in route and 'owner_id' not in route, "Client cannot alter owner or object key"
+          print("Owner-scoped media metadata PATCH contract verified")
+          PY
       - name: Check migration source integrity
         run: python3 scripts/check_migration_sources.py
       - name: Check Android, API and Storage media contract
