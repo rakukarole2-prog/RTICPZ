@@ -223,10 +223,34 @@ jobs:
           PGPASSWORD: ci_only_password
         run: |
           psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f db/tests/supabase_test_fixture.sql
-          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql db/migrations/008_private_test_default_deny.sql db/migrations/009_users_identity_column_grant.sql db/migrations/010_remove_definer_rpc_and_optimize_users_rls.sql db/migrations/011_align_private_storage_bucket_policies.sql db/migrations/012_index_uncovered_foreign_keys.sql db/migrations/013_constrain_legacy_media_bucket.sql db/migrations/014_secure_boom_boomer_reactions.sql db/migrations/015_deduplicate_reaction_type_guard.sql db/migrations/016_private_media_upload_rights_gate.sql db/migrations/017_complete_missing_safe_read_policies.sql db/migrations/018_storage_owner_delete_policy.sql db/migrations/019_storage_mime_allowlist_both_private_buckets.sql; do
+          for migration in db/migrations/002_supabase_private_test_rls.sql db/migrations/003_supabase_auth_user_bootstrap.sql db/migrations/004_supabase_private_storage_bucket.sql db/migrations/005_private_test_column_grants_and_pending_media.sql db/migrations/006_auth_verification_status.sql db/migrations/007_security_definer_function_hardening.sql db/migrations/008_private_test_default_deny.sql db/migrations/009_users_identity_column_grant.sql db/migrations/010_remove_definer_rpc_and_optimize_users_rls.sql db/migrations/011_align_private_storage_bucket_policies.sql db/migrations/012_index_uncovered_foreign_keys.sql db/migrations/013_constrain_legacy_media_bucket.sql db/migrations/014_secure_boom_boomer_reactions.sql db/migrations/015_deduplicate_reaction_type_guard.sql db/migrations/016_private_media_upload_rights_gate.sql db/migrations/017_complete_missing_safe_read_policies.sql db/migrations/018_storage_owner_delete_policy.sql db/migrations/019_storage_mime_allowlist_both_private_buckets.sql db/migrations/020_restore_safe_public_rls_identity_helper.sql; do
             echo "Applying $migration"
             psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 -f "$migration"
           done
+      - name: Verify anonymous public-content RLS identity helper
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          psql -h localhost -U rticpz_ci -d rticpz_ci -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE helper_definer boolean;
+          BEGIN
+            IF NOT has_function_privilege('anon','public.rticpz_current_user_id()','EXECUTE') THEN
+              RAISE EXCEPTION 'anon must execute the null-safe public RLS identity helper';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.rticpz_current_user_id()','EXECUTE') THEN
+              RAISE EXCEPTION 'authenticated must execute the RLS identity helper';
+            END IF;
+            SELECT prosecdef INTO helper_definer
+            FROM pg_proc WHERE oid='public.rticpz_current_user_id()'::regprocedure;
+            IF helper_definer IS DISTINCT FROM true THEN
+              RAISE EXCEPTION 'RLS identity helper must safely read its own mapping under fixed search_path';
+            END IF;
+          END $check$;
+          SET ROLE anon;
+          SELECT public.rticpz_current_user_id();
+          RESET ROLE;
+          SQL
       - name: Verify client user-column grants are least privilege
         env:
           PGPASSWORD: ci_only_password
