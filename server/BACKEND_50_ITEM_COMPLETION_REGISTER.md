@@ -181,3 +181,9 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Added OpenAPI schema and CI source-contract checks.
 - Commits: endpoint `79e1afe2c503b6b9ba377b65cd0943a7f3994bab`; OpenAPI `00c390bf0030d90f34be4d9c377101be51e6bc56`; CI `53682e4944866a55608421aaf281789e51ad5853`.
 - Caveat: route source has not yet passed completed CI; no real Auth user, signed URL fetch, playback, API deployment, or Android player integration tested. Public playback/CDN remains unimplemented.
+
+## Batch I — playback CI triage (2026-12-28)
+- Playback endpoint compile/package succeeded in Server CI #245, but CI stopped at pre-existing unpublish source assertion; no playback contract was evaluated in that run.
+- Follow-up run #247 also compiled/package successfully and failed at the unpublish assertion. Root cause found: check searched generic `storage_key` / `owner_id` strings instead of detecting payload writes. Updated to assert no `put("storage_key")` / `put("owner_id")` mutation.
+- Fix commit `ae3a520d5c19f6ba85568db5c988654fa038efe1`, CI #249 queued; full playback CI result pending.
+- Playback endpoint remains undeployed and untested with real Auth user and private object. Supabase Auth user count currently 0.
