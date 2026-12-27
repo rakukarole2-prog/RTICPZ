@@ -93,7 +93,7 @@ jobs:
           route = source[start:end]
           required = [
               'input.opt("rights_confirmed") != true',
-              'owner_id=eq.$uid',
+              'owner_id=eq.${identity.internalId}',
               'deleted_at=is.null',
               'processing_status", "")',
               'status != "ready"',
@@ -156,7 +156,7 @@ jobs:
               'owner_id=eq.$uid',
               'processing_status") != "ready"',
               'deleted_at").isNotBlank()',
-              'key.startsWith("$uid/")',
+              'key.startsWith("${identity.authUserId}/")',
               'rticpz-private-media',
               'JSONObject().put("expiresIn", 300)',
               'signedPath.startsWith("/object/sign/")',
