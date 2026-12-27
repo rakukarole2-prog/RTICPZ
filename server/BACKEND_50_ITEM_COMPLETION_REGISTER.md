@@ -146,3 +146,12 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Added OpenAPI request/response contract and Server CI source-contract assertions.
 - Source commits: API `35d3ba49c9ab208c3d7a63fe5e8d223569c81108`; OpenAPI `baf51798c034aeafd4d6cc80a92c3541d7874c31`; CI contract `d2e14907920dcb54eb7c6f817611021df6b2577b`.
 - Validation status: static source and API-contract changes committed. GitHub Server CI run triggered by the final workflow change must pass before marking implementation tested. No live API deployment or owner/non-owner Auth E2E has been performed.
+
+## Batch E — publish gate and feed visibility (2026-12-28)
+- Added authenticated `POST /v1/media/{mediaId}/publish`: validates UUID, bounded JSON body, explicit `rights_confirmed=true`, owner ID, undeleted record, ready processing status, allowed media MIME, and a non-empty Storage key before changing visibility to public and setting published timestamp.
+- Publish update is re-filtered by owner, undeleted, ready and rights-confirmed predicates; empty result returns a conflict rather than claiming published.
+- Corrected PostgREST query parameter formatting after source review (removed accidental whitespace before `id` filter).
+- Public feed query requires `visibility=public`, `processing_status=ready`, `deleted_at IS NULL`, and deliberately omits raw Storage key.
+- OpenAPI publish contract added; CI source-contract checks added for publish gates and feed privacy.
+- Commits: route `cec06edc6c6e1149483862ae910d72e64b6a0bf6`; query fix `c33a9ec1fbf3c5324b8c951cd3eac47a5578a1d6`; OpenAPI `f40b2dc337e708fe81377feb88d7fa698bc4197b`; CI checks `5bdc13165627992879456659d6bb17d4e9ed6a50`.
+- Not yet verified by completed CI or live Auth tests. Note: publish route currently accepts existing `processing_status=ready` and rights confirmation, but actual transcoding/moderation/age-content pipeline is not implemented/validated here. No live API deployment or public publication occurred.
