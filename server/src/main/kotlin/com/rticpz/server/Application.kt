@@ -132,6 +132,12 @@ private class SupabaseGateway {
         return "$base/storage/v1$relative"
     }
 
+    fun absoluteSignedPlaybackUrl(relative: String): String? {
+        if (!relative.startsWith("/object/sign/") || relative.contains("..") ||
+            relative.contains("\\\\") || relative.startsWith("//")) return null
+        return "$base/storage/v1$relative"
+    }
+
     fun request(path: String, method: String, token: String, body: String? = null, prefer: String? = null): Upstream =
         execute(path, method, token, body, prefer)
 }
@@ -769,7 +775,7 @@ fun main() {
                             return@authenticated
                         }
                         val signedPath = try { JSONObject(sign.body).optString("signedURL") } catch (_: Exception) { "" }
-                        val absolute = if (signedPath.startsWith("/object/sign/")) gateway.absoluteStorageUrl(signedPath) else null
+                        val absolute = if (signedPath.startsWith("/object/sign/")) gateway.absoluteSignedPlaybackUrl(signedPath) else null
                         if (absolute == null) {
                             call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "invalid_signed_playback_url"))
                             return@authenticated
