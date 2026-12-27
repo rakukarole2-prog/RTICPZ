@@ -187,3 +187,9 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Follow-up run #247 also compiled/package successfully and failed at the unpublish assertion. Root cause found: check searched generic `storage_key` / `owner_id` strings instead of detecting payload writes. Updated to assert no `put("storage_key")` / `put("owner_id")` mutation.
 - Fix commit `ae3a520d5c19f6ba85568db5c988654fa038efe1`, CI #249 queued; full playback CI result pending.
 - Playback endpoint remains undeployed and untested with real Auth user and private object. Supabase Auth user count currently 0.
+
+## Batch K — playback URL validation CI repair (2026-12-28)
+- Latest Server CI #252: server compile/package and upload, metadata update, publish, feed, unpublish and playback route checks all passed; only URL-helper source check failed.
+- CI assertion expected Kotlin backslash literal escaping that differed from source. Simplified helper to check `relative.contains(92.toChar())` and aligned CI contract assertion to exact source. This preserves explicit backslash rejection without fragile escaping.
+- Fix commits: server `df68948ea5928137a16d2972409d20cd44d0d880`; CI `3280dfb3415ce3605b2e1f396123668516127d52`. New run #255 triggered; awaiting result.
+- Live Supabase Auth user count checked again: 0. Real Auth/Storage E2E still blocked until a test user and uploaded private object exist; do not create or publish test data without authorization.
