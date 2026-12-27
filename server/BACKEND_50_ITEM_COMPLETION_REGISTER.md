@@ -167,3 +167,9 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Found the check incorrectly scoped its source slice through the next report route (capturing neighboring route code) and checked generic words `visibility`, `storage_key`, `owner_id` rather than actual payload mutation calls. Updated check to end at report endpoint and reject only `payload.put("visibility")`, `payload.put("processing_status")`, `payload.put("storage_key")`, `payload.put("owner_id")`.
 - CI assertion correction commit `a1503fab3c9d46c16b4e8c6e0487ca381330ca0e`; run #239 queued. Runs #238 and #236 remain in progress/failed respectively at latest observation.
 - This batch did not deploy API or touch live DB/Auth/Storage. Publish and metadata API remain pending full CI success and two-account live integration testing.
+
+## Batch G — unpublish workflow (2026-12-28)
+- Added authenticated `POST /v1/media/{mediaId}/unpublish`; validates UUID and bounded empty JSON request, updates only caller-owned, non-deleted media to private visibility, clears published timestamp, and returns not-found if owner-scoped update matched no row.
+- Added OpenAPI endpoint contract and Server CI source check for owner/deleted guard, private visibility reset and no ownership/object-key mutation.
+- Commits: route `da8c37e71e57d3fe4965ca19be5ad57bb8180225`; OpenAPI `90d2916dd60180405294c0c69055f014a228734c`; CI `296b44a8aabd7460ff3e5d966517f172017e46dc`.
+- CI run triggered by last commit not yet completed; route not deployed; no live Auth test.
