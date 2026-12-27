@@ -170,6 +170,27 @@ jobs:
           assert 'service_role' not in route.lower(), "Client bearer auth only; no service-role token"
           print("Owner-only ready private media playback, Storage key and 5-minute signed URL verified")
           PY
+      - name: Verify signed playback URL validation helper
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          start = source.index('fun absoluteSignedPlaybackUrl')
+          end = source.index('fun request(', start)
+          helper = source[start:end]
+          required = [
+              'relative.startsWith("/object/sign/")',
+              'relative.contains("..")',
+              'relative.contains("\\\\")',
+              'relative.startsWith("//")',
+              '$base/storage/v1$relative',
+          ]
+          missing = [contract for contract in required if contract not in helper]
+          if missing:
+              raise SystemExit(f"Signed playback URL helper contract missing: {missing}")
+          assert 'absoluteSignedPlaybackUrl(signedPath)' in source, "Playback route must call signed URL validator"
+          print("Signed URL path validator and route wiring verified")
+          PY
       - name: Check migration source integrity
         run: python3 scripts/check_migration_sources.py
       - name: Check Android, API and Storage media contract
