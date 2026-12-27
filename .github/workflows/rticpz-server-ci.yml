@@ -153,7 +153,7 @@ jobs:
           end = source.index('get("/media/{mediaId}/comments")', start)
           route = source[start:end]
           required = [
-              'owner_id=eq.$uid',
+              'owner_id=eq.${identity.internalId}',
               'processing_status") != "ready"',
               'deleted_at").isNotBlank()',
               'key.startsWith("${identity.authUserId}/")',
