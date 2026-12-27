@@ -173,3 +173,11 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Added OpenAPI endpoint contract and Server CI source check for owner/deleted guard, private visibility reset and no ownership/object-key mutation.
 - Commits: route `da8c37e71e57d3fe4965ca19be5ad57bb8180225`; OpenAPI `90d2916dd60180405294c0c69055f014a228734c`; CI `296b44a8aabd7460ff3e5d966517f172017e46dc`.
 - CI run triggered by last commit not yet completed; route not deployed; no live Auth test.
+
+## Batch H — signed private playback API (2026-12-28)
+- Added authenticated `GET /v1/media/{mediaId}/playback` for owner-only playback of ready private media.
+- API verifies media UUID, owner mapping, record is not deleted, processing status ready, nonempty Storage key, and Storage key begins with caller's Auth UUID path segment; rejects traversal/backslash/absolute paths.
+- Requests a 300-second signed URL from the private `rticpz-private-media` bucket using caller's bearer token, validates the signed URL path and builds project HTTPS URL; returns media ID, MIME type, playback URL and expiration. No service-role key used.
+- Added OpenAPI schema and CI source-contract checks.
+- Commits: endpoint `79e1afe2c503b6b9ba377b65cd0943a7f3994bab`; OpenAPI `00c390bf0030d90f34be4d9c377101be51e6bc56`; CI `53682e4944866a55608421aaf281789e51ad5853`.
+- Caveat: route source has not yet passed completed CI; no real Auth user, signed URL fetch, playback, API deployment, or Android player integration tested. Public playback/CDN remains unimplemented.
