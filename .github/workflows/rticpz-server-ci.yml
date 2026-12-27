@@ -294,7 +294,7 @@ jobs:
             IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='audit_log' AND policyname='audit_log_admin_read' AND cmd='SELECT') THEN RAISE EXCEPTION 'Admin audit read policy missing'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='moderation_actions' AND policyname='moderation_actions_staff_read' AND cmd='SELECT') THEN RAISE EXCEPTION 'Moderation staff read policy missing'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='media' AND policyname='media_select_visible') THEN RAISE EXCEPTION 'Media visibility policy missing'; END IF;
-            IF has_function_privilege('anon', 'public.rticpz_current_user_id()', 'EXECUTE') THEN RAISE EXCEPTION 'anon must not execute identity helper'; END IF;
+            IF NOT has_function_privilege('anon', 'public.rticpz_current_user_id()', 'EXECUTE') THEN RAISE EXCEPTION 'anon must execute the null-safe public RLS identity helper'; END IF;
             IF NOT has_function_privilege('authenticated', 'public.rticpz_current_user_id()', 'EXECUTE') THEN RAISE EXCEPTION 'authenticated needs identity helper for RLS'; END IF;
             IF has_function_privilege('anon', 'public.rticpz_handle_auth_user()', 'EXECUTE') OR has_function_privilege('authenticated', 'public.rticpz_handle_auth_user()', 'EXECUTE') THEN RAISE EXCEPTION 'Auth trigger function must not be client executable'; END IF;
             IF has_function_privilege('anon', 'public.rticpz_sync_auth_verification()', 'EXECUTE') OR has_function_privilege('authenticated', 'public.rticpz_sync_auth_verification()', 'EXECUTE') THEN RAISE EXCEPTION 'Verification trigger function must not be client executable'; END IF;
