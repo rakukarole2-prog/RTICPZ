@@ -180,6 +180,25 @@ paths:
         '404': {description: Media missing or not owned}
         '409': {description: Processing or rights gate not satisfied}
         '413': {description: Request too large}
+  /media/{mediaId}/unpublish:
+    post:
+      summary: Return own published media to private visibility
+      parameters:
+        - in: path
+          name: mediaId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0, additionalProperties: false}
+      responses:
+        '200': {description: Media returned to private visibility}
+        '400': {description: Invalid request}
+        '401': {description: Authentication required}
+        '404': {description: Media missing or not owned}
+        '413': {description: Request too large}
   /media/{mediaId}/comments:
     get:
       security: []
