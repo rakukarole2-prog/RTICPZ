@@ -6,12 +6,12 @@ Rule: a task is complete only with source change plus an appropriate automated o
 ## Batch A — 50 tracked backend tasks
 
 ### Migration integrity and database (1–10)
-1. Recover exact live migration source 010 — OPEN
-2. Recover exact live migration source 011 — OPEN
-3. Recover exact live migration source 012 — OPEN
-4. Recover exact live migration source 013 — OPEN
-5. Recover exact live migration source 014 — OPEN
-6. Recover exact live migration source 015 — OPEN
+1. Recover exact live migration source 010 — COMPLETE
+2. Recover exact live migration source 011 — COMPLETE
+3. Recover exact live migration source 012 — COMPLETE
+4. Recover exact live migration source 013 — COMPLETE
+5. Recover exact live migration source 014 — COMPLETE
+6. Recover exact live migration source 015 — COMPLETE
 7. Reconcile live migration 017 name/version collision with repository migration 017 — COMPLETE (misnumbered duplicate removed; canonical live 017 source retained)
 8. Add migration-ledger drift detection to CI — OPEN
 9. Add schema snapshot comparison for production vs Git migrations — OPEN
@@ -50,8 +50,8 @@ Rule: a task is complete only with source change plus an appropriate automated o
 36. Implement Like/reaction API with idempotency — PARTIAL (BOOM/BOOMER reaction endpoints and DB uniqueness safeguards exist; Like semantics/count consistency/live E2E pending)
 37. Implement BOOM/BOOMER API and count consistency — PARTIAL (authenticated set/remove endpoint exists; verified count aggregation and live E2E pending)
 38. Implement Connect/Disconnect API and block checks — PARTIAL (authenticated connect/disconnect endpoints exist; block/privacy enforcement and live E2E pending)
-39. Implement notification generation/read APIs — OPEN
-40. Implement creator metrics aggregation and query API — OPEN
+39. Implement notification generation/read APIs — PARTIAL (authenticated read and owner-scoped read-state API exist; event generation/delivery and live Auth E2E pending)
+40. Implement creator metrics aggregation and query API — PARTIAL (authenticated owner-scoped query API exists; live aggregation pipeline is absent and metrics table currently has zero rows)
 
 ### Trust, operations and release gates (41–50)
 41. Implement report intake and case lifecycle — PARTIAL (authenticated media-report intake route exists; moderation case lifecycle pending)
@@ -211,3 +211,13 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Android validates HTTPS, configured Supabase host, no userinfo/port/fragment and 1–300 second expiry before opening native external player intent. Added Android CI source-contract check.
 - Commits: Android `15bef7b546dd38dc82bfdfa4b7202e9284eb3b99`; workflow `e71b52e221b98c546af429026cf643fe3474432e`.
 - Build/lint/Android CI run pending. Server API currently source-only and not deployed; feature cannot work on-device until API host is deployed/configured. No real media playback E2E yet.
+
+
+## Current verification correction — 2026-12-28 (after CI #282)
+- The exact canonical migration sources 010–015 are now present on main at `server/db/migrations/010_...sql` through `015_...sql`; this supersedes earlier stale notes that these sources were missing. Live migration ledger entries 010–015 have matching migration names.
+- Read-only live checks matched the intended final effects: migration 010 function is SECURITY INVOKER, anon execute is false and authenticated execute is true; migration 011 owner-scoped Storage policies are present; migration 012 has zero uncovered public foreign-key columns; migration 013 keeps legacy bucket private; migration 015 final state has removed the temporary reaction constraint/index.
+- Migration-source guard passed in Server CI #282. No live schema changes were made.
+- Authenticated notifications GET/PATCH and creator analytics GET routes are present; Server CI #282 passed compile and route-contract checks. Live notifications policies are owner-scoped and permit only `read_at` column update. This is API/fixture evidence, not live Auth request testing.
+- `creator_daily_metrics` currently has zero rows and no population triggers; metrics aggregation remains unimplemented. `notifications` has no event-generation trigger; generation/delivery remains unimplemented.
+- Live migration ledger contains 21 entries through migration 019; migration 020 is checked into Git but is not applied live. Do not apply it until its SECURITY DEFINER function and policy dependencies receive a complete security review.
+- No live database mutation or API deployment was performed.
