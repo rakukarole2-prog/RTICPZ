@@ -653,6 +653,55 @@ fun main() {
                         else call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
                     }
                 }
+                post("/media/{mediaId}/publish") {
+                    authenticated(call) { token, uid ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
+                            return@authenticated
+                        }
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
+                        if (input == null || input.opt("rights_confirmed") != true) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "publish_rights_confirmation_required"))
+                            return@authenticated
+                        }
+                        val check = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/media?select=id,owner_id,visibility,processing_status,deleted_at,rights_confirmed,storage_key,mime_type& id=eq.$mediaId&owner_id=eq.$uid&deleted_at=is.null", "GET", token)
+                        }
+                        if (check.status !in 200..299) {
+                            call.respondText(check.body, ContentType.Application.Json, HttpStatusCode.fromValue(check.status))
+                            return@authenticated
+                        }
+                        val record = try { JSONArray(check.body).optJSONObject(0) } catch (_: Exception) { null }
+                        if (record == null) {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "media_not_found_or_not_owned"))
+                            return@authenticated
+                        }
+                        val status = record.optString("processing_status", "")
+                        val mime = record.optString("mime_type", "")
+                        val key = record.optString("storage_key", "")
+                        val allowed = mime in setOf("video/mp4","video/webm","video/quicktime","video/3gpp","image/jpeg","image/png","image/webp","image/heic","image/heif","audio/mpeg","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/ogg","audio/flac")
+                        if (record.opt("rights_confirmed") != true || status != "ready" || key.isBlank() || !allowed) {
+                            call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "media_not_ready_or_rights_gate_failed"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject().put("visibility", "public").put("published_at", java.time.Instant.now().toString())
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/media?id=eq.$mediaId&owner_id=eq.$uid&deleted_at=is.null&processing_status=eq.ready&rights_confirmed=eq.true", "PATCH", token, payload.toString(), "return=representation")
+                        }
+                        if (r.status in 200..299 && runCatching { JSONArray(r.body).length() }.getOrDefault(0) == 0) {
+                            call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "publish_gate_changed_or_media_missing"))
+                        } else {
+                            call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                        }
+                    }
+                }
+
                 get("/media/{mediaId}/comments") {
                     authenticated(call) { token, _ ->
                         val mediaId = call.parameters["mediaId"]
