@@ -502,6 +502,100 @@ fun main() {
                     }
                 }
 
+                patch("/media/{mediaId}") {
+                    authenticated(call) { token, uid ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
+                            return@authenticated
+                        }
+                        val requestBody = call.receiveBoundedText(16_384)
+                        if (requestBody == null) {
+                            call.respondJson(HttpStatusCode.PayloadTooLarge, JSONObject().put("error", "request_body_too_large"))
+                            return@authenticated
+                        }
+                        val input = jsonObject(requestBody)
+                        if (input == null || input.length() == 0) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "empty_media_update"))
+                            return@authenticated
+                        }
+                        val allowed = setOf("title", "description", "category", "tags", "language", "comments_enabled", "sharing_enabled")
+                        val keys = input.keys().asSequence().toSet()
+                        if (keys.isEmpty() || keys.any { it !in allowed }) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "unsupported_media_update_field"))
+                            return@authenticated
+                        }
+                        val payload = JSONObject()
+                        if (input.has("title")) {
+                            val title = input.optString("title", "").trim()
+                            if (title.isBlank() || title.length > 200) {
+                                call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "title_must_be_1_to_200_characters"))
+                                return@authenticated
+                            }
+                            payload.put("title", title)
+                        }
+                        if (input.has("description")) {
+                            val description = input.optString("description", "")
+                            if (description.length > 5000) {
+                                call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "description_too_long"))
+                                return@authenticated
+                            }
+                            payload.put("description", description)
+                        }
+                        if (input.has("category")) {
+                            val category = input.optString("category", "").trim()
+                            if (category.length > 80) {
+                                call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "category_too_long"))
+                                return@authenticated
+                            }
+                            payload.put("category", category.ifBlank { JSONObject.NULL })
+                        }
+                        if (input.has("tags")) {
+                            val tags = input.optJSONArray("tags")
+                            if (tags == null || tags.length() > 30) {
+                                call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_tags"))
+                                return@authenticated
+                            }
+                            val cleanTags = JSONArray()
+                            for (i in 0 until tags.length()) {
+                                val tag = tags.optString(i, "").trim()
+                                if (tag.isBlank() || tag.length > 40) {
+                                    call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "tag_must_be_1_to_40_characters"))
+                                    return@authenticated
+                                }
+                                cleanTags.put(tag)
+                            }
+                            payload.put("tags", cleanTags)
+                        }
+                        if (input.has("language")) {
+                            val language = input.optString("language", "").trim()
+                            if (language.length !in 2..20) {
+                                call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_language"))
+                                return@authenticated
+                            }
+                            payload.put("language", language)
+                        }
+                        for (field in listOf("comments_enabled", "sharing_enabled")) {
+                            if (input.has(field)) {
+                                if (input.opt(field) !is Boolean) {
+                                    call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "${field}_must_be_boolean"))
+                                    return@authenticated
+                                }
+                                payload.put(field, input.getBoolean(field))
+                            }
+                        }
+                        payload.put("updated_at", java.time.Instant.now().toString())
+                        val r = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/media?id=eq.$mediaId&owner_id=eq.$uid&deleted_at=is.null", "PATCH", token, payload.toString(), "return=representation")
+                        }
+                        if (r.status in 200..299 && runCatching { JSONArray(r.body).length() }.getOrDefault(0) == 0) {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "media_not_found_or_not_owned"))
+                        } else {
+                            call.respondText(r.body, ContentType.Application.Json, HttpStatusCode.fromValue(r.status))
+                        }
+                    }
+                }
+
                 post("/media/{mediaId}/reports") {
                     authenticated(call) { token, uid ->
                         val mediaId = call.parameters["mediaId"]
