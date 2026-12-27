@@ -731,6 +731,54 @@ fun main() {
                     }
                 }
 
+                get("/media/{mediaId}/playback") {
+                    authenticated(call) { token, uid ->
+                        val mediaId = call.parameters["mediaId"]
+                        if (runCatching { UUID.fromString(mediaId) }.isFailure) {
+                            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
+                            return@authenticated
+                        }
+                        val rows = withContext(Dispatchers.IO) {
+                            gateway.request("/rest/v1/media?select=id,owner_id,visibility,processing_status,deleted_at,storage_key,mime_type&id=eq.$mediaId&owner_id=eq.$uid", "GET", token)
+                        }
+                        if (rows.status !in 200..299) {
+                            call.respondText(rows.body, ContentType.Application.Json, HttpStatusCode.fromValue(rows.status))
+                            return@authenticated
+                        }
+                        val record = try { JSONArray(rows.body).optJSONObject(0) } catch (_: Exception) { null }
+                        if (record == null || record.optString("deleted_at").isNotBlank()) {
+                            call.respondJson(HttpStatusCode.NotFound, JSONObject().put("error", "media_not_found_or_not_owned"))
+                            return@authenticated
+                        }
+                        if (record.optString("processing_status") != "ready" || record.optString("storage_key").isBlank()) {
+                            call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "media_not_ready"))
+                            return@authenticated
+                        }
+                        val key = record.optString("storage_key")
+                        val bucket = "rticpz-private-media"
+                        if (!key.startsWith("$uid/") || key.contains("..") || key.contains("\\") || key.startsWith("/")) {
+                            call.respondJson(HttpStatusCode.Forbidden, JSONObject().put("error", "invalid_owner_storage_key"))
+                            return@authenticated
+                        }
+                        val sign = withContext(Dispatchers.IO) {
+                            gateway.request("/storage/v1/object/sign/$bucket/$key", "POST", token,
+                                JSONObject().put("expiresIn", 300).toString())
+                        }
+                        if (sign.status !in 200..299) {
+                            call.respondText(sign.body, ContentType.Application.Json, HttpStatusCode.fromValue(sign.status))
+                            return@authenticated
+                        }
+                        val signedPath = try { JSONObject(sign.body).optString("signedURL") } catch (_: Exception) { "" }
+                        val absolute = if (signedPath.startsWith("/object/sign/")) gateway.absoluteStorageUrl(signedPath) else null
+                        if (absolute == null) {
+                            call.respondJson(HttpStatusCode.BadGateway, JSONObject().put("error", "invalid_signed_playback_url"))
+                            return@authenticated
+                        }
+                        call.respondJson(HttpStatusCode.OK, JSONObject().put("media_id", mediaId).put("mime_type", record.optString("mime_type"))
+                            .put("playback_url", absolute).put("expires_in", 300))
+                    }
+                }
+
                 get("/media/{mediaId}/comments") {
                     authenticated(call) { token, _ ->
                         val mediaId = call.parameters["mediaId"]
