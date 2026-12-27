@@ -155,3 +155,9 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - OpenAPI publish contract added; CI source-contract checks added for publish gates and feed privacy.
 - Commits: route `cec06edc6c6e1149483862ae910d72e64b6a0bf6`; query fix `c33a9ec1fbf3c5324b8c951cd3eac47a5578a1d6`; OpenAPI `f40b2dc337e708fe81377feb88d7fa698bc4197b`; CI checks `5bdc13165627992879456659d6bb17d4e9ed6a50`.
 - Not yet verified by completed CI or live Auth tests. Note: publish route currently accepts existing `processing_status=ready` and rights confirmation, but actual transcoding/moderation/age-content pipeline is not implemented/validated here. No live API deployment or public publication occurred.
+
+### CI failure triage — Batch E
+- Server CI #229 failed only at newly added source-contract assertion; Gradle compile/package succeeded. Root cause: assertion expected exact `gateway.request(...)` source text but route builds request within a lambda and query string is split from the call. Updated assertion to test the owner/deleted filters as route-level contract instead.
+- Publish CI runs #231/#232 also failed before later DB fixture steps; the job log review is pending for the exact failing step. These endpoints are NOT considered CI verified.
+- Fix commit for #229 assertion: `55f99d791c03dbd5d3c69e6946c5f4374c79a609`; run #236 queued at the last check.
+- Further caution: API routes are source commits on main, but no release tag/deployment and no live Supabase integration tests. Do not call them production-ready.
