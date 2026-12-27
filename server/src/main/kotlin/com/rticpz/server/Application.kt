@@ -134,7 +134,7 @@ private class SupabaseGateway {
 
     fun absoluteSignedPlaybackUrl(relative: String): String? {
         if (!relative.startsWith("/object/sign/") || relative.contains("..") ||
-            relative.contains("\\\") || relative.startsWith("//")) return null
+            relative.contains(92.toChar()) || relative.startsWith("//")) return null
         return "$base/storage/v1$relative"
     }
 
