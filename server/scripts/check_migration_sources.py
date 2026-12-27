@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Guard the checked-in server migration set against accidental gaps/collisions.
+"""Guard the canonical private-cloud migration source set against gaps/collisions.
 
 This is a source-integrity check only. It does not connect to Supabase or apply SQL.
-Live migrations 010-015 are intentionally listed as unrecovered until their exact
-original SQL can be obtained; never synthesize or replay guessed definitions.
+The canonical source set is 001-019; the top-level legacy supabase/migrations tree
+is intentionally separate and must not be mixed into this sequence.
 """
 from pathlib import Path
 import re
-import sys
 
 root = Path(__file__).resolve().parents[1]
 migration_dir = root / "db" / "migrations"
@@ -26,14 +25,11 @@ for path in files:
         )
     prefixes[version] = path.name
 
-expected = {
-    "001", "002", "003", "004", "005", "006", "007", "008", "009",
-    "016", "017", "018", "019",
-}
+expected = {f"{number:03d}" for number in range(1, 20)}
 actual = set(prefixes)
 if actual != expected:
     raise SystemExit(
-        f"Migration source set changed unexpectedly. "
+        f"Canonical migration source set mismatch. "
         f"Missing={sorted(expected - actual)} unexpected={sorted(actual - expected)}"
     )
 
@@ -42,13 +38,9 @@ for version, filename in sorted(prefixes.items()):
     if f"db/migrations/{filename}" not in workflow_text:
         raise SystemExit(f"CI does not apply checked-in migration {filename}")
 
-for version in ("010", "011", "012", "013", "014", "015"):
-    if version in prefixes:
-        raise SystemExit(
-            f"Migration {version} was added without removing the explicit recovery gate"
-        )
+ordered = [f"db/migrations/{prefixes[f'{number:03d}']}" for number in range(2, 20)]
+positions = [workflow_text.find(path) for path in ordered]
+if any(position < 0 for position in positions) or positions != sorted(positions):
+    raise SystemExit("CI migration loop must apply canonical migrations 002-019 in order")
 
-print(
-    "Migration source integrity verified: 13 canonical files, no duplicate prefixes; "
-    "live source gap 010-015 remains explicitly documented and is not replayed."
-)
+print("Migration source integrity verified: 19 canonical files, no gaps or duplicate prefixes; CI applies 002-019 in order.")
