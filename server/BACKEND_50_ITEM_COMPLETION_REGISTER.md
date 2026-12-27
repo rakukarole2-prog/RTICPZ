@@ -138,3 +138,11 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Latest main-branch Server CI run #225 (commit `abc50ec2581f485020b4667e80e5cb74482af71a`) was still `in_progress` at time of check. Previous PR #5 CI #224 was successful but draft PR remains unmerged.
 - No live database mutation, Auth account creation, Storage object upload, API deployment, APK build/install, or public media enablement performed in this pass.
 - Batch result: refreshed 50-task register evidence; no task marked complete solely from a static source check or fixture CI.
+
+## Batch D — owner media metadata edit API (2026-12-28)
+- Added `PATCH /v1/media/{mediaId}` to Ktor server. It requires a validated Supabase bearer identity and constrains PostgREST update by media UUID, mapped owner UUID, and `deleted_at IS NULL`.
+- Allowlisted mutable fields only: title, description, category, tags, language, comments_enabled, sharing_enabled. Rejects unknown keys and validates text bounds, tag count/length, and boolean types.
+- Does not permit changing owner, Storage key, media type, visibility/publish state, processing status, rights confirmation, or deleted state through this endpoint.
+- Added OpenAPI request/response contract and Server CI source-contract assertions.
+- Source commits: API `35d3ba49c9ab208c3d7a63fe5e8d223569c81108`; OpenAPI `baf51798c034aeafd4d6cc80a92c3541d7874c31`; CI contract `d2e14907920dcb54eb7c6f817611021df6b2577b`.
+- Validation status: static source and API-contract changes committed. GitHub Server CI run triggered by the final workflow change must pass before marking implementation tested. No live API deployment or owner/non-owner Auth E2E has been performed.
