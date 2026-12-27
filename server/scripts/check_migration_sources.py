@@ -40,6 +40,8 @@ if loop_start < 0 or loop_end < 0:
     raise SystemExit("CI canonical migration loop not found")
 loop_text = workflow_text[loop_start:loop_end]
 for version, filename in sorted(prefixes.items()):
+    if version == "001":
+        continue  # The baseline schema is created by the CI fixture, not replayed in the private migration loop.
     if f"db/migrations/{filename}" not in loop_text:
         raise SystemExit(f"CI migration loop does not apply checked-in migration {filename}")
 
