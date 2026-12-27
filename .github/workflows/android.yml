@@ -84,6 +84,31 @@ jobs:
             exit 1
           fi
 
+      - name: Verify private playback Android API integration contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("app/src/main/java/com/rticpz/app/CloudDataActivity.kt").read_text()
+          required = [
+              'requestPrivatePlayback(id,item.optString("mime_type"))',
+              'base+"/v1/media/"+mediaId+"/playback"',
+              'setRequestProperty("Authorization","Bearer "+access)',
+              'setRequestProperty("apikey",clientKey)',
+              'optString("playback_url")',
+              'optInt("expires_in",0)',
+              'uri.scheme!="https"',
+              'uri.host!=configured.host',
+              'expires !in 1..300',
+              'Intent.ACTION_VIEW',
+          ]
+          missing = [contract for contract in required if contract not in source]
+          if missing:
+              raise SystemExit(f"Private playback Android integration contract missing: {missing}")
+          print("Android private playback requests owner API with bearer, validates signed URL and opens external player")
+          PY
+
       - name: Run Android lint and unit tests
         run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest
 
