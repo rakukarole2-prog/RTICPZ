@@ -738,14 +738,14 @@ fun main() {
                 }
 
                 get("/media/{mediaId}/playback") {
-                    authenticated(call) { token, uid ->
+                    authenticatedIdentity(call) { token, identity ->
                         val mediaId = call.parameters["mediaId"]
                         if (runCatching { UUID.fromString(mediaId) }.isFailure) {
                             call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_media_id"))
                             return@authenticated
                         }
                         val rows = withContext(Dispatchers.IO) {
-                            gateway.request("/rest/v1/media?select=id,owner_id,visibility,processing_status,deleted_at,storage_key,mime_type&id=eq.$mediaId&owner_id=eq.$uid", "GET", token)
+                            gateway.request("/rest/v1/media?select=id,owner_id,visibility,processing_status,deleted_at,storage_key,mime_type&id=eq.$mediaId&owner_id=eq.${identity.internalId}", "GET", token)
                         }
                         if (rows.status !in 200..299) {
                             call.respondText(rows.body, ContentType.Application.Json, HttpStatusCode.fromValue(rows.status))
@@ -762,7 +762,7 @@ fun main() {
                         }
                         val key = record.optString("storage_key")
                         val bucket = "rticpz-private-media"
-                        if (!key.startsWith("$uid/") || key.contains("..") || key.contains("\\") || key.startsWith("/")) {
+                        if (!key.startsWith("${identity.authUserId}/") || key.contains("..") || key.contains("\\") || key.startsWith("/")) {
                             call.respondJson(HttpStatusCode.Forbidden, JSONObject().put("error", "invalid_owner_storage_key"))
                             return@authenticated
                         }
