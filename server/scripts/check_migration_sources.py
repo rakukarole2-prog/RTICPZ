@@ -2,7 +2,7 @@
 """Guard the canonical private-cloud migration source set against gaps/collisions.
 
 This is a source-integrity check only. It does not connect to Supabase or apply SQL.
-The canonical source set is 001-020; the top-level legacy supabase/migrations tree
+The canonical source set is 001-021; the top-level legacy supabase/migrations tree
 is intentionally separate and must not be mixed into this sequence.
 """
 from pathlib import Path
@@ -34,13 +34,17 @@ if actual != expected:
     )
 
 workflow_text = workflow.read_text(encoding="utf-8")
+loop_start = workflow_text.find("for migration in db/migrations/002_supabase_private_test_rls.sql")
+loop_end = workflow_text.find("          done", loop_start)
+if loop_start < 0 or loop_end < 0:
+    raise SystemExit("CI canonical migration loop not found")
+loop_text = workflow_text[loop_start:loop_end]
 for version, filename in sorted(prefixes.items()):
-    if f"db/migrations/{filename}" not in workflow_text:
-        raise SystemExit(f"CI does not apply checked-in migration {filename}")
+    if f"db/migrations/{filename}" not in loop_text:
+        raise SystemExit(f"CI migration loop does not apply checked-in migration {filename}")
 
-ordered = [f"db/migrations/{prefixes[f'{number:03d}']}" for number in range(2, 22)]
-positions = [workflow_text.find(path) for path in ordered]
+ordered = ["db/migrations/" + prefixes["{:03d}".format(number)] for number in range(2, 22)]
+positions = [loop_text.find(path) for path in ordered]
 if any(position < 0 for position in positions) or positions != sorted(positions):
-    raise SystemExit("CI migration loop must apply canonical migrations 002-020 in order")
-
-print("Migration source integrity verified: 21 canonical files, no gaps or duplicate prefixes; CI applies 002-020 in order.")
+    raise SystemExit("CI migration loop must apply canonical migrations 002-021 in order")
+print("Migration source integrity verified: 21 canonical files, no gaps or duplicate prefixes; CI applies 002-021 in order.")
