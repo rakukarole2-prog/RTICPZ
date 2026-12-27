@@ -155,6 +155,31 @@ paths:
       security: []
       summary: Search eligible public profiles and media
       responses: {'200': {description: Search page}}
+  /media/{mediaId}/publish:
+    post:
+      summary: Publish own media only after ready processing and rights confirmation
+      parameters:
+        - in: path
+          name: mediaId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rights_confirmed]
+              additionalProperties: false
+              properties:
+                rights_confirmed: {type: boolean, const: true}
+      responses:
+        '200': {description: Published}
+        '400': {description: Rights confirmation missing or invalid}
+        '401': {description: Authentication required}
+        '404': {description: Media missing or not owned}
+        '409': {description: Processing or rights gate not satisfied}
+        '413': {description: Request too large}
   /media/{mediaId}/comments:
     get:
       security: []
