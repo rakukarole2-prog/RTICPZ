@@ -63,7 +63,7 @@ jobs:
           from pathlib import Path
           source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
           start = source.index('patch("/media/{mediaId}")')
-          end = source.index('post("/media/{mediaId}/reports")', start)
+          end = source.index('post("/media/{mediaId}/publish")', start)
           route = source[start:end]
           required = [
               'owner_id=eq.$uid&deleted_at=is.null',
@@ -80,7 +80,7 @@ jobs:
           if missing:
               raise SystemExit(f"Owner media PATCH contract missing: {missing}")
           assert 'visibility' not in route, "Metadata edit must not change visibility/publish state"
-          assert 'storage_key' not in route and 'owner_id' not in route, "Client cannot alter owner or object key"
+          assert '.put("owner_id"' not in route and '.put("storage_key"' not in route, "Client cannot alter owner or object key"
           print("Owner-scoped media metadata PATCH contract verified")
           PY
       - name: Verify media publish gate and visibility contract
