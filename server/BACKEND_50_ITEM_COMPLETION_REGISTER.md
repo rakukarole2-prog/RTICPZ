@@ -193,3 +193,10 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - CI assertion expected Kotlin backslash literal escaping that differed from source. Simplified helper to check `relative.contains(92.toChar())` and aligned CI contract assertion to exact source. This preserves explicit backslash rejection without fragile escaping.
 - Fix commits: server `df68948ea5928137a16d2972409d20cd44d0d880`; CI `3280dfb3415ce3605b2e1f396123668516127d52`. New run #255 triggered; awaiting result.
 - Live Supabase Auth user count checked again: 0. Real Auth/Storage E2E still blocked until a test user and uploaded private object exist; do not create or publish test data without authorization.
+
+## Batch L — cross-layer playback owner ID correction (2026-12-28)
+- Code review compared live `media.owner_id` schema to Auth/storage path: media owner is the app's internal `public.users.id`, while private Storage object path is based on Supabase Auth UUID.
+- Playback route previously used one `uid` for both and would likely reject valid owner's media or query the wrong owner. Updated it to use `authenticatedIdentity`, filter DB media by `identity.internalId`, and check Storage key prefix against `identity.authUserId`.
+- Added CI source contract specifically to protect the distinction.
+- Commits: route `50cab2484309246fb4aec30feddd110c366fabf8`; CI `312f684eb5716f63fc8f5d5ec1ec045f503a8a38`.
+- This is a code-review correction, not a live test; new CI run pending. No Auth users exist yet, so owner A/B object access still needs live E2E.
