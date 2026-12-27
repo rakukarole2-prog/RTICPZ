@@ -170,6 +170,25 @@ jobs:
           assert 'service_role' not in route.lower(), "Client bearer auth only; no service-role token"
           print("Owner-only ready private media playback, Storage key and 5-minute signed URL verified")
           PY
+      - name: Verify playback identity mapping
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          start = source.index('get("/media/{mediaId}/playback")')
+          end = source.index('get("/media/{mediaId}/comments")', start)
+          route = source[start:end]
+          required = [
+              'authenticatedIdentity(call) { token, identity ->',
+              'owner_id=eq.${identity.internalId}',
+              'key.startsWith("${identity.authUserId}/")',
+          ]
+          missing = [contract for contract in required if contract not in route]
+          if missing:
+              raise SystemExit(f"Playback identity mapping contract missing: {missing}")
+          assert 'owner_id=eq.$uid' not in route and 'key.startsWith("$uid/")' not in route, "Do not use internal profile ID as Auth/Storage namespace"
+          print("Playback checks media ownership via internal DB ID and Storage path via Supabase Auth UUID")
+          PY
       - name: Verify signed playback URL validation helper
         run: |
           python3 - <<'PY'
