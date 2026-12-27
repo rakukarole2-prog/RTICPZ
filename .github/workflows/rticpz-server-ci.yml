@@ -210,6 +210,26 @@ jobs:
           assert 'absoluteSignedPlaybackUrl(signedPath)' in source, "Playback route must call signed URL validator"
           print("Signed URL path validator and route wiring verified")
           PY
+      - name: Verify notifications and creator analytics API contracts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("src/main/kotlin/com/rticpz/server/Application.kt").read_text()
+          notifications_start = source.index('get("/notifications")')
+          notifications_patch_start = source.index('patch("/notifications/{notificationId}")', notifications_start)
+          creator_start = source.index('get("/creator/analytics")', notifications_patch_start)
+          upload_start = source.index('post("/media/uploads")', creator_start)
+          list_route = source[notifications_start:notifications_patch_start]
+          read_route = source[notifications_patch_start:creator_start]
+          metrics_route = source[creator_start:upload_start]
+          for marker in ('user_id=eq.$uid', 'order=created_at.desc,id.desc', 'limit=$limit&offset=$offset'):
+              assert marker in list_route, f"Notification list missing owner/pagination contract: {marker}"
+          for marker in ('input.length() != 1', 'input.opt("read") !is Boolean', 'user_id=eq.$uid', '"PATCH"', 'notification_not_found'):
+              assert marker in read_route, f"Notification update missing strict owner/read-state contract: {marker}"
+          for marker in ('creator_id=eq.$uid', 'metric_date.desc', 'limit=$limit', 'limit !in 1..90'):
+              assert marker in metrics_route, f"Creator metrics missing authenticated bounded query contract: {marker}"
+          print("Authenticated notification list/read-state and creator analytics contracts verified")
+          PY
       - name: Check migration source integrity
         run: python3 scripts/check_migration_sources.py
       - name: Check Android, API and Storage media contract
