@@ -161,3 +161,9 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Publish CI runs #231/#232 also failed before later DB fixture steps; the job log review is pending for the exact failing step. These endpoints are NOT considered CI verified.
 - Fix commit for #229 assertion: `55f99d791c03dbd5d3c69e6946c5f4374c79a609`; run #236 queued at the last check.
 - Further caution: API routes are source commits on main, but no release tag/deployment and no live Supabase integration tests. Do not call them production-ready.
+
+## Batch F — CI assertion fixes / verification status (2026-12-28)
+- Checked Server CI #234/#235/#237 job steps: Kotlin server compile/package succeeded; new owner-media-update source contract check failed and skipped remaining test steps.
+- Found the check incorrectly scoped its source slice through the next report route (capturing neighboring route code) and checked generic words `visibility`, `storage_key`, `owner_id` rather than actual payload mutation calls. Updated check to end at report endpoint and reject only `payload.put("visibility")`, `payload.put("processing_status")`, `payload.put("storage_key")`, `payload.put("owner_id")`.
+- CI assertion correction commit `a1503fab3c9d46c16b4e8c6e0487ca381330ca0e`; run #239 queued. Runs #238 and #236 remain in progress/failed respectively at latest observation.
+- This batch did not deploy API or touch live DB/Auth/Storage. Publish and metadata API remain pending full CI success and two-account live integration testing.
