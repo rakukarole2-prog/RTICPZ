@@ -200,3 +200,8 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - Added CI source contract specifically to protect the distinction.
 - Commits: route `50cab2484309246fb4aec30feddd110c366fabf8`; CI `312f684eb5716f63fc8f5d5ec1ec045f503a8a38`.
 - This is a code-review correction, not a live test; new CI run pending. No Auth users exist yet, so owner A/B object access still needs live E2E.
+
+## Batch L — verification update
+- Server CI #256 passed end-to-end: Gradle clean build/installDist; private upload contract; metadata update; publish; feed visibility; unpublish; signed playback; URL helper; migration-source integrity; Android/API/Storage media contract; fixture migrations; least-privilege grants; two-account RLS smoke test; core tables/RLS/FK indexes and Compose syntax.
+- Playback owner-ID correction and its new CI assertion are committed as route #257 and check #258; run #258 is currently in progress, so do not mark that newest correction as passed until its run completes.
+- Live Supabase still has 0 Auth users. CI two-account test is fixture-based, not real Auth/Storage. API has not been deployed; upload/processing/moderation/transcoding and real playback E2E remain release blockers.
