@@ -293,6 +293,40 @@ class CloudDataActivity : Activity() {
    runOnUiThread{status.text=message;if(uploaded&&message.startsWith("Private upload registered"))listCloudMedia()}
   }
  }
+ private fun requestPrivatePlayback(mediaId:String,mimeType:String){
+  val access=runCatching{token()}.getOrElse{status.text="Log in first.";return}
+  val base=runCatching{apiBase()}.getOrElse{status.text=it.message?:"RTICPZ API is not configured.";return}
+  val clientKey=prefs.getString("anon","")?:""
+  if(clientKey.isBlank()){status.text="Supabase publishable key is missing.";return}
+  status.text="Checking owner access and requesting a short-lived private playback link…"
+  worker.execute{
+   var code=0;var response=""
+   var conn:HttpURLConnection?=null
+   try{
+    conn=(URL(base+"/v1/media/"+mediaId+"/playback").openConnection() as HttpURLConnection).apply{
+     instanceFollowRedirects=false;requestMethod="GET";connectTimeout=15000;readTimeout=30000
+     setRequestProperty("Accept","application/json");setRequestProperty("apikey",clientKey);setRequestProperty("Authorization","Bearer "+access)
+    }
+    code=conn.responseCode
+    response=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText().take(5000)}?:""
+   }catch(e:Exception){response=e.message?:"Network error"}finally{conn?.disconnect()}
+   runOnUiThread{
+    if(code !in 200..299){status.text="Private playback API HTTP $code: $response";return@runOnUiThread}
+    try{
+     val result=JSONObject(response);val url=result.optString("playback_url");val expires=result.optInt("expires_in",0)
+     val uri=java.net.URI(url)
+     val configured=java.net.URI(projectBase())
+     if(uri.scheme!="https"||uri.host!=configured.host||uri.userInfo!=null||uri.port!=-1||uri.rawFragment!=null||expires !in 1..300){
+      status.text="API returned an invalid or overlong signed playback URL.";return@runOnUiThread
+     }
+     val intent=Intent(Intent.ACTION_VIEW,Uri.parse(url)).setDataAndType(Uri.parse(url),mimeType.ifBlank{"video/*"})
+     try{startActivity(intent);status.text="Opened private media. Signed link expires in $expires seconds."}
+     catch(_:android.content.ActivityNotFoundException){status.text="No installed app can play this media type."}
+    }catch(e:Exception){status.text="Could not validate playback response: ${e.message}"}
+   }
+  }
+ }
+
  private fun listCloudMedia(){
   resolveInternalUserId{uid->
    if(uid==null){toast("Log in first.");return@resolveInternalUserId}
@@ -310,6 +344,8 @@ class CloudDataActivity : Activity() {
       val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,10,12,10);setBackgroundColor(Color.rgb(35,35,35))}
       card.addView(TextView(this).apply{text="$title  •  ${item.optString("media_type")}  •  ${item.optLong("size_bytes")/1024} KB";setTextColor(Color.WHITE);textSize=15f})
       card.addView(TextView(this).apply{text="Private media • ${item.optString("created_at")}";setTextColor(Color.LTGRAY);textSize=11f})
+      val play=Button(this).apply{text="Play / open my private media";setOnClickListener{requestPrivatePlayback(id,item.optString("mime_type"))}}
+      card.addView(play,LinearLayout.LayoutParams(-1,-2))
       val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
       val boom=Button(this).apply{text="BOOM";setOnClickListener{toggleReaction("boom",id){listCloudMedia()}}}
       val boomer=Button(this).apply{text="BOOMER";setOnClickListener{toggleReaction("boomer",id){listCloudMedia()}}}
