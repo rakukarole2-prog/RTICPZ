@@ -2,7 +2,7 @@
 -- Event rows are append-only for clients; only the caller's identity and event fields are insertable.
 BEGIN;
 
-CREATE SCHEMA IF NOT EXISTS private AUTHORIZATION postgres;
+CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
 
 DO $check$
