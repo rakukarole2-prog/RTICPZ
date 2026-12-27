@@ -181,7 +181,7 @@ jobs:
           required = [
               'relative.startsWith("/object/sign/")',
               'relative.contains("..")',
-              'relative.contains("\\\\")',
+              'relative.contains(92.toChar())',
               'relative.startsWith("//")',
               '$base/storage/v1$relative',
           ]
