@@ -75,3 +75,13 @@
 - The guard checks that Android, Ktor upload init/completion, migration SQL and sample environment configuration consistently enforce the currently deployed 100 MiB private-media limit and bucket names.
 - Live read-only inspection reconfirmed both buckets are private with 100 MiB limits and the reviewed MIME allowlist. Owner-folder Storage policies were inspected; no public read policy was found.
 - This remains CI/source consistency evidence, not live upload E2E or public server deployment. Android still uses direct Supabase Storage upload; Ktor signed-upload routes are not yet wired into Android.
+
+
+## Current verification correction — 2026-12-28 (CI #282)
+- Current main branch now contains exact migration sources 010–015; older statements above saying these files are missing are historical and superseded. The live migration ledger has matching names for 010–015.
+- Read-only live catalog checks verified the final effects of 010–015: caller identity helper remains SECURITY INVOKER with anon execution revoked; owner-scoped Storage policies are present; all public foreign-key columns are indexed; legacy media bucket remains private; temporary reaction constraint/index were removed by migration 015.
+- Server CI #282 completed successfully, including Kotlin compile/package, notification and creator analytics route-contract guard, migration source integrity, PostgreSQL migration fixture, two-account RLS smoke test, private cloud security baseline, RLS coverage and Compose syntax.
+- Notifications GET/PATCH and Creator Analytics GET routes now exist in server source. Live notification RLS restricts reads and updates to the owner's rows; only `read_at` is updateable by authenticated users. These routes have not been exercised with live Auth users.
+- `creator_daily_metrics` currently contains zero rows and has no population triggers; the aggregation pipeline is still missing. `notifications` has no event-generation trigger; notification generation/delivery is still missing.
+- Live migration ledger currently contains 21 entries through 019. Migration 020 exists in Git but is not applied live. It restores a SECURITY DEFINER public identity helper; do not deploy until its full security implications and policy dependency are reviewed.
+- No live database changes, test-user creation, API deployment, or Storage E2E was performed.
