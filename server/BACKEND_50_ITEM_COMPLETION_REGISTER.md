@@ -109,3 +109,19 @@ Rule: a task is complete only with source change plus an appropriate automated o
 - This confirms source/fixture consistency only. It does not prove a live file upload, Android-to-Ktor integration, API production deployment, malware scanning, media processing or playback.
 - Live read-only inspection reconfirmed both RTICPZ buckets are private, each has a 100 MiB size cap and the reviewed video/image/audio MIME allowlist. Owner-folder Storage policies remain in place.
 - The Android app currently uses direct authenticated Supabase Storage upload; Ktor signed-upload routes exist but are not yet integrated into the Android upload flow.
+
+
+## Live verification batch B (2026-12-28)
+- Connected directly to Supabase project `yoetvqnwgyzrbmhrsuen`: status ACTIVE_HEALTHY, PostgreSQL 17.12; read-only queries completed.
+- Reconfirmed live migration ledger entries 010–019 (010–015 still have no checked-in source; do not fabricate or replay).
+- Live catalog: 27/27 public tables have RLS enabled.
+- `public.media`: RLS enabled with four policies. Insert requires authenticated owner identity, private visibility and `rights_confirmed=true`; visible reads exclude deleted media and public reads require processing_status=ready and visibility=public; update/delete are owner-bound.
+- `public.profiles`: RLS enabled with self-insert/update and public-or-self read policies.
+- `public.user_sessions`: RLS enabled, zero client policies; confirmed fail-closed and must remain server-managed, not exposed to app clients.
+- Both `rticpz-media` and `rticpz-private-media` are private, set to 100 MiB, and have the same reviewed video/photo/audio MIME allowlist.
+- Live Auth user count is 0; no signup/login, owner-vs-other-owner Storage E2E test can be honestly marked passed.
+- No public-schema triggers were returned by the current catalog query. Auth-related functions exist, but trigger execution still requires disposable Auth-user testing.
+- GitHub Server CI #224 on PR #5 completed successfully. It validates compile/package, source contracts, migration integrity and fixture-based tests only.
+- PR #5 (private owner playback) is still OPEN/DRAFT and not merged into main; endpoint is not deployed. It is private owner preview only, not public playback or publishing.
+- No live publish/playback/upload test, API deployment, Android device install, or production APK was performed in this batch.
+- Batch outcome: live database and Storage configuration checks verified; major blockers remain migration-source recovery (010–015), Auth test account/E2E, API deployment and public publish/playback validation. No live schema or policy was changed.
