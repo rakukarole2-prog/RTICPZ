@@ -269,12 +269,52 @@ paths:
       responses: {'200': {description: Updated}}
   /notifications:
     get:
-      summary: Read own notification list
-      responses: {'200': {description: Notifications}}
+      summary: Read own notifications with bounded pagination
+      parameters:
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 100, default: 30}
+        - in: query
+          name: offset
+          schema: {type: integer, minimum: 0, maximum: 10000, default: 0}
+      responses:
+        '200': {description: Own notification page}
+        '400': {description: Invalid pagination}
+        '401': {description: Authentication required}
+  /notifications/{notificationId}:
+    patch:
+      summary: Update read state of an owned notification
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [read]
+              additionalProperties: false
+              properties:
+                read: {type: boolean}
+      responses:
+        '200': {description: Updated owned notification}
+        '400': {description: Invalid notification or read state}
+        '401': {description: Authentication required}
+        '404': {description: Notification not found for current account}
   /creator/analytics:
     get:
-      summary: Return server-calculated verified metrics only
-      responses: {'200': {description: Analytics}}
+      summary: Read server-recorded daily metrics for the authenticated creator
+      parameters:
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 90, default: 90}
+      responses:
+        '200': {description: Creator daily metric rows; no synthetic metrics}
+        '400': {description: Invalid limit}
+        '401': {description: Authentication required}
   /creator/eligibility:
     get:
       summary: Read creator program eligibility
