@@ -199,6 +199,33 @@ paths:
         '401': {description: Authentication required}
         '404': {description: Media missing or not owned}
         '413': {description: Request too large}
+  /media/{mediaId}/playback:
+    get:
+      summary: Get a short-lived signed URL for own private ready media
+      parameters:
+        - in: path
+          name: mediaId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Five-minute signed playback URL for owner media
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [media_id, mime_type, playback_url, expires_in]
+                properties:
+                  media_id: {type: string, format: uuid}
+                  mime_type: {type: string}
+                  playback_url: {type: string, format: uri}
+                  expires_in: {type: integer, enum: [300]}
+        '400': {description: Invalid media ID}
+        '401': {description: Authentication required}
+        '403': {description: Storage key does not belong to caller}
+        '404': {description: Media missing, deleted or not owned}
+        '409': {description: Media processing not ready}
+        '502': {description: Invalid signed URL from Storage}
   /media/{mediaId}/comments:
     get:
       security: []
