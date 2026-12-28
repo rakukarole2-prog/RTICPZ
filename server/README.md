@@ -4,9 +4,9 @@ This backend is for private owner development and controlled testing only. Publi
 
 ## Database migration status
 
-- The connected live Supabase migration ledger was checked on 2026-12-28 and contains the complete canonical set through `021_media_event_metrics_notifications` (24 total entries including legacy setup and the private-media insert grant). Check the live ledger before applying anything; never replay a migration that is already recorded.
-- The exact SQL for live migrations `010`–`015` has been recovered from the connected Supabase migration ledger and checked into `server/db/migrations/`. Live migrations `020` and `021` restore the caller-identity helper and add media-event aggregation plus comment/reaction notification triggers. The canonical source set is `001`–`021`.
-- Server CI applies canonical migrations `001`–`021` in order to a disposable PostgreSQL fixture. This validates the tracked source sequence only; it does not deploy to or modify the live Supabase project.
+- The connected live Supabase migration ledger was checked on 2026-12-28 and contains the complete canonical set through `022_move_rls_identity_helper_out_of_public_rpc` (25 total ledger entries, including legacy setup and the private-media insert grant). Check the live ledger before applying anything; never replay a migration that is already recorded.
+- The exact SQL for live migrations `010`–`015` has been recovered from the connected Supabase migration ledger and checked into `server/db/migrations/`. Live migrations `020` and `021` restore the caller-identity helper and add media-event aggregation plus comment/reaction notification triggers; migration `022` moves the helper out of the exposed public RPC schema while retaining its RLS use. The canonical source set is `001`–`022`.
+- Server CI applies canonical migrations `001`–`022` in order to a disposable PostgreSQL fixture. This validates the tracked source sequence only; it does not deploy to or modify the live Supabase project.
 - The top-level `supabase/migrations/` directory is an older, separate feature set; it is not a substitute for the canonical private-cloud migration history.
 
 ## Local development
@@ -60,3 +60,13 @@ Never put service-role keys, database passwords, JWT signing secrets, OTPs or re
 - Supabase security advisor currently reports warnings for the intentional `public.rticpz_current_user_id()` SECURITY DEFINER helper because anon/authenticated roles can execute it via PostgREST RPC. The function has no args, fixed search_path, maps only `auth.uid()` to that same user's active internal ID, and anon resolves NULL; nonetheless this warning requires a dedicated review of whether public RPC exposure can be avoided while retaining RLS behavior. Also reported: `user_sessions` RLS has no policies (intentional fail-closed default deny) and 41 unused indexes (performance observations, not immediate security findings).
 - CI #292 passed; #293 was observed in progress during this audit. Recheck its final result before claiming the latest commit is CI-verified.
 - No live Auth account, mock row, test media, or upload was created. Signup/login, two real-account isolation, upload/publish/playback, API deployment and production hardening remain unverified.
+
+
+## Resume checkpoint refresh — 2026-12-28 (verified)
+- Live Supabase read-only SQL and migration listing both report 25 ledger entries. The final canonical source is migration 022, `022_move_rls_identity_helper_out_of_public_rpc.sql`; all canonical source files 001–022 are present in `server/db/migrations/`.
+- Live project remains ACTIVE_HEALTHY. The public schema has 47 RLS policies and all 27 listed public tables have RLS enabled. Both media buckets remain private with 100 MiB limits and the reviewed MIME allowlist.
+- Supabase Auth has zero users; no live account lifecycle or two-account Storage E2E test has been performed. Edge Function inventory remains empty.
+- GitHub Server CI #304 passed, including server compilation, API contract checks, migration-source integrity, migrations 001–022 applied to the disposable CI PostgreSQL fixture, two-account fixture RLS isolation and migration 022 checks.
+- Android Build #406 passed lint, unit tests, dependency checks, APK build/archive validation and artifact upload. This is still the debug/test APK, not a signed production release or physical-device/Play Protect verification.
+- The Android client has a configurable RTICPZ API base URL that is blank by default. The Ktor API is not deployed to a verified HTTPS host; Railway remains deferred. Signed API upload/feed/playback therefore cannot be treated as live-ready.
+- This refresh is read-only with respect to production Supabase data. No users, media, or test rows were created.
