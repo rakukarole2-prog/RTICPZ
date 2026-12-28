@@ -108,6 +108,43 @@ class MainActivity : Activity() {
         })
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
+
+        // Horizontal Home discovery categories, matching the reference layout.
+        val categoryScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setBackgroundColor(Color.BLACK)
+        }
+        val categories = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(5), dp(10), dp(7))
+        }
+        fun category(label: String, action: () -> Unit) {
+            val chip = TextView(this).apply {
+                text = label
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(dp(15), dp(9), dp(15), dp(9))
+                isClickable = true
+                isFocusable = true
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                contentDescription = "$label category"
+                setOnClickListener { action() }
+            }
+            categories.addView(chip, LinearLayout.LayoutParams(-2, -2).apply {
+                rightMargin = dp(5)
+            })
+        }
+        category("Home") { showHome() }
+        category("Subs") { showCategoryNotice("Subscriptions", "Connected creators and their latest posts will appear after real account/feed connection.") }
+        category("Music") { showMusic() }
+        category("Live") { showCategoryNotice("Live", "Live streaming will appear here only after live-server and safety controls are ready.") }
+        category("Podcasts") { showCategoryNotice("Podcasts", "Podcasts will appear here when real podcast publishing and playback are connected.") }
+        category("More") { showMore() }
+        categoryScroll.addView(categories)
+        root.addView(categoryScroll, LinearLayout.LayoutParams(-1, -2))
+
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -403,14 +440,45 @@ class MainActivity : Activity() {
     private fun showHome() {
         clearContent()
         isHomeScreen = true
-        heading("RTICPZ")
-        note("Video • Photo • Audio creation")
+        heading("Home")
+        note("Discover videos, photos and audio from RTICPZ creators.")
+
+        // Keep the feed honest: render an empty state until real server posts are available.
+        val feedState = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(34), dp(18), dp(34))
+            setBackgroundColor(Color.rgb(30, 30, 30))
+        }
+        feedState.addView(TextView(this).apply {
+            text = "Your RTICPZ feed"
+            textSize = 19f
+            setTextColor(Color.WHITE)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+        })
+        feedState.addView(TextView(this).apply {
+            text = "Real creator posts will show here when the live feed connection is ready. No sample or demo videos are shown."
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, 0)
+        })
+        content.addView(feedState, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(14)
+        })
         actionButton("Create Video") { showCreate() }
         actionButton("Upload Photo") { showPhotoUpload() }
         actionButton("Upload Audio") { showAudioUpload() }
         actionButton("My Private Cloud") { startActivity(Intent(this, CloudDataActivity::class.java)) }
         actionButton("Open Creator Desk") { showDashboard() }
-        note("Your online feed will appear after RTICPZ server and account setup. This app build contains no sample posts or demo feed.")
+    }
+
+    private fun showCategoryNotice(title: String, message: String) {
+        clearContent()
+        heading(title)
+        note(message)
+        actionButton("Back to Home") { showHome() }
     }
 
     private fun showWatchHistory() {
