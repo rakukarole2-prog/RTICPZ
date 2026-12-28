@@ -49,4 +49,4 @@ ordered = ["db/migrations/" + prefixes["{:03d}".format(number)] for number in ra
 positions = [loop_text.find(path) for path in ordered]
 if any(position < 0 for position in positions) or positions != sorted(positions):
     raise SystemExit("CI migration loop must apply canonical migrations 002-022 in order")
-print("Migration source integrity verified: 22 canonical files, no gaps or duplicate prefixes; CI applies 002-021 in order.")
+print("Migration source integrity verified: 22 canonical files, no gaps or duplicate prefixes; CI applies 002-022 in order.")
