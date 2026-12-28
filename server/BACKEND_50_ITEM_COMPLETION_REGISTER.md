@@ -221,3 +221,73 @@ This pass refreshed the live migration ledger, schema catalog, security advisor,
 - `creator_daily_metrics` currently has zero rows and no population triggers; metrics aggregation remains unimplemented. `notifications` has no event-generation trigger; generation/delivery remains unimplemented.
 - Live migration ledger contains 21 entries through migration 019; migration 020 is checked into Git but is not applied live. Do not apply it until its SECURITY DEFINER function and policy dependencies receive a complete security review.
 - No live database mutation or API deployment was performed.
+
+
+## Backend deployment-readiness audit — 50-point checklist (2026-12-28)
+
+This is an audit register, not a claim that all 50 implementation tasks are complete. Statuses below reflect evidence from GitHub source/CI and live Supabase inspection. No mock rows, test Auth accounts, or media objects were created.
+
+### Verified in source/live metadata/CI
+1. Live Supabase project reports ACTIVE_HEALTHY.
+2. Live project URL resolves to RTICPZ project.
+3. Live migration ledger includes canonical 001–021.
+4. Migration 020 identity helper exists live.
+5. Migration 021 media event metrics trigger exists live.
+6. Migration 021 comment notification trigger exists live.
+7. Migration 021 reaction notification trigger exists live.
+8. Metrics trigger function is in private schema.
+9. Notification trigger function is in private schema.
+10. Private schema USAGE is revoked from anon.
+11. Private schema USAGE is revoked from authenticated.
+12. Trigger function EXECUTE is revoked from anon/authenticated.
+13. Media event watch_seconds range constraint is validated.
+14. Authenticated media-event insert grant is column-limited.
+15. RLS enabled on comments.
+16. RLS enabled on creator_daily_metrics.
+17. RLS enabled on media.
+18. RLS enabled on media_events.
+19. RLS enabled on notifications.
+20. RLS enabled on profiles.
+21. RLS enabled on reactions.
+22. RLS enabled on user_sessions.
+23. RLS enabled on users.
+24. Private Storage buckets were previously audited as non-public.
+25. Owner-folder Storage policies were previously reviewed.
+26. Upload request contract has source-level bounds.
+27. Signed upload URL path/bucket validation exists in Android source.
+28. Signed upload initialization route exists in server source.
+29. Upload completion route exists in server source.
+30. Completion source verifies object existence before metadata creation.
+31. Media publishing route contract exists in source/CI.
+32. Feed visibility contract exists in source/CI.
+33. Owner-only unpublish contract exists in source/CI.
+34. Signed playback contract exists in source/CI.
+35. Playback auth UUID vs internal UUID distinction has a source correction.
+36. Comment deletion endpoint contract exists in source/CI.
+37. Notifications GET/PATCH endpoint contracts exist in source/CI.
+38. Creator analytics GET endpoint contract exists in source/CI.
+39. Server CI #292 completed successfully.
+40. CI #292 included Kotlin compile/package.
+41. CI #292 included canonical migration fixture.
+42. CI #292 included migration source integrity checks.
+43. CI #292 included least-privilege grant checks.
+44. CI #292 included two-account fixture RLS smoke test.
+45. CI #292 included migration 021 metrics/notification behavior checks.
+46. CI #292 included private cloud security baseline checks.
+47. CI #292 included core table/RLS/FK index coverage.
+48. CI #292 included Compose syntax check.
+49. README deployment limitation updated and reread from GitHub.
+50. No fake user/media/test records were inserted in this audit.
+
+### Remaining live deployment and E2E gates (not passed)
+- Resolve the SECURITY DEFINER/RPC advisor warning with a least-exposure design that preserves intended RLS behavior; do not simply revoke permissions if public-content policies depend on the helper.
+- Check CI #293 and #294 final conclusions.
+- Deploy Ktor API to a real HTTPS host and verify health/readiness endpoints externally.
+- Configure production secrets outside Git and mobile client; verify no service-role/database/JWT secret leakage.
+- Perform real signup/email verification/login with an owner-approved test account.
+- Test profile bootstrap, refresh/revocation and logout.
+- Create a second real account only with user approval; test cross-account RLS isolation.
+- Exercise signed upload, completion, media listing, publish, feed visibility, private playback and Storage owner isolation against live Supabase.
+- Test event tracking, metrics aggregation and notification generation end-to-end.
+- Add/review rate limiting, moderation/abuse protection, monitoring, backups/restore drill, deletion/export and independent security review.
+- Keep public launch, monetization and broad distribution blocked until the above release gates pass.
