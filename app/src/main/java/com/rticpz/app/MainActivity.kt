@@ -157,10 +157,10 @@ class MainActivity : Activity() {
             setPadding(2, 5, 2, 5)
             setBackgroundColor(Color.BLACK)
         }
-        nav.addView(navButton("Home") { showHome() }, weightParams())
-        nav.addView(navButton("Create") { showCreate() }, weightParams())
-        nav.addView(navButton("Music") { showMusic() }, weightParams())
-        nav.addView(navButton("More") { showMore() }, weightParams())
+        nav.addView(navButton("⌂\\nHome") { showHome() }, weightParams())
+        nav.addView(navButton("▷\\nShorts") { showShorts() }, weightParams())
+        nav.addView(navButton("+\\nCreate") { showCreate() }, weightParams())
+        nav.addView(navButton("●\\nProfile") { showProfile() }, weightParams())
         root.addView(nav)
         setContentView(root)
     }
@@ -472,6 +472,31 @@ class MainActivity : Activity() {
         actionButton("Upload Audio") { showAudioUpload() }
         actionButton("My Private Cloud") { startActivity(Intent(this, CloudDataActivity::class.java)) }
         actionButton("Open Creator Desk") { showDashboard() }
+    }
+
+    private fun showShorts() {
+        clearContent()
+        heading("RTICPZ Shorts")
+        note("Short vertical videos from RTICPZ creators will appear here when the real server feed is connected. No sample or demo videos are displayed.")
+        val empty = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(48), dp(18), dp(48))
+            setBackgroundColor(Color.BLACK)
+        }
+        empty.addView(TextView(this).apply {
+            text = "▷"
+            textSize = 52f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        })
+        empty.addView(TextView(this).apply {
+            text = "Shorts feed is waiting for real creator posts"
+            textSize = 15f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        })
+        content.addView(empty, LinearLayout.LayoutParams(-1, -1))
     }
 
     private fun showCategoryNotice(title: String, message: String) {
