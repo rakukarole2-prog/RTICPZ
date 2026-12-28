@@ -584,13 +584,18 @@ class MainActivity : Activity() {
         dashboardRow("Display name", prefs.getString("name", "").orEmpty().ifBlank { "Not set" })
         dashboardRow("Username", prefs.getString("username", "").orEmpty().let { if (it.isBlank()) "Not set" else "@$it" })
         dashboardRow("Bio", prefs.getString("bio", "").orEmpty().ifBlank { "Not set" })
-        dashboardRow("Profile visibility", prefs.getString("visibility", "Public") ?: "Public")
-        dashboardRow("Creator profile", if (prefs.getBoolean("creator_profile", false)) "Enabled" else "Off")
+        dashboardRow("Local profile visibility preference", prefs.getString("visibility", "Public") ?: "Public")
+        dashboardRow("Creator profile preference", if (prefs.getBoolean("creator_profile", false)) "Enabled" else "Off")
         dashboardRow("Creator links", prefs.getString("creator_links", "").orEmpty().ifBlank { "Not added" })
-        note("Profile data is stored on this device. It is not an online account or public creator page yet.")
-        settingsRow("Edit Profile") { showSettingsSection("My profile") }
+        note("This is your device profile view. Online visibility is not enforced by local preferences. Sync your profile after logging into RTICPZ Cloud.")
+        actionButton("Connect account and sync profile") {
+            startActivity(Intent(this, CloudDataActivity::class.java).putExtra("sync_profile_after_login", true))
+        }
         actionButton("Full Profile Setup — Photo, Cover & Content") {
             startActivity(Intent(this, ProfileHubActivity::class.java))
+        }
+        actionButton("My private cloud uploads") {
+            startActivity(Intent(this, CloudDataActivity::class.java).putExtra("show_cloud_media", true))
         }
         actionButton("Back to More") { showMore() }
     }
