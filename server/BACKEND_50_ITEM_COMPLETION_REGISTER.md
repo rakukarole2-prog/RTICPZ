@@ -312,3 +312,13 @@ This is an audit register, not a claim that all 50 implementation tasks are comp
 - Server CI #302: success. Android Build #406: success. Neither proves live signup/login, cross-account privacy, upload/publish/playback, or Railway deployment.
 - Railway API deployment remains unverified; the Android RTICPZ API base URL is blank until a deployed HTTPS origin is configured.
 - This refresh was read-only. No production database, account, or storage data was changed.
+
+
+## Resume checkpoint refresh — 2026-12-28 (after CI #304 / Android #406)
+- Live Supabase migration listing and direct SQL count agree: 25 entries. The canonical Git migration directory contains 001–022, including `022_move_rls_identity_helper_out_of_public_rpc.sql`; earlier register notes claiming only 23 live entries or missing 010–015 are historical and superseded.
+- Live project is ACTIVE_HEALTHY; 27 public tables are present and RLS-enabled; 47 public policies are present. Both `rticpz-media` and `rticpz-private-media` are private with a 100 MiB cap and reviewed MIME allowlist.
+- Current Supabase Auth user count is 0. No live signup/login, email verification, refresh/revoke, or two-real-account isolation test can be claimed. Edge Functions: 0 deployed.
+- GitHub Server CI #304 passed all listed steps, including Kotlin server build, API contract checks, canonical migrations 001–022 on disposable PostgreSQL fixture, least-privilege grants, two-account fixture RLS smoke test, RLS/FK-index coverage and Compose syntax.
+- Android Build #406 passed manifest/source security checks, private-playback API source contract, lint, unit tests, dependency graph, APK build/archive checks and artifact upload. It remains a debug/test build; physical device install, Play Protect and real cloud E2E remain unverified.
+- Android Cloud screen is linked from More and supports Supabase Auth/profile/settings/private media flows. Ktor API origin remains blank by default; API signed-upload, public feed and playback need a deployed HTTPS API host. No Railway deployment is verified.
+- No production database mutation, account creation, or storage upload was performed during this refresh.
