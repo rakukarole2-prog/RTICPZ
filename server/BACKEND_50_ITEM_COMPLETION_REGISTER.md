@@ -299,3 +299,16 @@ This is an audit register, not a claim that all 50 implementation tasks are comp
 - Added migration 022 to CI fixture order and a contract test requiring helper absent from public, present in private, correct private-schema usage/function grants, PUBLIC no execute, and successful anon-role null-safe invocation.
 - Migration commit: 36b949806e443319d3b47685b08725b72e982527. CI workflow commit: 834d23301960e1609483ce07cf19d826865df534
 - Source-only proposal. Do NOT apply to live Supabase until CI fixture passes and live migration can be applied then re-audited. Existing live Advisor warnings remain until safe application and advisor recheck.
+
+
+## Live verification refresh (2026-12-28)
+- Read-only Supabase project check: `ACTIVE_HEALTHY`, PostgreSQL 17.12, region `ap-southeast-2`.
+- Live migration ledger now returns 23 entries. Live 010–015 migration names are present in the ledger, but exact SQL sources remain missing from Git; preserve the gap and do not invent/replay them.
+- Live row counts: Auth users 0; app users 0; media 0; comments 0; profiles 0; user_settings 0; creator_daily_metrics 0; notifications 0.
+- Live RLS audit: 0 public tables without RLS.
+- Both RTICPZ media buckets are private with 100 MiB limits and the reviewed MIME allowlist.
+- Edge Functions: 0 deployed.
+- Supabase issue scan: no warning/critical findings; informational default-deny on user_sessions is intentional; 41 unused-index notices were returned.
+- Server CI #302: success. Android Build #406: success. Neither proves live signup/login, cross-account privacy, upload/publish/playback, or Railway deployment.
+- Railway API deployment remains unverified; the Android RTICPZ API base URL is blank until a deployed HTTPS origin is configured.
+- This refresh was read-only. No production database, account, or storage data was changed.
