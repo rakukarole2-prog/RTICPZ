@@ -12,6 +12,7 @@ import java.io.FileOutputStream
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.Gravity
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
