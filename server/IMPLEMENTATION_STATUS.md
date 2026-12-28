@@ -94,3 +94,20 @@
 - Live Auth user count is zero and notifications table has zero rows; real signup/login and two-account tests cannot yet be executed without real test accounts. This is a test limitation, not evidence flows pass.
 - GitHub Server CI #292 (run 52178175761) passed migration fixture, migration-source integrity, least-privilege grant checks, anonymous public-content identity/RLS check, two-account RLS smoke test, media event/notification contracts, RLS coverage and Compose syntax. CI fixture success does not substitute for live Auth/Storage E2E.
 - Remaining server blockers: no API deployment or live API endpoint tests; owner-only signup/email verification/login/profile bootstrap/upload/list/storage isolation E2E; API signed upload integration with Android; media scanning/transcoding/thumbnails/playback; public feed/publish/notifications; refresh-token rotation/session revocation, rate limiting, moderation, monitoring/backup/restore and production security review. No public launch readiness claim.
+
+
+## Live verification refresh (2026-12-28)
+Read-only verification was performed against the connected Supabase project `yoetvqnwgyzrbmhrsuen`:
+- Project status: `ACTIVE_HEALTHY`; PostgreSQL 17.12; region `ap-southeast-2`.
+- Migration ledger: 23 entries are currently visible. It includes the live migration names for 010–015, but their exact SQL source files are still absent from the repository; do not recreate or replay guessed SQL.
+- Current later ledger entries include the safe identity-helper restoration, media event/metrics/notification migration, and moving the RLS helper out of the exposed public RPC schema.
+- Read-only table counts: Auth users 0; app users 0; media 0; comments 0; profiles 0; user settings 0; creator metric rows 0; notifications 0.
+- All public application tables returned by the live table inventory have RLS enabled; a separate catalog query found 0 public tables without RLS.
+- Both `rticpz-media` and `rticpz-private-media` exist, are private, have a 100 MiB limit, and use the reviewed video/image/audio MIME allowlist.
+- Supabase Edge Function inventory is empty. No Edge Functions are deployed.
+- Supabase issues: no warning/critical finding was returned. Informational findings are the intentionally default-deny `public.user_sessions` table and unused-index notices (41 at this check).
+- GitHub Server CI run #302 completed successfully after the earlier #301 failure. Android Build #406 completed successfully. These are CI results, not live account/media E2E tests.
+- Railway deployment is not verified. Android cloud settings still have an empty RTICPZ API base URL by default; the real API must be deployed and its HTTPS origin configured before API-backed upload/feed can work.
+- No database writes, migrations, account creation, or storage mutations were performed during this verification.
+
+The live project is healthy and its private storage baseline is present, but the project currently contains no users or content. Account lifecycle, two-account isolation, media upload/publish/playback, feed delivery, metrics generation, and production deployment remain unverified or incomplete.
