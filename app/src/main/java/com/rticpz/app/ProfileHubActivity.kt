@@ -89,11 +89,15 @@ class ProfileHubActivity : Activity() {
             startActivity(Intent(this, CloudDataActivity::class.java).putExtra("sync_profile_after_login", true))
         }
 
-        line("Your content")
-        button("8. Videos") { showContentTab("Videos") }
-        button("9. Photos") { showContentTab("Photos") }
-        button("10. Audio") { showContentTab("Audio") }
-        line("Profile settings are saved locally on this phone. Public/private enforcement, creator discovery and online media lists need account and server integration.")
+        line("Cloud profile and content")
+        line("Profile text and selected avatar/cover are still stored on this device until the cloud sync/upload step succeeds. This screen does not claim that local images are public profile media.")
+        button("Connect account and sync profile") {
+            startActivity(Intent(this, CloudDataActivity::class.java).putExtra("sync_profile_after_login", true))
+        }
+        button("View my private cloud uploads") {
+            startActivity(Intent(this, CloudDataActivity::class.java).putExtra("show_cloud_media", true))
+        }
+        line("Video, photo and audio uploaded through Cloud are private owner-only files. Public feed, public creator page and public publishing are not live yet.")
         button("Back to RTICPZ") { finish() }
     }
 
