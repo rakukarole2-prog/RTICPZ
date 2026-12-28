@@ -2,7 +2,7 @@
 """Guard the canonical private-cloud migration source set against gaps/collisions.
 
 This is a source-integrity check only. It does not connect to Supabase or apply SQL.
-The canonical source set is 001-021; the top-level legacy supabase/migrations tree
+The canonical source set is 001-022; the top-level legacy supabase/migrations tree
 is intentionally separate and must not be mixed into this sequence.
 """
 from pathlib import Path
@@ -25,7 +25,7 @@ for path in files:
         )
     prefixes[version] = path.name
 
-expected = {f"{number:03d}" for number in range(1, 22)}
+expected = {f"{number:03d}" for number in range(1, 23)}
 actual = set(prefixes)
 if actual != expected:
     raise SystemExit(
@@ -45,8 +45,8 @@ for version, filename in sorted(prefixes.items()):
     if f"db/migrations/{filename}" not in loop_text:
         raise SystemExit(f"CI migration loop does not apply checked-in migration {filename}")
 
-ordered = ["db/migrations/" + prefixes["{:03d}".format(number)] for number in range(2, 22)]
+ordered = ["db/migrations/" + prefixes["{:03d}".format(number)] for number in range(2, 23)]
 positions = [loop_text.find(path) for path in ordered]
 if any(position < 0 for position in positions) or positions != sorted(positions):
-    raise SystemExit("CI migration loop must apply canonical migrations 002-021 in order")
-print("Migration source integrity verified: 21 canonical files, no gaps or duplicate prefixes; CI applies 002-021 in order.")
+    raise SystemExit("CI migration loop must apply canonical migrations 002-022 in order")
+print("Migration source integrity verified: 22 canonical files, no gaps or duplicate prefixes; CI applies 002-021 in order.")
