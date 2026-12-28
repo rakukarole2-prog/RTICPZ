@@ -331,7 +331,7 @@ class CloudDataActivity : Activity() {
   resolveInternalUserId{uid->
    if(uid==null){toast("Log in first.");return@resolveInternalUserId}
    status.text="Loading your private cloud media…"
-   request("GET","/rest/v1/media?select=id,title,media_type,size_bytes,created_at,visibility&owner_id=eq.$uid&order=created_at.desc&limit=50",null,true){c,b->
+   request("GET","/rest/v1/media?select=id,title,media_type,mime_type,size_bytes,created_at,visibility&owner_id=eq.$uid&order=created_at.desc&limit=50",null,true){c,b->
     if(c !in 200..299){status.text="Media list HTTP $c: $b";return@request}
     try{
      val rows=org.json.JSONArray(b)
