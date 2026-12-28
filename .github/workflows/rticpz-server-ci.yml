@@ -314,7 +314,7 @@ jobs:
             END IF;
           END $check$;
           SQL
-      - name: Verify anonymous public-content RLS identity helper
+      - name: Verify private-schema anonymous public-content RLS identity helper
         env:
           PGPASSWORD: ci_only_password
         run: |
@@ -322,20 +322,26 @@ jobs:
           DO $check$
           DECLARE helper_definer boolean;
           BEGIN
-            IF NOT has_function_privilege('anon','public.rticpz_current_user_id()','EXECUTE') THEN
-              RAISE EXCEPTION 'anon must execute the null-safe public RLS identity helper';
+            IF to_regprocedure('public.rticpz_current_user_id()') IS NOT NULL THEN
+              RAISE EXCEPTION 'RLS identity helper must not remain exposed in public RPC schema';
             END IF;
-            IF NOT has_function_privilege('authenticated','public.rticpz_current_user_id()','EXECUTE') THEN
-              RAISE EXCEPTION 'authenticated must execute the RLS identity helper';
+            IF to_regprocedure('private.rticpz_current_user_id()') IS NULL THEN
+              RAISE EXCEPTION 'Private RLS identity helper is missing';
+            END IF;
+            IF NOT has_function_privilege('anon','private.rticpz_current_user_id()','EXECUTE') THEN
+              RAISE EXCEPTION 'anon must execute the private null-safe RLS identity helper';
+            END IF;
+            IF NOT has_function_privilege('authenticated','private.rticpz_current_user_id()','EXECUTE') THEN
+              RAISE EXCEPTION 'authenticated must execute the private RLS identity helper';
             END IF;
             SELECT prosecdef INTO helper_definer
-            FROM pg_proc WHERE oid='public.rticpz_current_user_id()'::regprocedure;
+            FROM pg_proc WHERE oid='private.rticpz_current_user_id()'::regprocedure;
             IF helper_definer IS DISTINCT FROM true THEN
               RAISE EXCEPTION 'RLS identity helper must safely read its own mapping under fixed search_path';
             END IF;
           END $check$;
           SET ROLE anon;
-          SELECT public.rticpz_current_user_id();
+          SELECT private.rticpz_current_user_id();
           RESET ROLE;
           SQL
       - name: Verify client user-column grants are least privilege
