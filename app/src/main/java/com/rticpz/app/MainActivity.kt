@@ -440,38 +440,61 @@ class MainActivity : Activity() {
     private fun showHome() {
         clearContent()
         isHomeScreen = true
-        heading("Home")
-        note("Discover videos, photos and audio from RTICPZ creators.")
 
-        // Keep the feed honest: render an empty state until real server posts are available.
-        val feedState = LinearLayout(this).apply {
+        // YouTube-inspired two-column creator feed layout, branded for RTICPZ.
+        val feedGrid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(18), dp(34), dp(18), dp(34))
-            setBackgroundColor(Color.rgb(30, 30, 30))
+            setPadding(0, dp(4), 0, dp(12))
         }
-        feedState.addView(TextView(this).apply {
-            text = "Your RTICPZ feed"
-            textSize = 19f
-            setTextColor(Color.WHITE)
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-        })
-        feedState.addView(TextView(this).apply {
-            text = "Real creator posts will show here when the live feed connection is ready. No sample or demo videos are shown."
-            textSize = 14f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(10), 0, 0)
-        })
-        content.addView(feedState, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(14)
-        })
+        fun feedTile(title: String): LinearLayout {
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.rgb(20, 20, 20))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { showCategoryNotice("RTICPZ Feed", "This space will show real published creator posts. No sample video or placeholder media is being passed off as real content.") }
+            }
+            val media = FrameLayout(this).apply {
+                setBackgroundColor(Color.rgb(32, 32, 32))
+            }
+            val play = TextView(this).apply {
+                text = "▷"
+                textSize = 34f
+                setTextColor(Color.LTGRAY)
+                gravity = Gravity.CENTER
+            }
+            media.addView(play, FrameLayout.LayoutParams(-1, -1))
+            tile.addView(media, LinearLayout.LayoutParams(-1, dp(150)))
+            tile.addView(TextView(this).apply {
+                text = title
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                setPadding(dp(8), dp(8), dp(8), dp(10))
+                gravity = Gravity.CENTER_VERTICAL
+            })
+            return tile
+        }
+        fun feedRow(left: String, right: String) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            row.addView(feedTile(left), LinearLayout.LayoutParams(0, -2, 1f).apply {
+                rightMargin = dp(3)
+            })
+            row.addView(feedTile(right), LinearLayout.LayoutParams(0, -2, 1f).apply {
+                leftMargin = dp(3)
+            })
+            feedGrid.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(7)
+            })
+        }
+        feedRow("No public video yet", "No public video yet")
+        feedRow("No public photo yet", "No public photo yet")
+        content.addView(feedGrid, LinearLayout.LayoutParams(-1, -2))
+        note("RTICPZ creator posts will appear here after they are genuinely published to the live feed. These tiles are empty layout spaces, not demo content.")
         actionButton("Create Video") { showCreate() }
         actionButton("Upload Photo") { showPhotoUpload() }
         actionButton("Upload Audio") { showAudioUpload() }
-        actionButton("My Private Cloud") { startActivity(Intent(this, CloudDataActivity::class.java)) }
-        actionButton("Open Creator Desk") { showDashboard() }
     }
 
     private fun showShorts() {
