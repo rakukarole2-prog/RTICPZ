@@ -291,3 +291,11 @@ This is an audit register, not a claim that all 50 implementation tasks are comp
 - Test event tracking, metrics aggregation and notification generation end-to-end.
 - Add/review rate limiting, moderation/abuse protection, monitoring, backups/restore drill, deletion/export and independent security review.
 - Keep public launch, monetization and broad distribution blocked until the above release gates pass.
+
+## Security warning remediation — migration 022 proposal (2026-12-28)
+- Supabase Advisor #0028/#0029 confirmed the public identity-helper SECURITY DEFINER RPC is callable by anon and authenticated; ACL query confirmed EXECUTE=true.
+- Read-only policy inventory confirmed 30+ caller-identity RLS policies depend on this helper, so simply revoking EXECUTE or switching to INVOKER would break intended identity lookup under current grants.
+- Added canonical migration 022 to move the function into the private schema (preserving policy dependencies through ALTER FUNCTION SET SCHEMA), explicitly grant private schema USAGE and helper EXECUTE to anon/authenticated for RLS policy evaluation, and keep PUBLIC revoked. The exposed public schema no longer offers the helper as an RPC endpoint.
+- Added migration 022 to CI fixture order and a contract test requiring helper absent from public, present in private, correct private-schema usage/function grants, PUBLIC no execute, and successful anon-role null-safe invocation.
+- Migration commit: 36b949806e443319d3b47685b08725b72e982527. CI workflow commit: 834d23301960e1609483ce07cf19d826865df534
+- Source-only proposal. Do NOT apply to live Supabase until CI fixture passes and live migration can be applied then re-audited. Existing live Advisor warnings remain until safe application and advisor recheck.
