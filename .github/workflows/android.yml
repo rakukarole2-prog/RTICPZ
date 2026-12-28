@@ -93,6 +93,7 @@ jobs:
           source = Path("app/src/main/java/com/rticpz/app/CloudDataActivity.kt").read_text()
           required = [
               'requestPrivatePlayback(id,item.optString("mime_type"))',
+              'select=id,title,media_type,mime_type,size_bytes,created_at,visibility',
               'base+"/v1/media/"+mediaId+"/playback"',
               'setRequestProperty("Authorization","Bearer "+access)',
               'setRequestProperty("apikey",clientKey)',
