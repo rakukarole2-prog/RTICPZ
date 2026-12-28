@@ -4,9 +4,9 @@ This backend is for private owner development and controlled testing only. Publi
 
 ## Database migration status
 
-- The connected live Supabase migration ledger was checked on 2026-12-26 and contains entries through `019_storage_mime_allowlist_both_private_buckets` (22 ledger entries including legacy setup and the private-media insert grant). Check the ledger before applying anything; never replay a migration that is already recorded.
-- The exact SQL for live migrations `010`–`015` has been recovered from the connected Supabase migration ledger and checked into `server/db/migrations/`. Migration `020` restores safe anonymous execution of the caller-identity helper required by public-content RLS policies. The canonical source set is now `001`–`020`.
-- Server CI applies canonical migrations `001`–`020` in order to a disposable PostgreSQL fixture. This validates the tracked source sequence only; it does not deploy to or modify the live Supabase project.
+- The connected live Supabase migration ledger was checked on 2026-12-28 and contains the complete canonical set through `021_media_event_metrics_notifications` (24 total entries including legacy setup and the private-media insert grant). Check the live ledger before applying anything; never replay a migration that is already recorded.
+- The exact SQL for live migrations `010`–`015` has been recovered from the connected Supabase migration ledger and checked into `server/db/migrations/`. Live migrations `020` and `021` restore the caller-identity helper and add media-event aggregation plus comment/reaction notification triggers. The canonical source set is `001`–`021`.
+- Server CI applies canonical migrations `001`–`021` in order to a disposable PostgreSQL fixture. This validates the tracked source sequence only; it does not deploy to or modify the live Supabase project.
 - The top-level `supabase/migrations/` directory is an older, separate feature set; it is not a substitute for the canonical private-cloud migration history.
 
 ## Local development
@@ -30,7 +30,7 @@ The API binds to localhost by default; it is not configured here as a public pro
 
 ## Release limitations — not yet complete
 
-- The CI database is disposable. CI does not provision or migrate the owner's live Supabase project. The live project has not received migration `020`; its deployment remains deliberately pending until the disposable fixture passes and a safe live migration plan is reviewed.
+- The CI database is disposable. CI does not provision or migrate the owner's live Supabase project. Live migrations `020` and `021` have been applied after SQL/security review and verified through live catalog checks. This is not a substitute for live Auth/API/Storage end-to-end tests.
 - Refresh-token rotation/revocation, account recovery and a complete production-grade session lifecycle are not complete.
 - Private media upload is a single-request owner-test path with a 100 MB cap. Android is wired to the signed-upload initialization and completion routes, but the Ktor API is not deployed as a public service. Processing, malware scanning, transcoding, thumbnails, playback delivery, publishing and CDN are not implemented.
 - Feed/comments/reactions endpoints are starter private-test APIs, not a complete social platform. Online search, recommendations, Connect/subscriptions, notifications, moderation workflows and creator analytics are not end-to-end complete.
@@ -51,3 +51,12 @@ Never put service-role keys, database passwords, JWT signing secrets, OTPs or re
 - Server CI #157 passed after a preceding #156 run exposed one stale source-contract assertion that still expected the old token-less implementation. The assertion was updated to test the signed-token behavior. Server CI #158 subsequently passed.
 - Android Build #364 and Build #365 passed for the API integration and signed-token URL handling changes.
 - These are compile and source-contract checks only. The Ktor API has not been deployed and no real device upload or playback has been verified.
+
+## Live deployment readiness audit — 2026-12-28
+
+- Supabase project status is `ACTIVE_HEALTHY`; project URL resolves to the configured RTICPZ project.
+- Live migration ledger confirms `020_restore_safe_public_rls_identity_helper` and `021_media_event_metrics_notifications` are applied; no migration replay was attempted.
+- Supabase Edge Functions list is empty. There is no verified public Ktor API deployment/base URL. API routes are repository source and CI-tested only; don't configure a production client to an unverified endpoint.
+- Supabase security advisor currently reports warnings for the intentional `public.rticpz_current_user_id()` SECURITY DEFINER helper because anon/authenticated roles can execute it via PostgREST RPC. The function has no args, fixed search_path, maps only `auth.uid()` to that same user's active internal ID, and anon resolves NULL; nonetheless this warning requires a dedicated review of whether public RPC exposure can be avoided while retaining RLS behavior. Also reported: `user_sessions` RLS has no policies (intentional fail-closed default deny) and 41 unused indexes (performance observations, not immediate security findings).
+- CI #292 passed; #293 was observed in progress during this audit. Recheck its final result before claiming the latest commit is CI-verified.
+- No live Auth account, mock row, test media, or upload was created. Signup/login, two real-account isolation, upload/publish/playback, API deployment and production hardening remain unverified.
