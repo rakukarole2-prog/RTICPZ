@@ -111,3 +111,14 @@ Read-only verification was performed against the connected Supabase project `yoe
 - No database writes, migrations, account creation, or storage mutations were performed during this verification.
 
 The live project is healthy and its private storage baseline is present, but the project currently contains no users or content. Account lifecycle, two-account isolation, media upload/publish/playback, feed delivery, metrics generation, and production deployment remain unverified or incomplete.
+
+
+## Resume checkpoint refresh — 2026-12-31 (live read-only audit)
+- Resume code: `RTICPZ-REAL-SERVER-241`. No migrations, test-user creation, media uploads, or destructive server changes were made.
+- Live catalog SQL returned 27 public base tables; every one has PostgreSQL RLS enabled. A separate live `pg_policies` query returned 47 public policies.
+- Android Build workflow #408 (run 52378850195, commit c1cbe4a52d02a72846ca1ae0a95ab2c52d7533c8) has a successful job. Steps passed: source/manifest security baseline, private playback contract, Android lint/unit tests, dependency graph, APK assembly, archive/payload verification, APK signature verification, and artifact upload.
+- Build #408 is a **debug/test APK** per app Gradle config (`.test` application suffix and `-test` version suffix). This is not a production release or proof of Play Protect clearance/device install.
+- Current server README and prior status audits confirm Ktor is source/CI tested but has no verified public HTTPS deployment/API base URL; API-mediated Android upload fails closed while the URL is blank. Live Auth has no test users; real signup/login, two-account isolation, upload/list/playback/publish E2E remain unverified.
+- Live audit scope completed in this resume session: repository/backend status review; Android client review; workflow definition review; workflow run/job verification; live table/RLS inventory; live policy count; no-write/no-migration safety check.
+- Release gates remain: public API hosting/deployment; account lifecycle and recovery/session hardening; live two-account Auth/RLS/Storage E2E; upload completion and playback; publishing/feed/social routes end-to-end; media scanning/processing/transcoding/thumbnails; event/notification/creator metrics generation; moderation/report/appeal/admin operations; rate limiting/abuse prevention; backup/restore and deletion/export; device install/accessibility/feature QA; signed release APK and Play Protect observation; independent security/legal review.
+- Percentages are intentionally not stated as measured completion figures here: the current master gap register spans many screens/features, and a passing CI build or healthy database cannot quantify app-wide functional completion. Use the feature-by-feature gap register plus real device/E2E evidence before assigning a defensible percentage.
