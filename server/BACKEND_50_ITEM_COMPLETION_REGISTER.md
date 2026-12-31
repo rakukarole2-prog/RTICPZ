@@ -322,3 +322,10 @@ This is an audit register, not a claim that all 50 implementation tasks are comp
 - Android Build #406 passed manifest/source security checks, private-playback API source contract, lint, unit tests, dependency graph, APK build/archive checks and artifact upload. It remains a debug/test build; physical device install, Play Protect and real cloud E2E remain unverified.
 - Android Cloud screen is linked from More and supports Supabase Auth/profile/settings/private media flows. Ktor API origin remains blank by default; API signed-upload, public feed and playback need a deployed HTTPS API host. No Railway deployment is verified.
 - No production database mutation, account creation, or storage upload was performed during this refresh.
+
+
+## Resume batch verification — 2026-12-31 (Server CI #307)
+- GitHub Server CI run #307 (run ID 52971840086, commit b60e0f1fc7b1c79f20bcb4d551f378fff6dd517e) completed with conclusion SUCCESS; all 36 listed job steps passed.
+- Verified steps include Kotlin compile/package, upload API contract, owner media update, publish/feed/unpublish, signed playback and identity mapping, playback URL validation, notifications/creator analytics contracts, media event/metrics/notification trigger checks, migration-source integrity, Android/API/Storage contract, canonical migration fixture, private-schema RLS helper, least-privilege grants, two-account fixture RLS smoke test, RLS coverage, FK-index coverage and Compose syntax.
+- This run is source/CI fixture evidence only. It does not establish deployed public HTTPS API, live Supabase Auth user signup/login, real two-account isolation, actual Storage upload/playback, or Android device QA.
+- Current live Auth user count remains 0 per latest audit; no live data, migration, account or Storage object was changed in this verification.
